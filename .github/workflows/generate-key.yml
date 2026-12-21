@@ -1,0 +1,38 @@
+name: Generate Signing Key
+
+on:
+  push:
+    paths:
+      - '.github/workflows/generate-key.yml'
+  workflow_dispatch:
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Skonfiguruj Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Wygeneruj klucz podpisu
+        run: |
+          keytool -genkeypair -v \
+            -keystore suplewidget.jks \
+            -storetype PKCS12 \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -alias suplekey \
+            -storepass suplewidget123 \
+            -keypass suplewidget123 \
+            -dname "CN=SupleWidget, OU=Personal, O=SupleWidget, L=Warsaw, C=PL"
+          base64 -w 0 suplewidget.jks > klucz-base64.txt
+
+      - name: Udostepnij klucz do pobrania
+        uses: actions/upload-artifact@v4
+        with:
+          name: Moj-Klucz-Podpisu
+          path: klucz-base64.txt
+          retention-days: 1
