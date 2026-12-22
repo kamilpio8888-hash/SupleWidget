@@ -54,13 +54,13 @@ jobs:
           gradle-version: '8.7'
 
       - name: Zbuduj aplikacje (APK)
-        run: gradle assembleDebug
+        run: gradle assembleRelease
 
       - name: Udostepnij gotowy plik APK do pobrania (Artifacts)
         uses: actions/upload-artifact@v4
         with:
           name: SupleWidget-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/release/app-release.apk
 
       - name: Opublikuj GitHub Release (dla auto-aktualizacji w aplikacji)
         env:
@@ -68,7 +68,7 @@ jobs:
         run: |
           TAG="v${{ steps.ver.outputs.name }}"
           APK_OUT="SupleWidget-${TAG}.apk"
-          cp app/build/outputs/apk/debug/app-debug.apk "$APK_OUT"
+          cp app/build/outputs/apk/release/app-release.apk "$APK_OUT"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK_OUT" --clobber
           else
