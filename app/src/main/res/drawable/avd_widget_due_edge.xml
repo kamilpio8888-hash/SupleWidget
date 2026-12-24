@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/vd_widget_due_edge">
+    <target
+        android:name="card_pulse_tint"
+        android:animation="@animator/avd_due_card_tint_pulse" />
+    <target
+        android:name="base_border_glow"
+        android:animation="@animator/avd_due_border_pulse" />
+    <target
+        android:name="beam_cyan_halo"
+        android:animation="@animator/avd_due_beam_glide_pulse" />
+    <target
+        android:name="beam_cyan_core"
+        android:animation="@animator/avd_due_beam_offset" />
+    <target
+        android:name="beam_gold_halo"
+        android:animation="@animator/avd_due_beam_glide_pulse" />
+    <target
+        android:name="beam_gold_core"
+        android:animation="@animator/avd_due_beam_offset" />
+</animated-vector>

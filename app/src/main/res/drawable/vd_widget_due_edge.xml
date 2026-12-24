@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="250dp"
+    android:height="100dp"
+    android:viewportWidth="250"
+    android:viewportHeight="100">
+
+    <!-- Delikatne migajace rozswietlenie wnetrza kafelka -->
+    <path
+        android:name="card_pulse_tint"
+        android:fillAlpha="0.06"
+        android:fillColor="#FBBF24"
+        android:pathData="M 24,2.4 L 226,2.4 A 21.6,21.6 0 0,1 247.6,24 L 247.6,76 A 21.6,21.6 0 0,1 226,97.6 L 24,97.6 A 21.6,21.6 0 0,1 2.4,76 L 2.4,24 A 21.6,21.6 0 0,1 24,2.4 Z" />
+
+    <!-- Lekko migajaca / oddychajaca ramka wokol calego kafelka -->
+    <path
+        android:name="base_border_glow"
+        android:pathData="M 24,2.4 L 226,2.4 A 21.6,21.6 0 0,1 247.6,24 L 247.6,76 A 21.6,21.6 0 0,1 226,97.6 L 24,97.6 A 21.6,21.6 0 0,1 2.4,76 L 2.4,24 A 21.6,21.6 0 0,1 24,2.4 Z"
+        android:strokeAlpha="0.45"
+        android:strokeColor="#38BDF8"
+        android:strokeWidth="3.2" />
+
+    <!-- Promien 1: elektryczny cyjan (poswiata + jasny rdzen) -->
+    <path
+        android:name="beam_cyan_halo"
+        android:pathData="M 24,2.4 L 226,2.4 A 21.6,21.6 0 0,1 247.6,24 L 247.6,76 A 21.6,21.6 0 0,1 226,97.6 L 24,97.6 A 21.6,21.6 0 0,1 2.4,76 L 2.4,24 A 21.6,21.6 0 0,1 24,2.4 Z"
+        android:strokeAlpha="0.58"
+        android:strokeColor="#22D3EE"
+        android:strokeLineCap="round"
+        android:strokeWidth="5.8"
+        android:trimPathEnd="0.30"
+        android:trimPathStart="0.0" />
+    <path
+        android:name="beam_cyan_core"
+        android:pathData="M 24,2.4 L 226,2.4 A 21.6,21.6 0 0,1 247.6,24 L 247.6,76 A 21.6,21.6 0 0,1 226,97.6 L 24,97.6 A 21.6,21.6 0 0,1 2.4,76 L 2.4,24 A 21.6,21.6 0 0,1 24,2.4 Z"
+        android:strokeAlpha="0.98"
+        android:strokeColor="#E0F2FE"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.3"
+        android:trimPathEnd="0.30"
+        android:trimPathStart="0.16" />
+
+    <!-- Promien 2: cieple zloto po przeciwnej stronie -->
+    <path
+        android:name="beam_gold_halo"
+        android:pathData="M 24,2.4 L 226,2.4 A 21.6,21.6 0 0,1 247.6,24 L 247.6,76 A 21.6,21.6 0 0,1 226,97.6 L 24,97.6 A 21.6,21.6 0 0,1 2.4,76 L 2.4,24 A 21.6,21.6 0 0,1 24,2.4 Z"
+        android:strokeAlpha="0.55"
+        android:strokeColor="#FBBF24"
+        android:strokeLineCap="round"
+        android:strokeWidth="5.5"
+        android:trimPathEnd="0.78"
+        android:trimPathStart="0.50" />
+    <path
+        android:name="beam_gold_core"
+        android:pathData="M 24,2.4 L 226,2.4 A 21.6,21.6 0 0,1 247.6,24 L 247.6,76 A 21.6,21.6 0 0,1 226,97.6 L 24,97.6 A 21.6,21.6 0 0,1 2.4,76 L 2.4,24 A 21.6,21.6 0 0,1 24,2.4 Z"
+        android:strokeAlpha="0.96"
+        android:strokeColor="#FEF3C7"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.2"
+        android:trimPathEnd="0.78"
+        android:trimPathStart="0.65" />
+</vector>

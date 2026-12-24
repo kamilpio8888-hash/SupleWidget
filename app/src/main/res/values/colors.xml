@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="dynamic_widget_bg">#1C1B1F</color>
+    <color name="dynamic_widget_stroke">#49454F</color>
+    <color name="dynamic_card_bg">#2B2930</color>
+    <color name="dynamic_accent">#D0BCFF</color>
+    <color name="dynamic_text_primary">#E6E1E5</color>
+    <color name="dynamic_text_secondary">#CAC4D0</color>
+</resources>

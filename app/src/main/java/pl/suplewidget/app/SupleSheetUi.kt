@@ -1,0 +1,552 @@
+package pl.suplewidget.app
+
+import android.content.Context
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.Typeface
+import android.text.TextUtils
+import android.view.Gravity
+import android.view.View
+import android.view.WindowManager
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.SeekBar
+import android.widget.TextView
+import androidx.appcompat.widget.AppCompatButton
+import androidx.appcompat.widget.SwitchCompat
+import androidx.core.content.ContextCompat
+import androidx.core.widget.NestedScrollView
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+
+enum class SheetActionStyle {
+    PRIMARY,
+    SECONDARY,
+    DANGER
+}
+
+data class SheetAction(
+    val label: String,
+    val style: SheetActionStyle = SheetActionStyle.SECONDARY,
+    val dismissAfterClick: Boolean = true,
+    val onClick: (BottomSheetDialog) -> Unit = {}
+)
+
+object SupleSheetUi {
+
+    fun styleSwitch(sw: SwitchCompat) {
+        val states = arrayOf(
+            intArrayOf(android.R.attr.state_checked),
+            intArrayOf()
+        )
+        sw.thumbTintList = ColorStateList(
+            states,
+            intArrayOf(
+                Color.parseColor("#FFFFFF"),
+                Color.parseColor("#94A3B8")
+            )
+        )
+        sw.trackTintList = ColorStateList(
+            states,
+            intArrayOf(
+                Color.parseColor("#10B981"),
+                Color.parseColor("#24364E")
+            )
+        )
+    }
+
+    fun styleSeekBar(context: Context, seek: SeekBar) {
+        seek.progressDrawable = ContextCompat.getDrawable(context, R.drawable.bg_seekbar_emerald)
+        seek.thumb = ContextCompat.getDrawable(context, R.drawable.bg_seekbar_thumb)
+        seek.splitTrack = false
+    }
+
+    fun makeActionButton(
+        context: Context,
+        action: SheetAction,
+        dialog: BottomSheetDialog,
+        heightDp: Int = 44
+    ): AppCompatButton {
+        val d = context.resources.displayMetrics.density
+        return AppCompatButton(context).apply {
+            text = action.label
+            textSize = 13f
+            isAllCaps = false
+            setTypeface(null, Typeface.BOLD)
+            setPadding((14 * d).toInt(), 0, (14 * d).toInt(), 0)
+            minHeight = (heightDp * d).toInt()
+            minimumHeight = (heightDp * d).toInt()
+            when (action.style) {
+                SheetActionStyle.PRIMARY -> {
+                    setBackgroundResource(R.drawable.bg_sheet_btn_primary)
+                    setTextColor(Color.parseColor("#041614"))
+                }
+                SheetActionStyle.SECONDARY -> {
+                    setBackgroundResource(R.drawable.bg_sheet_btn_secondary)
+                    setTextColor(Color.parseColor("#E2E8F0"))
+                }
+                SheetActionStyle.DANGER -> {
+                    setBackgroundResource(R.drawable.bg_sheet_btn_danger)
+                    setTextColor(Color.parseColor("#FDA4AF"))
+                }
+            }
+            setOnClickListener {
+                action.onClick(dialog)
+                if (action.dismissAfterClick) {
+                    dialog.dismiss()
+                }
+            }
+        }
+    }
+
+    fun createSheet(
+        context: Context,
+        title: String,
+        subtitle: String? = null,
+        badgeText: String? = null,
+        bodyView: View,
+        actions: List<SheetAction> = emptyList(),
+        cancelable: Boolean = true,
+        wrapInScroll: Boolean = true,
+        showCloseButton: Boolean = true
+    ): BottomSheetDialog {
+        val d = context.resources.displayMetrics.density
+        val dialog = BottomSheetDialog(context, R.style.Theme_SupleWidget_BottomSheet)
+        dialog.setCancelable(cancelable)
+        dialog.setCanceledOnTouchOutside(cancelable)
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+
+        val outer = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_sheet_container)
+            setPadding(0, (10 * d).toInt(), 0, (14 * d).toInt())
+        }
+
+        val handle = View(context).apply {
+            layoutParams = LinearLayout.LayoutParams((42 * d).toInt(), (4 * d).toInt()).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                bottomMargin = (12 * d).toInt()
+            }
+            setBackgroundResource(R.drawable.bg_sheet_handle)
+        }
+        outer.addView(handle)
+
+        val header = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding((18 * d).toInt(), 0, (16 * d).toInt(), (10 * d).toInt())
+        }
+
+        val titleCol = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+
+        val titleLine = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        titleLine.addView(TextView(context).apply {
+            text = title
+            textSize = 18.5f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#F8FAFC"))
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        })
+
+        if (!badgeText.isNullOrBlank()) {
+            titleLine.addView(TextView(context).apply {
+                text = badgeText
+                textSize = 10.5f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(Color.parseColor("#34D399"))
+                setBackgroundResource(R.drawable.bg_version_badge)
+                setPadding((8 * d).toInt(), (3 * d).toInt(), (8 * d).toInt(), (3 * d).toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginStart = (8 * d).toInt() }
+            })
+        }
+        titleCol.addView(titleLine)
+
+        if (!subtitle.isNullOrBlank()) {
+            titleCol.addView(TextView(context).apply {
+                text = subtitle
+                textSize = 11.5f
+                setTextColor(Color.parseColor("#94A3B8"))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = (2 * d).toInt() }
+            })
+        }
+        header.addView(titleCol)
+
+        if (showCloseButton && cancelable) {
+            val btnClose = TextView(context).apply {
+                layoutParams = LinearLayout.LayoutParams((34 * d).toInt(), (34 * d).toInt()).apply {
+                    marginStart = (10 * d).toInt()
+                }
+                gravity = Gravity.CENTER
+                text = "✕"
+                textSize = 13.5f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(Color.parseColor("#CBD5E1"))
+                setBackgroundResource(R.drawable.bg_sheet_close_btn)
+                setOnClickListener { dialog.dismiss() }
+            }
+            header.addView(btnClose)
+        }
+        outer.addView(header)
+
+        val maxBodyHeight = (context.resources.displayMetrics.heightPixels * 0.72f).toInt()
+        if (wrapInScroll) {
+            val scroll = NestedScrollView(context).apply {
+                isFillViewport = false
+                overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+            }
+            scroll.addView(bodyView)
+            val bodyFrame = FrameLayout(context).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+            }
+            bodyFrame.addView(
+                scroll,
+                FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.WRAP_CONTENT
+                )
+            )
+            scroll.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+                if (v.height > maxBodyHeight) {
+                    val lp = v.layoutParams
+                    lp.height = maxBodyHeight
+                    v.layoutParams = lp
+                }
+            }
+            outer.addView(bodyFrame)
+        } else {
+            outer.addView(
+                bodyView,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+            )
+        }
+
+        if (actions.isNotEmpty()) {
+            val footer = LinearLayout(context).apply {
+                orientation = if (actions.size >= 3) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+                setPadding((16 * d).toInt(), (12 * d).toInt(), (16 * d).toInt(), (2 * d).toInt())
+            }
+            if (actions.size <= 2) {
+                actions.forEachIndexed { idx, act ->
+                    val btn = makeActionButton(context, act, dialog)
+                    val lp = LinearLayout.LayoutParams(0, (44 * d).toInt(), 1f).apply {
+                        if (idx > 0) marginStart = (8 * d).toInt()
+                    }
+                    footer.addView(btn, lp)
+                }
+            } else {
+                val primaryBtn = makeActionButton(context, actions[0], dialog)
+                footer.addView(
+                    primaryBtn,
+                    LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (44 * d).toInt())
+                )
+                val secRow = LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { topMargin = (8 * d).toInt() }
+                }
+                actions.drop(1).forEachIndexed { idx, act ->
+                    val btn = makeActionButton(context, act, dialog, heightDp = 40)
+                    val lp = LinearLayout.LayoutParams(0, (40 * d).toInt(), 1f).apply {
+                        if (idx > 0) marginStart = (8 * d).toInt()
+                    }
+                    secRow.addView(btn, lp)
+                }
+                footer.addView(secRow)
+            }
+            outer.addView(footer)
+        }
+
+        dialog.setContentView(outer)
+        dialog.setOnShowListener {
+            val sheet = dialog.findViewById<FrameLayout>(com.google.android.material.R.id.design_bottom_sheet)
+            if (sheet != null) {
+                sheet.setBackgroundColor(Color.TRANSPARENT)
+                val behavior = BottomSheetBehavior.from(sheet)
+                behavior.state = BottomSheetBehavior.STATE_EXPANDED
+                behavior.skipCollapsed = true
+                behavior.isDraggable = cancelable
+            }
+        }
+        return dialog
+    }
+
+    fun showInfoSheet(
+        context: Context,
+        title: String,
+        message: String,
+        subtitle: String? = null,
+        actions: List<SheetAction> = listOf(SheetAction("OK", SheetActionStyle.PRIMARY))
+    ): BottomSheetDialog {
+        val d = context.resources.displayMetrics.density
+        val box = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((18 * d).toInt(), (2 * d).toInt(), (18 * d).toInt(), (4 * d).toInt())
+        }
+        val card = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_bento_group)
+            setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
+        }
+        card.addView(TextView(context).apply {
+            text = message
+            textSize = 13f
+            setLineSpacing(3 * d, 1.0f)
+            setTextColor(Color.parseColor("#CBD5E1"))
+        })
+        box.addView(card)
+        val dialog = createSheet(
+            context = context,
+            title = title,
+            subtitle = subtitle,
+            bodyView = box,
+            actions = actions
+        )
+        dialog.show()
+        return dialog
+    }
+
+    fun showActionListSheet(
+        context: Context,
+        title: String,
+        subtitle: String? = null,
+        items: List<Pair<String, String>>,
+        onSelect: (Int) -> Unit
+    ): BottomSheetDialog {
+        val d = context.resources.displayMetrics.density
+        var dialogRef: BottomSheetDialog? = null
+        val box = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((16 * d).toInt(), (2 * d).toInt(), (16 * d).toInt(), (6 * d).toInt())
+        }
+        val group = createGroupCard(context, null)
+        items.forEachIndexed { idx, (label, sub) ->
+            if (idx > 0) group.addView(createDivider(context))
+            group.addView(
+                createChevronRow(
+                    context = context,
+                    iconText = null,
+                    title = label,
+                    subtitle = sub.ifBlank { null }
+                ) {
+                    dialogRef?.dismiss()
+                    onSelect(idx)
+                }
+            )
+        }
+        box.addView(group)
+        val dialog = createSheet(
+            context = context,
+            title = title,
+            subtitle = subtitle,
+            bodyView = box,
+            actions = listOf(SheetAction("Anuluj", SheetActionStyle.SECONDARY))
+        )
+        dialogRef = dialog
+        dialog.show()
+        return dialog
+    }
+
+    fun createGroupCard(context: Context, sectionTitle: String?): LinearLayout {
+        val d = context.resources.displayMetrics.density
+        return LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_bento_group)
+            setPadding((14 * d).toInt(), (10 * d).toInt(), (14 * d).toInt(), (8 * d).toInt())
+            if (!sectionTitle.isNullOrBlank()) {
+                addView(TextView(context).apply {
+                    text = sectionTitle.uppercase()
+                    textSize = 10.5f
+                    letterSpacing = 0.08f
+                    setTypeface(null, Typeface.BOLD)
+                    setTextColor(Color.parseColor("#64748B"))
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { bottomMargin = (6 * d).toInt() }
+                })
+            }
+        }
+    }
+
+    fun createDivider(context: Context): View {
+        val d = context.resources.displayMetrics.density
+        return View(context).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                (1 * d).toInt().coerceAtLeast(1)
+            ).apply {
+                topMargin = (2 * d).toInt()
+                bottomMargin = (2 * d).toInt()
+            }
+            setBackgroundColor(Color.parseColor("#1D314A"))
+        }
+    }
+
+    fun createToggleRow(
+        context: Context,
+        iconText: String,
+        title: String,
+        subtitle: String,
+        checked: Boolean,
+        onToggle: (Boolean) -> Unit
+    ): Pair<LinearLayout, SwitchCompat> {
+        val d = context.resources.displayMetrics.density
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, (8 * d).toInt(), 0, (8 * d).toInt())
+        }
+
+        val iconBadge = TextView(context).apply {
+            layoutParams = LinearLayout.LayoutParams((34 * d).toInt(), (34 * d).toInt()).apply {
+                marginEnd = (12 * d).toInt()
+            }
+            gravity = Gravity.CENTER
+            text = iconText
+            textSize = 15f
+            setBackgroundResource(R.drawable.bg_bento_icon_badge)
+        }
+        row.addView(iconBadge)
+
+        val textCol = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = (8 * d).toInt()
+            }
+        }
+        textCol.addView(TextView(context).apply {
+            text = title
+            textSize = 13.5f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#F8FAFC"))
+        })
+        textCol.addView(TextView(context).apply {
+            text = subtitle
+            textSize = 11f
+            setTextColor(Color.parseColor("#94A3B8"))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (1 * d).toInt() }
+        })
+        row.addView(textCol)
+
+        val sw = SwitchCompat(context).apply {
+            isChecked = checked
+            styleSwitch(this)
+            setOnCheckedChangeListener { _, isNowChecked ->
+                onToggle(isNowChecked)
+            }
+        }
+        row.addView(sw)
+
+        row.setOnClickListener {
+            sw.isChecked = !sw.isChecked
+        }
+
+        return Pair(row, sw)
+    }
+
+    fun createChevronRow(
+        context: Context,
+        iconText: String?,
+        title: String,
+        subtitle: String? = null,
+        trailingPill: String? = null,
+        trailingPillHighlight: Boolean = false,
+        onClick: () -> Unit
+    ): LinearLayout {
+        val d = context.resources.displayMetrics.density
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, (9 * d).toInt(), 0, (9 * d).toInt())
+            setOnClickListener { onClick() }
+        }
+
+        if (!iconText.isNullOrBlank()) {
+            row.addView(TextView(context).apply {
+                layoutParams = LinearLayout.LayoutParams((34 * d).toInt(), (34 * d).toInt()).apply {
+                    marginEnd = (12 * d).toInt()
+                }
+                gravity = Gravity.CENTER
+                text = iconText
+                textSize = 15f
+                setBackgroundResource(R.drawable.bg_bento_icon_badge)
+            })
+        }
+
+        val textCol = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = (8 * d).toInt()
+            }
+        }
+        textCol.addView(TextView(context).apply {
+            text = title
+            textSize = 13.5f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#F8FAFC"))
+        })
+        if (!subtitle.isNullOrBlank()) {
+            textCol.addView(TextView(context).apply {
+                text = subtitle
+                textSize = 11f
+                setTextColor(Color.parseColor("#94A3B8"))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = (1 * d).toInt() }
+            })
+        }
+        row.addView(textCol)
+
+        if (!trailingPill.isNullOrBlank()) {
+            row.addView(TextView(context).apply {
+                text = trailingPill
+                textSize = 10.5f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(if (trailingPillHighlight) Color.parseColor("#E0F2FE") else Color.parseColor("#34D399"))
+                setBackgroundResource(if (trailingPillHighlight) R.drawable.bg_version_badge_update else R.drawable.bg_version_badge)
+                setPadding((8 * d).toInt(), (3 * d).toInt(), (8 * d).toInt(), (3 * d).toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginEnd = (8 * d).toInt() }
+            })
+        }
+
+        row.addView(TextView(context).apply {
+            text = "›"
+            textSize = 19f
+            setTextColor(Color.parseColor("#64748B"))
+        })
+
+        return row
+    }
+}

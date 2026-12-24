@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Cyan outer glow -->
+    <path android:fillColor="#2622D3EE" android:pathData="M24,4 A20,20 0 1,1 23.99,4 Z" />
+    <!-- 3D shadow bolt -->
+    <path android:fillColor="#0E7490" android:pathData="M27,7 L12,27 L23,27 L20,42 L37,21 L26,21 Z" />
+    <!-- Bright cyan main bolt -->
+    <path android:fillColor="#22D3EE" android:pathData="M26,7 L11,26 L22,26 L19,41 L35,20 L24,20 Z" />
+    <!-- Inner specular highlight -->
+    <path android:fillColor="#A5F3FC" android:pathData="M24.5,11 L15.5,23.5 L21.5,23.5 L24.5,11 Z" />
+    <!-- Small glowing pill accent -->
+    <path android:fillColor="#67E8F9" android:pathData="M34,33 A4.5,4.5 0 1,1 33.99,33 Z" />
+    <path android:fillColor="#CCFFFFFF" android:pathData="M33,34.5 A1.5,1.5 0 1,1 32.99,34.5 Z" />
+</vector>

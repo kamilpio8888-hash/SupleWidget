@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Violet ambient glow -->
+    <path android:fillColor="#28818CF8" android:pathData="M24,4 A20,20 0 1,1 23.99,4 Z" />
+    <!-- Sachet shadow silhouette -->
+    <path android:fillColor="#334155" android:pathData="M10.5,30.5 L30.5,10.5 L39.2,19.2 L19.2,39.2 Z" />
+    <!-- Main metallic silver-white sachet body -->
+    <path android:fillColor="#E2E8F0" android:pathData="M9.8,29.8 L29.8,9.8 L38.5,18.5 L18.5,38.5 Z" />
+    <!-- Crimped top-right & bottom-left seal edges -->
+    <path android:fillColor="#94A3B8" android:pathData="M28.2,11.4 L29.8,9.8 L38.5,18.5 L36.9,20.1 Z" />
+    <path android:fillColor="#94A3B8" android:pathData="M9.8,29.8 L11.4,28.2 L20.1,36.9 L18.5,38.5 Z" />
+    <!-- Vibrant cyan-violet branding stripes -->
+    <path android:fillColor="#38BDF8" android:pathData="M24.2,15.4 L27.0,12.6 L35.7,21.3 L32.9,24.1 Z" />
+    <path android:fillColor="#818CF8" android:pathData="M12.6,27.0 L15.4,24.2 L24.1,32.9 L21.3,35.7 Z" />
+    <!-- Center bright foil band -->
+    <path android:fillColor="#F8FAFC" android:pathData="M16.5,23.1 L23.1,16.5 L31.8,25.2 L25.2,31.8 Z" />
+    <!-- Glossy diagonal specular highlight -->
+    <path android:fillColor="#AAFFFFFF" android:pathData="M14.2,28.0 L28.0,14.2 L30.0,16.2 L16.2,30.0 Z" />
+</vector>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/vd_widget_lights_compact">
+    <target
+        android:name="odd_glow"
+        android:animation="@animator/avd_lights_odd_alpha" />
+    <target
+        android:name="odd_core"
+        android:animation="@animator/avd_lights_odd_alpha" />
+    <target
+        android:name="even_red_glow"
+        android:animation="@animator/avd_lights_even_alpha" />
+    <target
+        android:name="even_red_core"
+        android:animation="@animator/avd_lights_even_alpha" />
+    <target
+        android:name="even_green_glow"
+        android:animation="@animator/avd_lights_even_alpha" />
+    <target
+        android:name="even_green_core"
+        android:animation="@animator/avd_lights_even_alpha" />
+</animated-vector>

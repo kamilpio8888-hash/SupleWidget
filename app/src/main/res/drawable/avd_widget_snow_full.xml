@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/vd_widget_snow_full">
+    <target
+        android:name="far_sway"
+        android:animation="@animator/avd_snow_full_far_x" />
+    <target
+        android:name="far_fall"
+        android:animation="@animator/avd_snow_full_far_y" />
+    <target
+        android:name="mid_sway"
+        android:animation="@animator/avd_snow_full_mid_x" />
+    <target
+        android:name="mid_fall"
+        android:animation="@animator/avd_snow_full_mid_y" />
+    <target
+        android:name="near_sway"
+        android:animation="@animator/avd_snow_full_near_x" />
+    <target
+        android:name="near_fall"
+        android:animation="@animator/avd_snow_full_near_y" />
+</animated-vector>

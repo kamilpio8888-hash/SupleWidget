@@ -1,0 +1,768 @@
+package pl.suplewidget.app
+
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+import java.time.LocalTime
+
+enum class AppThemeMode(val key: String, val label: String) {
+    DARK("dark", "Fluid Dark"),
+    LIGHT("light", "Jasny"),
+    MATERIAL_YOU("material_you", "Material You"),
+    WINTER("winter", "❄️ Zimowy"),
+    CHRISTMAS("christmas", "🎄 Lampki");
+
+    val isFestive: Boolean
+        get() = this == WINTER || this == CHRISTMAS
+
+    companion object {
+        fun fromKey(key: String?): AppThemeMode {
+            return entries.firstOrNull { it.key == key } ?: DARK
+        }
+    }
+}
+
+enum class WidgetScaleMode(val key: String, val label: String) {
+    AUTO("auto", "Auto"),
+    MEDIUM("medium", "Średni"),
+    LARGE("large", "Duży");
+
+    companion object {
+        fun fromKey(key: String?): WidgetScaleMode {
+            return entries.firstOrNull { it.key == key } ?: AUTO
+        }
+    }
+}
+
+enum class CycleMode(val key: String, val label: String) {
+    NONE("none", "Brak"),
+    WEEKS_ON_OFF("weeks", "ON / OFF"),
+    SEASONAL("seasonal", "Sezon");
+
+    companion object {
+        fun fromKey(key: String?): CycleMode {
+            return entries.firstOrNull { it.key == key } ?: NONE
+        }
+    }
+}
+
+data class CyclePhaseInfo(
+    val isEnabled: Boolean,
+    val isOnPhase: Boolean,
+    val shortBadge: String,
+    val detailText: String
+)
+
+enum class ReminderDeliveryMode(
+    val key: String,
+    val title: String,
+    val shortBadge: String,
+    val description: String
+) {
+    PUSH_AND_GLOW(
+        key = "both",
+        title = "🔔 Push + ✨ Podświetlenie kafelka",
+        shortBadge = "Push + ✨",
+        description = "Powiadomienie na pasku oraz płynący promień i pulsujące kółko „TERAZ” na widgecie i w aplikacji."
+    ),
+    GLOW_ONLY(
+        key = "glow",
+        title = "✨ Tylko podświetlenie kafelka",
+        shortBadge = "Tylko ✨",
+        description = "Bez powiadomień na pasku — gdy przychodzi pora, kafelek sam rozświetla krawędź i pokazuje „TERAZ”."
+    ),
+    PUSH_ONLY(
+        key = "push",
+        title = "🔔 Tylko powiadomienia push",
+        shortBadge = "Tylko Push",
+        description = "Klasyczne powiadomienia z przyciskami Wzięte / Za 30 min, bez świecącej obramówki na kafelku."
+    ),
+    OFF(
+        key = "off",
+        title = "🔕 Wyłączone",
+        shortBadge = "Wył.",
+        description = "Brak powiadomień push i brak wizualnego podświetlania kafelków."
+    );
+
+    val pushEnabled: Boolean get() = this == PUSH_AND_GLOW || this == PUSH_ONLY
+    val glowEnabled: Boolean get() = this == PUSH_AND_GLOW || this == GLOW_ONLY
+}
+
+enum class AccentStyle(val key: String, val label: String) {
+    EMERALD("emerald", "Szmaragd"),
+    CYAN("cyan", "Cyjan"),
+    AMBER("amber", "Złoto"),
+    VIOLET("violet", "Indygo");
+
+    companion object {
+        fun fromKey(key: String?, fallbackIndex: Int = 0): AccentStyle {
+            return entries.firstOrNull { it.key == key } ?: entries[fallbackIndex % entries.size]
+        }
+    }
+}
+
+enum class TimeOfDayBlock(
+    val key: String,
+    val label: String,
+    val shortLabel: String,
+    val emoji: String
+) {
+    MORNING("morning", "Rano", "Rano", "☀️"),
+    POST_WORKOUT("post_workout", "Po treningu", "Po tren.", "💪"),
+    EVENING("evening", "Wieczór", "Wieczór", "🌙");
+
+    companion object {
+        fun fromKey(key: String?): TimeOfDayBlock? {
+            return entries.firstOrNull { it.key == key }
+        }
+    }
+}
+
+enum class ReminderSource {
+    LEARNED_WEEKDAY,
+    LEARNED_WEEKEND,
+    LEARNED_OVERALL,
+    MANUAL
+}
+
+data class ResolvedReminder(
+    val doseIndex: Int,
+    val habitTime: LocalTime,
+    val triggerTime: LocalTime,
+    val source: ReminderSource,
+    val sampleCount: Int
+) {
+    val isLearned: Boolean get() = source != ReminderSource.MANUAL
+
+    fun formattedHabitTime(): String = String.format("%02d:%02d", habitTime.hour, habitTime.minute)
+
+    fun formattedTriggerTime(): String = String.format("%02d:%02d", triggerTime.hour, triggerTime.minute)
+}
+
+data class DoseLearningStatus(
+    val doseIndex: Int,
+    val weekdayCount: Int,
+    val weekdayNeeded: Int,
+    val weekdayHabit: LocalTime?,
+    val weekdayTrigger: LocalTime?,
+    val weekendCount: Int,
+    val weekendNeeded: Int,
+    val weekendHabit: LocalTime?,
+    val weekendTrigger: LocalTime?
+) {
+    fun formatSummaryLine(showDosePrefix: Boolean): String {
+        val prefix = if (showDosePrefix) "Dawka ${doseIndex + 1}: " else ""
+        val wdText = if (weekdayHabit != null && weekdayTrigger != null) {
+            "Pn–Pt ~${formatTime(weekdayHabit)} (alert ${formatTime(weekdayTrigger)})"
+        } else {
+            "Pn–Pt nauka $weekdayCount/$weekdayNeeded"
+        }
+        val weText = if (weekendHabit != null && weekendTrigger != null) {
+            "So–Nd ~${formatTime(weekendHabit)} (alert ${formatTime(weekendTrigger)})"
+        } else {
+            "So–Nd nauka $weekendCount/$weekendNeeded"
+        }
+        return "$prefix$wdText • $weText"
+    }
+
+    private fun formatTime(t: LocalTime): String = String.format("%02d:%02d", t.hour, t.minute)
+}
+
+data class SupplementFormOption(
+    val key: String,
+    val label: String,
+    val shortEmoji: String,
+    val drawableRes: Int,
+    val accent: AccentStyle
+)
+
+object SupplementIcons {
+    const val FORM_TABLET = "tablet"
+    const val FORM_CAPSULE = "capsule"
+    const val FORM_POWDER = "powder"
+    const val FORM_SOFTGEL = "softgel"
+    const val FORM_DROPS = "drops"
+    const val FORM_SACHET = "sachet"
+
+    val FORM_OPTIONS = listOf(
+        SupplementFormOption(FORM_TABLET, "Tabletka", "⚪", R.drawable.ic_form_tablet, AccentStyle.CYAN),
+        SupplementFormOption(FORM_CAPSULE, "Kapsułka", "💊", R.drawable.ic_form_capsule, AccentStyle.EMERALD),
+        SupplementFormOption(FORM_POWDER, "Proszek", "🥄", R.drawable.ic_form_powder, AccentStyle.CYAN),
+        SupplementFormOption(FORM_SOFTGEL, "Żelowa", "🟡", R.drawable.ic_form_softgel, AccentStyle.AMBER),
+        SupplementFormOption(FORM_DROPS, "Krople", "💧", R.drawable.ic_form_drops, AccentStyle.AMBER),
+        SupplementFormOption(FORM_SACHET, "Saszetka", "📦", R.drawable.ic_form_sachet, AccentStyle.VIOLET)
+    )
+
+    fun normalizeKey(icon: String): String {
+        return when (icon.trim().lowercase()) {
+            FORM_TABLET, "tabletka", "tabl." -> FORM_TABLET
+            FORM_CAPSULE, "kapsulka", "kapsułka", "kaps.", "💊" -> FORM_CAPSULE
+            FORM_POWDER, "proszek", "⚡", "🥤" -> FORM_POWDER
+            FORM_SOFTGEL, "zelowa", "żelowa", "🐟" -> FORM_SOFTGEL
+            FORM_DROPS, "krople", "💧" -> FORM_DROPS
+            FORM_SACHET, "saszetka", "🌙" -> FORM_SACHET
+            else -> FORM_CAPSULE
+        }
+    }
+
+    fun drawableForIcon(icon: String): Int {
+        val norm = normalizeKey(icon)
+        return FORM_OPTIONS.firstOrNull { it.key == norm }?.drawableRes ?: R.drawable.ic_form_capsule
+    }
+
+    fun accentForIcon(icon: String, index: Int): AccentStyle {
+        val norm = normalizeKey(icon)
+        return FORM_OPTIONS.firstOrNull { it.key == norm }?.accent
+            ?: AccentStyle.entries[index % AccentStyle.entries.size]
+    }
+
+    fun labelForIcon(icon: String): String {
+        val norm = normalizeKey(icon)
+        return FORM_OPTIONS.firstOrNull { it.key == norm }?.label ?: "Kapsułka"
+    }
+
+    fun shortEmojiForIcon(icon: String): String {
+        val norm = normalizeKey(icon)
+        return FORM_OPTIONS.firstOrNull { it.key == norm }?.shortEmoji ?: "💊"
+    }
+}
+
+data class BundledSupplement(
+    val id: String,
+    val name: String,
+    val doseHint: String = "",
+    val unitsPerIntake: Int = 1,
+    val stockEnabled: Boolean = false,
+    val stockRemaining: Int = 60,
+    val stockCapacity: Int = 60,
+    val stockUnit: String = "kaps.",
+    val barcode: String = "",
+    val ingredientsNote: String = ""
+) {
+    fun effectiveUnitsPerIntake(): Int = unitsPerIntake.coerceIn(1, 20)
+
+    fun displayDose(): String {
+        val clean = doseHint.trim()
+        if (clean.isNotBlank()) return clean
+        val u = effectiveUnitsPerIntake()
+        return if (u > 1) "$u $stockUnit" else "1 $stockUnit"
+    }
+
+    fun compactLabelWithDose(): String {
+        val cleanDose = doseHint.trim()
+        return if (cleanDose.isNotBlank()) {
+            "$name ($cleanDose)"
+        } else {
+            name
+        }
+    }
+
+    fun isLowStock(targetPerDay: Int, lowStockDays: Int): Boolean {
+        if (!stockEnabled) return false
+        val dailyNeed = targetPerDay.coerceAtLeast(1) * effectiveUnitsPerIntake()
+        return stockRemaining <= dailyNeed * lowStockDays
+    }
+
+    fun stockPercent(): Int {
+        val cap = maxOf(stockCapacity, stockRemaining, 1)
+        return ((stockRemaining * 100.0) / cap).toInt().coerceIn(0, 100)
+    }
+
+    fun daysOfStockLeft(targetPerDay: Int): Int {
+        val dailyNeed = targetPerDay.coerceAtLeast(1) * effectiveUnitsPerIntake()
+        return stockRemaining / dailyNeed
+    }
+}
+
+data class SupplementItem(
+    val id: String,
+    val name: String,
+    val icon: String,
+    val targetPerDay: Int = 1,
+    val hints: String = "",
+    val reminderTimes: String = "",
+    val activeDays: Set<Int> = setOf(1, 2, 3, 4, 5, 6, 7),
+    val timeBlocks: Set<TimeOfDayBlock> = setOf(TimeOfDayBlock.MORNING),
+    val stockEnabled: Boolean = false,
+    val stockRemaining: Int = 60,
+    val stockCapacity: Int = 60,
+    val stockUnit: String = "porcji",
+    val lowStockDays: Int = 7,
+    val barcode: String = "",
+    val ingredientsNote: String = "",
+    val bundledItems: List<BundledSupplement> = emptyList(),
+    val widgetShortName: String = "",
+    val cycleMode: CycleMode = CycleMode.NONE,
+    val cycleOnWeeks: Int = 8,
+    val cycleOffWeeks: Int = 2,
+    val cycleStartDate: String = "",
+    val cycleSeasonStartMonth: Int = 10,
+    val cycleSeasonEndMonth: Int = 4
+) {
+    fun displayWidgetName(): String = widgetShortName.trim().ifBlank { name }
+
+    fun hasBundle(): Boolean = bundledItems.isNotEmpty()
+
+    fun bundleNamesList(): String = bundledItems.joinToString(", ") { it.name }
+
+    fun bundleDosePreview(omitMatchingTitle: String = ""): String {
+        val normTitle = omitMatchingTitle.trim().lowercase()
+        val parts = bundledItems.mapNotNull { sub ->
+            val subNorm = sub.name.trim().lowercase()
+            if (normTitle.isNotBlank() && (subNorm == normTitle || subNorm.startsWith("$normTitle "))) {
+                val doseOnly = sub.doseHint.trim()
+                if (doseOnly.isNotBlank()) {
+                    doseOnly
+                } else if (bundledItems.size == 1) {
+                    sub.displayDose()
+                } else {
+                    null
+                }
+            } else {
+                sub.compactLabelWithDose()
+            }
+        }
+        return if (parts.isNotEmpty()) {
+            parts.joinToString(", ")
+        } else {
+            bundledItems.joinToString(", ") { it.displayDose() }
+        }
+    }
+
+    fun lowStockBundledItem(): BundledSupplement? {
+        val dailyNeed = targetPerDay.coerceAtLeast(1)
+        return bundledItems.firstOrNull { it.isLowStock(dailyNeed, lowStockDays) }
+    }
+
+    fun lowStockSummary(): String? {
+        val lowSub = lowStockBundledItem()
+        if (lowSub != null) {
+            return "⚠ ${lowSub.name}: ${lowSub.stockRemaining} ${lowSub.stockUnit}"
+        }
+        val dailyNeed = targetPerDay.coerceAtLeast(1)
+        if (stockEnabled && stockRemaining <= dailyNeed * lowStockDays) {
+            return "⚠ Zapas: $stockRemaining $stockUnit"
+        }
+        return null
+    }
+    fun cyclePhaseOn(date: LocalDate = LocalDate.now()): CyclePhaseInfo {
+        return when (cycleMode) {
+            CycleMode.NONE -> CyclePhaseInfo(
+                isEnabled = false,
+                isOnPhase = true,
+                shortBadge = "",
+                detailText = "Bez cyklu (aktywny stale)"
+            )
+            CycleMode.WEEKS_ON_OFF -> {
+                val safeOn = cycleOnWeeks.coerceIn(1, 52)
+                val safeOff = cycleOffWeeks.coerceIn(1, 26)
+                val start = try {
+                    if (cycleStartDate.isNotBlank()) LocalDate.parse(cycleStartDate) else date
+                } catch (_: Exception) {
+                    date
+                }
+                val diffDays = ChronoUnit.DAYS.between(start, date).toInt()
+                if (diffDays < 0) {
+                    CyclePhaseInfo(
+                        isEnabled = true,
+                        isOnPhase = true,
+                        shortBadge = "🔄 Cykl od ${start.dayOfMonth}.${start.monthValue}",
+                        detailText = "Cykl $safeOn tyg. ON / $safeOff tyg. OFF"
+                    )
+                } else {
+                    val onDays = safeOn * 7
+                    val offDays = safeOff * 7
+                    val totalDays = onDays + offDays
+                    val dayInCycle = diffDays % totalDays
+                    if (dayInCycle < onDays) {
+                        val weekNow = (dayInCycle / 7) + 1
+                        val daysLeftOn = onDays - dayInCycle
+                        CyclePhaseInfo(
+                            isEnabled = true,
+                            isOnPhase = true,
+                            shortBadge = "🔄 Tydz. $weekNow/$safeOn ON",
+                            detailText = "Faza brania: tydzień $weekNow z $safeOn (przerwa za ${PolishDateLabels.formatDays(daysLeftOn)})"
+                        )
+                    } else {
+                        val daysLeftOff = totalDays - dayInCycle
+                        CyclePhaseInfo(
+                            isEnabled = true,
+                            isOnPhase = false,
+                            shortBadge = "⏸ Przerwa • za ${PolishDateLabels.formatDays(daysLeftOff)}",
+                            detailText = "Przerwa w cyklu ($safeOn/$safeOff tyg.) • powrót za ${PolishDateLabels.formatDays(daysLeftOff)}"
+                        )
+                    }
+                }
+            }
+            CycleMode.SEASONAL -> {
+                val sM = cycleSeasonStartMonth.coerceIn(1, 12)
+                val eM = cycleSeasonEndMonth.coerceIn(1, 12)
+                val curM = date.monthValue
+                val inSeason = if (sM <= eM) {
+                    curM in sM..eM
+                } else {
+                    curM >= sM || curM <= eM
+                }
+                val sShort = PolishDateLabels.monthShort(sM)
+                val eShort = PolishDateLabels.monthShort(eM)
+                if (inSeason) {
+                    CyclePhaseInfo(
+                        isEnabled = true,
+                        isOnPhase = true,
+                        shortBadge = "📅 $sShort–$eShort",
+                        detailText = "Aktywny sezonowo ($sShort–$eShort)"
+                    )
+                } else {
+                    CyclePhaseInfo(
+                        isEnabled = true,
+                        isOnPhase = false,
+                        shortBadge = "⏸ Poza sezonem • od $sShort",
+                        detailText = "Poza sezonem ($sShort–$eShort) • nie przerywa passy"
+                    )
+                }
+            }
+        }
+    }
+
+    fun isCycleOn(date: LocalDate = LocalDate.now()): Boolean = cyclePhaseOn(date).isOnPhase
+
+    fun isActiveOn(date: LocalDate): Boolean {
+        return activeDays.contains(date.dayOfWeek.value) && isCycleOn(date)
+    }
+
+    fun orderedTimeBlocks(): List<TimeOfDayBlock> {
+        val ordered = TimeOfDayBlock.entries.filter { timeBlocks.contains(it) }
+        return if (ordered.isEmpty()) listOf(TimeOfDayBlock.MORNING) else ordered
+    }
+
+    /**
+     * Ile dawek tego suplementu powinno byc zaliczonych po odhaczeniu danej pory dnia.
+     */
+    fun expectedCountAfterBlock(block: TimeOfDayBlock, target: Int = targetPerDay): Int {
+        val ordered = orderedTimeBlocks()
+        val idx = ordered.indexOf(block)
+        if (idx < 0) return 0
+        val safeTarget = target.coerceAtLeast(1)
+        if (ordered.size == 1) return safeTarget
+        val raw = (((idx + 1) * safeTarget) + (ordered.size - 1)) / ordered.size
+        return raw.coerceIn(1, safeTarget)
+    }
+
+    fun expectedCountBeforeBlock(block: TimeOfDayBlock, target: Int = targetPerDay): Int {
+        val ordered = orderedTimeBlocks()
+        val idx = ordered.indexOf(block)
+        if (idx <= 0) return 0
+        return expectedCountAfterBlock(ordered[idx - 1], target)
+    }
+
+    fun isLowStock(): Boolean {
+        val dailyNeed = targetPerDay.coerceAtLeast(1)
+        val selfLow = stockEnabled && stockRemaining <= dailyNeed * lowStockDays
+        val subLow = bundledItems.any { it.isLowStock(dailyNeed, lowStockDays) }
+        return selfLow || subLow
+    }
+
+    fun stockPercent(): Int {
+        val cap = maxOf(stockCapacity, stockRemaining, 1)
+        return ((stockRemaining * 100.0) / cap).toInt().coerceIn(0, 100)
+    }
+
+    fun daysOfStockLeft(): Int {
+        val dailyNeed = targetPerDay.coerceAtLeast(1)
+        return stockRemaining / dailyNeed
+    }
+
+    fun parsedReminderTimes(): List<Pair<Int, Int>> {
+        if (reminderTimes.isBlank()) return emptyList()
+        return reminderTimes.split(",")
+            .map { it.trim() }
+            .mapNotNull { token ->
+                val parts = token.split(":")
+                if (parts.size == 2) {
+                    val h = parts[0].trim().toIntOrNull()
+                    val m = parts[1].trim().toIntOrNull()
+                    if (h != null && m != null && h in 0..23 && m in 0..59) {
+                        Pair(h, m)
+                    } else null
+                } else null
+            }
+    }
+
+    fun nextReminderLabel(currentCount: Int): String? {
+        val times = parsedReminderTimes()
+        if (times.isEmpty() || currentCount >= targetPerDay) return null
+        val idx = currentCount.coerceAtMost(times.lastIndex)
+        val (h, m) = times[idx]
+        return String.format("%02d:%02d", h, m)
+    }
+
+    fun getDoseSubtitle(count: Int, target: Int = targetPerDay): String {
+        if (bundledItems.isNotEmpty()) {
+            val preview = bundleDosePreview(displayWidgetName())
+            if (target <= 1) {
+                return if (count >= 1) {
+                    "Komplet (${bundledItems.size} skł.) ✓"
+                } else {
+                    preview
+                }
+            }
+            if (count >= target) {
+                return "Komplet $target/$target (${bundledItems.size} skł.) ✓"
+            }
+            return "Dawka ${count + 1}/$target • $preview"
+        }
+
+        val labels = hints.split(",")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+
+        if (target <= 1) {
+            return labels.firstOrNull() ?: if (count >= 1) "Zaliczone ✓" else "1 porcja"
+        }
+        if (count >= target) {
+            return "Komplet $target/$target ✓"
+        }
+        return when {
+            labels.size >= 2 && count < labels.size -> "Nast.: ${labels[count]}"
+            labels.size >= 2 -> "Dawka ${count + 1}/$target • ${labels.last()}"
+            labels.size == 1 -> "Dawka ${count + 1}/$target • ${labels[0]}"
+            else -> "Dawka ${count + 1} z $target"
+        }
+    }
+
+    fun getDoseLabelForIndex(doseIndex: Int): String {
+        val labels = hints.split(",")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+        return when {
+            doseIndex < labels.size -> labels[doseIndex]
+            labels.isNotEmpty() -> labels.last()
+            bundledItems.isNotEmpty() -> bundledItems.joinToString(" • ") { "${it.name}: ${it.displayDose()}" }
+            targetPerDay > 1 -> "Dawka ${doseIndex + 1}/$targetPerDay"
+            else -> "Dzienna porcja"
+        }
+    }
+
+    companion object {
+        fun inferDefaultTimeBlocks(
+            id: String,
+            name: String,
+            icon: String,
+            targetPerDay: Int,
+            hints: String,
+            reminderTimes: String
+        ): Set<TimeOfDayBlock> {
+            val result = mutableSetOf<TimeOfDayBlock>()
+
+            // 1. Z godzin przypomnien
+            if (reminderTimes.isNotBlank()) {
+                reminderTimes.split(",").map { it.trim() }.forEach { token ->
+                    val h = token.split(":").firstOrNull()?.trim()?.toIntOrNull()
+                    if (h != null && h in 0..23) {
+                        when {
+                            h < 12 -> result.add(TimeOfDayBlock.MORNING)
+                            h < 19 -> result.add(TimeOfDayBlock.POST_WORKOUT)
+                            else -> result.add(TimeOfDayBlock.EVENING)
+                        }
+                    }
+                }
+            }
+
+            // 2. Z opisow / nazwy / ikony
+            val combined = "$name $hints".lowercase()
+            if (combined.contains("rano") || combined.contains("śniad") || combined.contains("sniad")) {
+                result.add(TimeOfDayBlock.MORNING)
+            }
+            if (combined.contains("trening") || combined.contains("później") || combined.contains("pozniej") || id == "creatine" || combined.contains("kreatyn")) {
+                if (result.isEmpty() || combined.contains("trening")) {
+                    result.add(TimeOfDayBlock.POST_WORKOUT)
+                }
+            }
+            if (combined.contains("wiecz") || combined.contains("noc") || combined.contains("snem") || icon.trim() == "🌙") {
+                result.add(TimeOfDayBlock.EVENING)
+            }
+
+            if (result.isEmpty()) {
+                result.add(
+                    when {
+                        icon.trim() == "🌙" -> TimeOfDayBlock.EVENING
+                        icon.trim() == "⚡" -> TimeOfDayBlock.POST_WORKOUT
+                        else -> TimeOfDayBlock.MORNING
+                    }
+                )
+            }
+
+            // Jesli suplement ma >= 2 dawki dziennie, a wykryto tylko 1 pore, rozdziel go naturalnie
+            if (targetPerDay >= 2 && result.size == 1) {
+                if (result.contains(TimeOfDayBlock.MORNING)) {
+                    result.add(TimeOfDayBlock.EVENING)
+                } else {
+                    result.add(TimeOfDayBlock.MORNING)
+                }
+            }
+
+            return result
+        }
+    }
+}
+
+data class TimeBlockStatus(
+    val block: TimeOfDayBlock,
+    val items: List<SupplementItem>,
+    val doneCount: Int,
+    val totalCount: Int
+) {
+    val isCompleted: Boolean get() = totalCount > 0 && doneCount >= totalCount
+}
+
+data class DaySummary(
+    val date: LocalDate,
+    val dayShort: String,
+    val completedDoses: Int,
+    val requiredDoses: Int,
+    val isDayOff: Boolean,
+    val isToday: Boolean,
+    val isFuture: Boolean,
+    val isFrozen: Boolean = false
+) {
+    val isFull: Boolean get() = !isDayOff && requiredDoses > 0 && completedDoses >= requiredDoses
+    val isPartial: Boolean get() = !isDayOff && !isFrozen && completedDoses > 0 && completedDoses < requiredDoses
+}
+
+data class WidgetUndoItemSnapshot(
+    val supplementId: String,
+    val prevCount: Int,
+    val afterCount: Int,
+    val prevTimeLabels: Map<Int, String> = emptyMap(),
+    val prevSampleMinutes: Map<Int, Int> = emptyMap(),
+    val prevParentStock: Int? = null,
+    val afterParentStock: Int? = null,
+    val prevBundledStocks: Map<String, Int> = emptyMap(),
+    val afterBundledStocks: Map<String, Int> = emptyMap()
+)
+
+data class WidgetUndoSnapshot(
+    val type: String,
+    val dateStr: String,
+    val shortTitle: String,
+    val expiresAtMillis: Long,
+    val items: List<WidgetUndoItemSnapshot> = emptyList(),
+    val prevWaterMl: Int = 0,
+    val afterWaterMl: Int = 0
+)
+
+data class WeeklySummaryReport(
+    val regularityPercent: Int,
+    val fullDaysCount: Int,
+    val activeDaysCount: Int,
+    val frozenDaysCount: Int,
+    val currentStreak: Int,
+    val mostMissedName: String?,
+    val mostMissedCount: Int,
+    val totalCompletedDoses: Int,
+    val totalRequiredDoses: Int,
+    val avgWaterMl: Int = 0
+)
+
+data class WidgetSettings(
+    val themeMode: AppThemeMode = AppThemeMode.DARK,
+    val opacityPercent: Int = 92,
+    val hapticsEnabled: Boolean = true,
+    val notificationsEnabled: Boolean = true,
+    val smartRemindersEnabled: Boolean = true,
+    val groupCheckInEnabled: Boolean = true,
+    val interactionHintsEnabled: Boolean = true,
+    val festiveAnimationsEnabled: Boolean = true,
+    val widgetScaleMode: WidgetScaleMode = WidgetScaleMode.AUTO,
+    val autoSeasonalThemeEnabled: Boolean = false,
+    val weeklySummaryEnabled: Boolean = true,
+    val waterTrackerEnabled: Boolean = true,
+    val waterDailyGoalMl: Int = 2500,
+    val waterStepMl: Int = 250,
+    val visualDueHighlightEnabled: Boolean = true,
+    val visualDueOnlyKnownTimeEnabled: Boolean = true
+) {
+    val reminderDeliveryMode: ReminderDeliveryMode
+        get() = when {
+            notificationsEnabled && visualDueHighlightEnabled -> ReminderDeliveryMode.PUSH_AND_GLOW
+            !notificationsEnabled && visualDueHighlightEnabled -> ReminderDeliveryMode.GLOW_ONLY
+            notificationsEnabled && !visualDueHighlightEnabled -> ReminderDeliveryMode.PUSH_ONLY
+            else -> ReminderDeliveryMode.OFF
+        }
+    fun baseNonFestiveTheme(): AppThemeMode {
+        return if (themeMode.isFestive) AppThemeMode.DARK else themeMode
+    }
+
+    fun effectiveThemeMode(date: LocalDate = LocalDate.now()): AppThemeMode {
+        if (!autoSeasonalThemeEnabled) return themeMode
+        val m = date.monthValue
+        val d = date.dayOfMonth
+        return when {
+            m == 12 && d <= 26 -> AppThemeMode.CHRISTMAS
+            m == 12 || m == 1 || m == 2 -> AppThemeMode.WINTER
+            else -> baseNonFestiveTheme()
+        }
+    }
+
+    fun seasonalPhaseDescription(date: LocalDate = LocalDate.now()): String {
+        val active = effectiveThemeMode(date)
+        return if (autoSeasonalThemeEnabled) {
+            "Aktywny teraz: ${active.label} • Grudzień (1–26.12): 🎄 Lampki, zima (27.12–28.02): ❄️ Zimowy, od marca: ${baseNonFestiveTheme().label}."
+        } else {
+            "Gdy włączysz, aplikacja sama przełączy motyw na 🎄 Lampki w grudniu, ❄️ Zimowy po świętach i wróci do ${baseNonFestiveTheme().label} w marcu."
+        }
+    }
+}
+
+object PolishDateLabels {
+    fun dayShort(dayOfWeek: DayOfWeek): String = when (dayOfWeek) {
+        DayOfWeek.MONDAY -> "Pn"
+        DayOfWeek.TUESDAY -> "Wt"
+        DayOfWeek.WEDNESDAY -> "Śr"
+        DayOfWeek.THURSDAY -> "Cz"
+        DayOfWeek.FRIDAY -> "Pt"
+        DayOfWeek.SATURDAY -> "So"
+        DayOfWeek.SUNDAY -> "Nd"
+    }
+
+    fun monthName(month: Int): String = when (month) {
+        1 -> "Styczeń"
+        2 -> "Luty"
+        3 -> "Marzec"
+        4 -> "Kwiecień"
+        5 -> "Maj"
+        6 -> "Czerwiec"
+        7 -> "Lipiec"
+        8 -> "Sierpień"
+        9 -> "Wrzesień"
+        10 -> "Październik"
+        11 -> "Listopad"
+        12 -> "Grudzień"
+        else -> ""
+    }
+
+    fun monthShort(month: Int): String = when (month) {
+        1 -> "Sty"
+        2 -> "Lut"
+        3 -> "Mar"
+        4 -> "Kwi"
+        5 -> "Maj"
+        6 -> "Cze"
+        7 -> "Lip"
+        8 -> "Sie"
+        9 -> "Wrz"
+        10 -> "Paź"
+        11 -> "Lis"
+        12 -> "Gru"
+        else -> ""
+    }
+
+    fun formatDays(days: Int): String = if (days == 1) "1 dzień" else "$days dni"
+
+    fun formatRemainingDoses(left: Int): String = when (left) {
+        0 -> "Komplet na dziś ✓"
+        1 -> "Została 1 dawka"
+        2, 3, 4 -> "Zostały $left dawki"
+        else -> "Zostało $left dawek"
+    }
+}

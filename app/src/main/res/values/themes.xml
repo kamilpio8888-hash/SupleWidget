@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.SupleWidget" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:statusBarColor">#070D19</item>
+        <item name="android:navigationBarColor">#070D19</item>
+        <item name="android:windowBackground">#070D19</item>
+    </style>
+
+    <style name="Theme.SupleWidget.BottomSheet" parent="Theme.Material3.Dark.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.SupleWidget.BottomSheetModal</item>
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:navigationBarColor">#070D19</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+    </style>
+
+    <style name="Widget.SupleWidget.BottomSheetModal" parent="Widget.Design.BottomSheet.Modal">
+        <item name="android:background">@android:color/transparent</item>
+    </style>
+</resources>

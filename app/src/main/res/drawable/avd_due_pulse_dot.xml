@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/vd_due_pulse_dot">
+    <target
+        android:name="pulse_ring_group"
+        android:animation="@animator/avd_due_dot_ring_scale" />
+    <target
+        android:name="pulse_ring"
+        android:animation="@animator/avd_due_dot_ring_alpha" />
+    <target
+        android:name="pulse_core"
+        android:animation="@animator/avd_due_dot_core_alpha" />
+</animated-vector>

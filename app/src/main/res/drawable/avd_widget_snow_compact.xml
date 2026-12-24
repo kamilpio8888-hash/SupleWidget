@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/vd_widget_snow_compact">
+    <target
+        android:name="c_far_sway"
+        android:animation="@animator/avd_snow_compact_far_x" />
+    <target
+        android:name="c_far_fall"
+        android:animation="@animator/avd_snow_compact_far_y" />
+    <target
+        android:name="c_near_sway"
+        android:animation="@animator/avd_snow_compact_near_x" />
+    <target
+        android:name="c_near_fall"
+        android:animation="@animator/avd_snow_compact_near_y" />
+</animated-vector>

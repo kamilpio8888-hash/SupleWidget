@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="340dp"
+    android:height="20dp"
+    android:viewportWidth="320"
+    android:viewportHeight="26">
+    <!-- Garland wire -->
+    <path
+        android:strokeColor="#9978350F"
+        android:strokeWidth="1.5"
+        android:pathData="M8,4 Q54,18 106,6 Q160,20 214,6 Q266,18 312,4" />
+    <!-- Odd bulbs: warm gold -->
+    <path
+        android:name="odd_glow"
+        android:fillAlpha="1.0"
+        android:fillColor="#66FBBF24"
+        android:pathData="M32.00,7.00 A7.00,7.00 0 1,1 32.00,21.00 A7.00,7.00 0 1,1 32.00,7.00 Z M106.00,2.00 A7.00,7.00 0 1,1 106.00,16.00 A7.00,7.00 0 1,1 106.00,2.00 Z M180.00,8.00 A7.00,7.00 0 1,1 180.00,22.00 A7.00,7.00 0 1,1 180.00,8.00 Z M252.00,8.00 A7.00,7.00 0 1,1 252.00,22.00 A7.00,7.00 0 1,1 252.00,8.00 Z" />
+    <path
+        android:name="odd_core"
+        android:fillAlpha="1.0"
+        android:fillColor="#FFFDE68A"
+        android:pathData="M32.00,11.30 A2.70,2.70 0 1,1 32.00,16.70 A2.70,2.70 0 1,1 32.00,11.30 Z M106.00,6.30 A2.70,2.70 0 1,1 106.00,11.70 A2.70,2.70 0 1,1 106.00,6.30 Z M180.00,12.30 A2.70,2.70 0 1,1 180.00,17.70 A2.70,2.70 0 1,1 180.00,12.30 Z M252.00,12.30 A2.70,2.70 0 1,1 252.00,17.70 A2.70,2.70 0 1,1 252.00,12.30 Z" />
+    <!-- Even bulbs: crimson red + emerald green -->
+    <path
+        android:name="even_red_glow"
+        android:fillAlpha="0.22"
+        android:fillColor="#77EF4444"
+        android:pathData="M68.00,8.20 A6.80,6.80 0 1,1 68.00,21.80 A6.80,6.80 0 1,1 68.00,8.20 Z M214.00,2.20 A6.80,6.80 0 1,1 214.00,15.80 A6.80,6.80 0 1,1 214.00,2.20 Z" />
+    <path
+        android:name="even_red_core"
+        android:fillAlpha="0.22"
+        android:fillColor="#FFFECACA"
+        android:pathData="M68.00,12.40 A2.60,2.60 0 1,1 68.00,17.60 A2.60,2.60 0 1,1 68.00,12.40 Z M214.00,6.40 A2.60,2.60 0 1,1 214.00,11.60 A2.60,2.60 0 1,1 214.00,6.40 Z" />
+    <path
+        android:name="even_green_glow"
+        android:fillAlpha="0.22"
+        android:fillColor="#6634D399"
+        android:pathData="M144.00,9.20 A6.80,6.80 0 1,1 144.00,22.80 A6.80,6.80 0 1,1 144.00,9.20 Z M288.00,6.20 A6.80,6.80 0 1,1 288.00,19.80 A6.80,6.80 0 1,1 288.00,6.20 Z" />
+    <path
+        android:name="even_green_core"
+        android:fillAlpha="0.22"
+        android:fillColor="#FFA7F3D0"
+        android:pathData="M144.00,13.40 A2.60,2.60 0 1,1 144.00,18.60 A2.60,2.60 0 1,1 144.00,13.40 Z M288.00,10.40 A2.60,2.60 0 1,1 288.00,15.60 A2.60,2.60 0 1,1 288.00,10.40 Z" />
+</vector>

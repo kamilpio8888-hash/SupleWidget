@@ -1,0 +1,442 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/c_bg_layer"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="fitXY"
+        android:src="@drawable/bg_widget" />
+
+    <ProgressBar
+        android:id="@+id/pb_c_winter_snow"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@null"
+        android:indeterminate="true"
+        android:indeterminateDrawable="@drawable/avd_widget_snow_compact"
+        android:indeterminateOnly="true"
+        android:maxHeight="600dp"
+        android:maxWidth="2000dp"
+        android:minHeight="0dp"
+        android:minWidth="0dp"
+        android:padding="0dp"
+        android:visibility="gone" />
+
+    <ImageView
+        android:id="@+id/c_iv_snow_cap"
+        android:layout_width="match_parent"
+        android:layout_height="10dp"
+        android:layout_gravity="top"
+        android:contentDescription="@null"
+        android:scaleType="fitXY"
+        android:src="@drawable/ic_widget_snow_cap"
+        android:visibility="gone" />
+
+    <ProgressBar
+        android:id="@+id/pb_c_christmas_lights"
+        android:layout_width="match_parent"
+        android:layout_height="14dp"
+        android:layout_gravity="top"
+        android:background="@null"
+        android:indeterminate="true"
+        android:indeterminateDrawable="@drawable/avd_widget_lights_compact"
+        android:indeterminateOnly="true"
+        android:maxHeight="120dp"
+        android:maxWidth="2000dp"
+        android:minHeight="0dp"
+        android:minWidth="0dp"
+        android:padding="0dp"
+        android:visibility="gone" />
+
+    <ImageView
+        android:id="@+id/c_iv_lights_static"
+        android:layout_width="match_parent"
+        android:layout_height="13dp"
+        android:layout_gravity="top"
+        android:contentDescription="@null"
+        android:scaleType="fitXY"
+        android:src="@drawable/ic_widget_lights_frame_1"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="7dp">
+
+        <TextView
+            android:id="@+id/c_tv_day_off"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="Dzień wolny ✓"
+            android:textColor="#94A3B8"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/c_slots_row"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="horizontal">
+
+            <FrameLayout
+                android:id="@+id/c_slot_0"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_card_pending">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:orientation="horizontal"
+                    android:paddingLeft="6dp"
+                    android:paddingRight="6dp">
+
+                    <ImageView
+                        android:id="@+id/c_icon_0"
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:contentDescription="@null"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_sup_pill" />
+
+                    <TextView
+                        android:id="@+id/c_title_0"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="5dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:text="Witaminy"
+                        android:textColor="#F8FAFC"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+
+                    <ProgressBar
+                        android:id="@+id/c_pb_due_dot_0"
+                        android:layout_width="9dp"
+                        android:layout_height="9dp"
+                        android:layout_marginStart="4dp"
+                        android:background="@null"
+                        android:indeterminate="true"
+                        android:indeterminateDrawable="@drawable/avd_due_pulse_dot"
+                        android:indeterminateOnly="true"
+                        android:maxHeight="18dp"
+                        android:maxWidth="18dp"
+                        android:minHeight="0dp"
+                        android:minWidth="0dp"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/c_status_0"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="3dp"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:text="0/1"
+                        android:textColor="#F8FAFC"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <ProgressBar
+                    android:id="@+id/c_pb_due_edge_0"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@null"
+                    android:indeterminate="true"
+                    android:indeterminateDrawable="@drawable/avd_widget_due_edge_compact"
+                    android:indeterminateOnly="false"
+                    android:maxHeight="600dp"
+                    android:maxWidth="2000dp"
+                    android:minHeight="0dp"
+                    android:minWidth="0dp"
+                    android:padding="0dp"
+                    android:progressDrawable="@android:color/transparent"
+                    android:visibility="gone" />
+            </FrameLayout>
+
+            <FrameLayout
+                android:id="@+id/c_slot_1"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_card_pending">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:orientation="horizontal"
+                    android:paddingLeft="6dp"
+                    android:paddingRight="6dp">
+
+                    <ImageView
+                        android:id="@+id/c_icon_1"
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:contentDescription="@null"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_sup_bolt" />
+
+                    <TextView
+                        android:id="@+id/c_title_1"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="5dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:text="Kreatyna"
+                        android:textColor="#F8FAFC"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+
+                    <ProgressBar
+                        android:id="@+id/c_pb_due_dot_1"
+                        android:layout_width="9dp"
+                        android:layout_height="9dp"
+                        android:layout_marginStart="4dp"
+                        android:background="@null"
+                        android:indeterminate="true"
+                        android:indeterminateDrawable="@drawable/avd_due_pulse_dot"
+                        android:indeterminateOnly="true"
+                        android:maxHeight="18dp"
+                        android:maxWidth="18dp"
+                        android:minHeight="0dp"
+                        android:minWidth="0dp"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/c_status_1"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="3dp"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:text="0/1"
+                        android:textColor="#F8FAFC"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <ProgressBar
+                    android:id="@+id/c_pb_due_edge_1"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@null"
+                    android:indeterminate="true"
+                    android:indeterminateDrawable="@drawable/avd_widget_due_edge_compact"
+                    android:indeterminateOnly="false"
+                    android:maxHeight="600dp"
+                    android:maxWidth="2000dp"
+                    android:minHeight="0dp"
+                    android:minWidth="0dp"
+                    android:padding="0dp"
+                    android:progressDrawable="@android:color/transparent"
+                    android:visibility="gone" />
+            </FrameLayout>
+
+            <FrameLayout
+                android:id="@+id/c_slot_2"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_card_pending">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:orientation="horizontal"
+                    android:paddingLeft="6dp"
+                    android:paddingRight="6dp">
+
+                    <ImageView
+                        android:id="@+id/c_icon_2"
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:contentDescription="@null"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_sup_omega" />
+
+                    <TextView
+                        android:id="@+id/c_title_2"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="5dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:text="Omega-3"
+                        android:textColor="#F8FAFC"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+
+                    <ProgressBar
+                        android:id="@+id/c_pb_due_dot_2"
+                        android:layout_width="9dp"
+                        android:layout_height="9dp"
+                        android:layout_marginStart="4dp"
+                        android:background="@null"
+                        android:indeterminate="true"
+                        android:indeterminateDrawable="@drawable/avd_due_pulse_dot"
+                        android:indeterminateOnly="true"
+                        android:maxHeight="18dp"
+                        android:maxWidth="18dp"
+                        android:minHeight="0dp"
+                        android:minWidth="0dp"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/c_status_2"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="3dp"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:text="0/1"
+                        android:textColor="#F8FAFC"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <ProgressBar
+                    android:id="@+id/c_pb_due_edge_2"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@null"
+                    android:indeterminate="true"
+                    android:indeterminateDrawable="@drawable/avd_widget_due_edge_compact"
+                    android:indeterminateOnly="false"
+                    android:maxHeight="600dp"
+                    android:maxWidth="2000dp"
+                    android:minHeight="0dp"
+                    android:minWidth="0dp"
+                    android:padding="0dp"
+                    android:progressDrawable="@android:color/transparent"
+                    android:visibility="gone" />
+            </FrameLayout>
+
+            <FrameLayout
+                android:id="@+id/c_slot_3"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_card_pending">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:orientation="horizontal"
+                    android:paddingLeft="6dp"
+                    android:paddingRight="6dp">
+
+                    <ImageView
+                        android:id="@+id/c_icon_3"
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:contentDescription="@null"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_sup_moon" />
+
+                    <TextView
+                        android:id="@+id/c_title_3"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="5dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:text="Magnez"
+                        android:textColor="#F8FAFC"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+
+                    <ProgressBar
+                        android:id="@+id/c_pb_due_dot_3"
+                        android:layout_width="9dp"
+                        android:layout_height="9dp"
+                        android:layout_marginStart="4dp"
+                        android:background="@null"
+                        android:indeterminate="true"
+                        android:indeterminateDrawable="@drawable/avd_due_pulse_dot"
+                        android:indeterminateOnly="true"
+                        android:maxHeight="18dp"
+                        android:maxWidth="18dp"
+                        android:minHeight="0dp"
+                        android:minWidth="0dp"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/c_status_3"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="3dp"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:text="0/1"
+                        android:textColor="#F8FAFC"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <ProgressBar
+                    android:id="@+id/c_pb_due_edge_3"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@null"
+                    android:indeterminate="true"
+                    android:indeterminateDrawable="@drawable/avd_widget_due_edge_compact"
+                    android:indeterminateOnly="false"
+                    android:maxHeight="600dp"
+                    android:maxWidth="2000dp"
+                    android:minHeight="0dp"
+                    android:minWidth="0dp"
+                    android:padding="0dp"
+                    android:progressDrawable="@android:color/transparent"
+                    android:visibility="gone" />
+            </FrameLayout>
+        </LinearLayout>
+        <TextView
+            android:id="@+id/c_tv_streak"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="2dp"
+            android:background="@drawable/bg_streak_badge"
+            android:paddingLeft="9dp"
+            android:paddingTop="7dp"
+            android:paddingRight="9dp"
+            android:paddingBottom="7dp"
+            android:text="🔥 0 dni"
+            android:textColor="#FDBA74"
+            android:textSize="11.5sp"
+            android:textStyle="bold" />
+
+    </LinearLayout>
+</FrameLayout>

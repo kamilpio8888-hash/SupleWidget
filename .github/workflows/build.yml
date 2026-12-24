@@ -16,19 +16,13 @@ jobs:
       - name: Pobierz kod repozytorium
         uses: actions/checkout@v4
 
-      - name: Rozpakuj archiwum (jesli istnieje)
-        run: |
-          if [ -f SupleWidget-Android.zip ]; then
-            unzip -o SupleWidget-Android.zip
-          fi
-
       - name: Odczytaj wersje aplikacji
         id: ver
         run: |
           VNAME=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts | head -n 1)
           VCODE=$(grep -oP 'versionCode\s*=\s*\K[0-9]+' app/build.gradle.kts | head -n 1)
-          echo "name=${VNAME:-5.6}" >> $GITHUB_OUTPUT
-          echo "code=${VCODE:-20}" >> $GITHUB_OUTPUT
+          echo "name=${VNAME:-6.7}" >> $GITHUB_OUTPUT
+          echo "code=${VCODE:-31}" >> $GITHUB_OUTPUT
 
       - name: Przygotuj staly klucz podpisu (opcjonalnie z GitHub Secrets)
         env:

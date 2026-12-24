@@ -1,0 +1,63 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+android {
+    namespace = "pl.suplewidget.app"
+    compileSdk = 34
+
+    defaultConfig {
+        applicationId = "pl.suplewidget.app"
+        minSdk = 26
+        targetSdk = 34
+        versionCode = 31
+        versionName = "6.7"
+    }
+
+    val customKeystore = rootProject.file("keystore/suplewidget.jks")
+    val ksPassword = System.getenv("KEYSTORE_PASSWORD") ?: "suplewidget123"
+    val kAlias = System.getenv("KEY_ALIAS") ?: "suplekey"
+    val kPassword = System.getenv("KEY_PASSWORD") ?: "suplewidget123"
+
+    signingConfigs {
+        if (customKeystore.exists()) {
+            create("persistent") {
+                storeFile = customKeystore
+                storePassword = ksPassword
+                keyAlias = kAlias
+                keyPassword = kPassword
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            if (customKeystore.exists()) {
+                signingConfig = signingConfigs.getByName("persistent")
+            }
+        }
+        release {
+            isMinifyEnabled = false
+            if (customKeystore.exists()) {
+                signingConfig = signingConfigs.getByName("persistent")
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+}
+
+dependencies {
+    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("com.google.android.material:material:1.12.0")
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
+}

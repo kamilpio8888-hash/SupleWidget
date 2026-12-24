@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="12dp"
+    android:height="12dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:name="pulse_ring_group"
+        android:pivotX="12"
+        android:pivotY="12">
+        <path
+            android:name="pulse_ring"
+            android:pathData="M 12,4 A 8,8 0 1,1 11.99,4 Z"
+            android:strokeAlpha="0.9"
+            android:strokeColor="#FEF3C7"
+            android:strokeWidth="2.4" />
+    </group>
+    <path
+        android:name="pulse_core"
+        android:fillColor="#FFFFFF"
+        android:pathData="M 12,7.2 A 4.8,4.8 0 1,1 11.99,7.2 Z" />
+</vector>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Emerald ambient glow -->
+    <path android:fillColor="#2634D399" android:pathData="M24,4 A20,20 0 1,1 23.99,4 Z" />
+    <!-- Deep drop shadow rim -->
+    <path android:fillColor="#065F46" android:pathData="M14.5,35.8 C10.6,31.9 10.6,25.6 14.5,21.7 L22.7,13.5 C26.6,9.6 32.9,9.6 36.8,13.5 C40.7,17.4 40.7,23.7 36.8,27.6 L28.6,35.8 C24.7,39.7 18.4,39.7 14.5,35.8 Z" />
+    <!-- Top emerald glossy half -->
+    <path android:fillColor="#10B981" android:pathData="M22.2,13.2 C26.1,9.3 32.4,9.3 36.3,13.2 C40.2,17.1 40.2,23.4 36.3,27.3 L29.8,33.8 L15.7,19.7 Z" />
+    <!-- Lighter emerald inner sheen -->
+    <path android:fillColor="#34D399" android:pathData="M23.5,13.8 C26.5,10.8 31.5,10.8 34.5,13.8 C36.2,15.5 36.6,18.2 35.5,20.5 L21.0,16.5 Z" />
+    <!-- Bottom glossy pearl-white half -->
+    <path android:fillColor="#E2E8F0" android:pathData="M13.8,35.1 C9.9,31.2 9.9,24.9 13.8,21.0 L16.2,18.6 L30.3,32.7 L27.9,35.1 C24.0,39.0 17.7,39.0 13.8,35.1 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M14.6,33.2 C11.8,30.4 11.8,25.8 14.6,23.0 L16.8,20.8 L26.2,30.2 L24.0,32.4 C21.2,35.2 17.4,36.0 14.6,33.2 Z" />
+    <!-- Center seam shadow -->
+    <path android:fillColor="#440F172A" android:pathData="M15.9,19.2 L16.9,18.2 L30.6,31.9 L29.6,32.9 Z" />
+    <!-- Glossy glass specular streak -->
+    <path android:fillColor="#B3FFFFFF" android:pathData="M16.8,21.8 L25.8,12.8 C27.5,11.1 30.2,11.1 31.8,12.6 C29.5,12.2 27.3,13.0 25.5,14.8 L18.4,21.9 C17.5,22.8 16.0,22.6 16.8,21.8 Z" />
+</vector>
