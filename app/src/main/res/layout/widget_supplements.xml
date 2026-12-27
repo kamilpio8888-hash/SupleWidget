@@ -11,9 +11,25 @@
         android:scaleType="fitXY"
         android:src="@drawable/bg_widget" />
 
-    <!-- Plynny snieg 60/120 FPS (AnimatedVectorDrawable na GPU w ProgressBar) -->
+    <!-- Plynny snieg bokeh 60/120 FPS dla motywu WINTER (bez zlotych gwiazdek) -->
     <ProgressBar
         android:id="@+id/pb_widget_winter_snow"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@null"
+        android:indeterminate="true"
+        android:indeterminateDrawable="@drawable/avd_widget_snow_winter_full"
+        android:indeterminateOnly="true"
+        android:maxHeight="2000dp"
+        android:maxWidth="2000dp"
+        android:minHeight="0dp"
+        android:minWidth="0dp"
+        android:padding="0dp"
+        android:visibility="gone" />
+
+    <!-- Plynny snieg ze zlotymi gwiazdkami 60/120 FPS wylacznie dla motywu CHRISTMAS -->
+    <ProgressBar
+        android:id="@+id/pb_widget_christmas_snow"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:background="@null"

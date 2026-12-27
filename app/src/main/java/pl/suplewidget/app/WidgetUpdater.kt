@@ -239,7 +239,8 @@ object WidgetUpdater {
         val isWinter = activeTheme == AppThemeMode.WINTER
         val isChristmas = activeTheme == AppThemeMode.CHRISTMAS
         val animOn = settings.festiveAnimationsEnabled
-        views.setViewVisibility(R.id.pb_widget_winter_snow, if ((isWinter || isChristmas) && animOn) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.pb_widget_winter_snow, if (isWinter && animOn) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.pb_widget_christmas_snow, if (isChristmas && animOn) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.iv_widget_snow_cap, if (isWinter) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.pb_widget_christmas_lights, if (isChristmas && animOn) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.iv_widget_lights_static, if (isChristmas && !animOn) View.VISIBLE else View.GONE)
@@ -731,7 +732,8 @@ object WidgetUpdater {
         val isWinter = activeTheme == AppThemeMode.WINTER
         val isChristmas = activeTheme == AppThemeMode.CHRISTMAS
         val animOn = settings.festiveAnimationsEnabled
-        views.setViewVisibility(R.id.pb_c_winter_snow, if ((isWinter || isChristmas) && animOn) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.pb_c_winter_snow, if (isWinter && animOn) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.pb_c_christmas_snow, if (isChristmas && animOn) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.c_iv_snow_cap, if (isWinter) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.pb_c_christmas_lights, if (isChristmas && animOn) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.c_iv_lights_static, if (isChristmas && !animOn) View.VISIBLE else View.GONE)
