@@ -17,29 +17,25 @@ class DailyProgressRingView @JvmOverloads constructor(
 ) : View(context, attrs, defStyleAttr) {
 
     private var completed = 0
-    private var total = 2
-    private var subtitle = "Zostały 2 dawki"
+    private var total = 0
+    private var subtitle = "0/0 porcji"
+    private var hasSupplements = true
 
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        color = Color.parseColor("#243347")
+        color = Color.parseColor("#1A273B")
         strokeCap = Paint.Cap.ROUND
     }
 
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        color = Color.parseColor("#3322D3EE")
+        color = Color.parseColor("#382DD4BF")
         strokeCap = Paint.Cap.ROUND
     }
 
     private val progressPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
-    }
-
-    private val labelTopPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#94A3B8")
-        textAlign = Paint.Align.CENTER
     }
 
     private val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -49,17 +45,24 @@ class DailyProgressRingView @JvmOverloads constructor(
     }
 
     private val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#67E8F9")
+        color = Color.parseColor("#94A3B8")
         textAlign = Paint.Align.CENTER
+        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
     }
 
     private val arcRect = RectF()
     private var cachedShaderSize = -1
 
-    fun setProgressData(completedDoses: Int, totalDoses: Int, subtitleText: String) {
+    fun setProgressData(
+        completedDoses: Int,
+        totalDoses: Int,
+        subtitleText: String,
+        hasAnySupplements: Boolean = true
+    ) {
         completed = completedDoses.coerceAtLeast(0)
         total = totalDoses.coerceAtLeast(0)
         subtitle = subtitleText
+        hasSupplements = hasAnySupplements
         invalidate()
     }
 
@@ -77,7 +80,7 @@ class DailyProgressRingView @JvmOverloads constructor(
         arcRect.set(cx - radius, cy - radius, cx + radius, cy + radius)
 
         trackPaint.strokeWidth = strokeW
-        glowPaint.strokeWidth = strokeW * 1.75f
+        glowPaint.strokeWidth = strokeW * 1.8f
         progressPaint.strokeWidth = strokeW
 
         if (cachedShaderSize != size.toInt()) {
@@ -87,7 +90,7 @@ class DailyProgressRingView @JvmOverloads constructor(
                 cy,
                 intArrayOf(
                     Color.parseColor("#34D399"),
-                    Color.parseColor("#22D3EE"),
+                    Color.parseColor("#2DD4BF"),
                     Color.parseColor("#38BDF8"),
                     Color.parseColor("#34D399")
                 ),
@@ -99,7 +102,11 @@ class DailyProgressRingView @JvmOverloads constructor(
         canvas.drawOval(arcRect, trackPaint)
 
         // Postep
-        val fraction = if (total == 0) 1f else (completed.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+        val fraction = when {
+            !hasSupplements -> 0f
+            total == 0 -> 1f
+            else -> (completed.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+        }
         val sweep = fraction * 360f
         if (sweep > 0f) {
             canvas.save()
@@ -109,20 +116,19 @@ class DailyProgressRingView @JvmOverloads constructor(
             canvas.restore()
         }
 
-        // Tekst w srodku
-        labelTopPaint.textSize = size * 0.105f
-        valuePaint.textSize = size * 0.22f
-        subPaint.textSize = size * 0.088f
+        // Duzy procent w centrum + liczba porcji ponizej
+        val pct = (fraction * 100f).toInt().coerceIn(0, 100)
+        valuePaint.textSize = size * 0.255f
+        subPaint.textSize = size * 0.098f
 
-        canvas.drawText("Dziś:", cx, cy - size * 0.14f, labelTopPaint)
-        val mainText = if (total == 0) "✓" else "$completed/$total"
-        canvas.drawText(mainText, cx, cy + size * 0.08f, valuePaint)
+        val mainText = if (!hasSupplements) "0%" else "$pct%"
+        canvas.drawText(mainText, cx, cy + size * 0.05f, valuePaint)
 
-        subPaint.color = if (total == 0 || completed >= total) {
-            Color.parseColor("#34D399")
-        } else {
-            Color.parseColor("#94A3B8")
+        subPaint.color = when {
+            !hasSupplements -> Color.parseColor("#64748B")
+            total == 0 || completed >= total -> Color.parseColor("#34D399")
+            else -> Color.parseColor("#94A3B8")
         }
-        canvas.drawText(subtitle, cx, cy + size * 0.23f, subPaint)
+        canvas.drawText(subtitle, cx, cy + size * 0.21f, subPaint)
     }
 }

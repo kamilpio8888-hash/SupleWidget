@@ -16,29 +16,44 @@ class SupplementRepository(context: Context) {
 
     fun getSupplements(): List<SupplementItem> {
         val raw = prefs.getString(KEY_SUPPLEMENTS_JSON, null)
-        if (raw.isNullOrBlank()) {
-            val defaults = createMigratedDefaults()
-            saveSupplements(defaults)
-            return defaults
+        if (raw == null) {
+            if (hasLegacyV1Data()) {
+                val defaults = createMigratedDefaults()
+                saveSupplements(defaults)
+                return defaults
+            }
+            return emptyList()
         }
+        if (raw.isBlank()) return emptyList()
         return try {
             val arr = JSONArray(raw)
             val list = mutableListOf<SupplementItem>()
             for (i in 0 until arr.length()) {
                 list.add(parseSupplement(arr.getJSONObject(i)))
             }
-            if (list.isEmpty()) {
-                val defaults = createMigratedDefaults()
-                saveSupplements(defaults)
-                defaults
-            } else {
-                list.take(MAX_SUPPLEMENTS)
-            }
+            list.take(MAX_SUPPLEMENTS)
         } catch (_: Exception) {
-            val defaults = createMigratedDefaults()
-            saveSupplements(defaults)
-            defaults
+            emptyList()
         }
+    }
+
+    private fun hasLegacyV1Data(): Boolean {
+        return prefs.contains("hint_vitamins") ||
+            prefs.contains("hint_creatine") ||
+            prefs.contains("target_vitamins") ||
+            prefs.contains("target_creatine") ||
+            prefs.all.keys.any {
+                it.startsWith("dose_") || it.startsWith("vitamins_taken_") || it.startsWith("creatine_taken_")
+            }
+    }
+
+    fun applyStarterTemplate(template: StarterTemplate): List<SupplementItem> {
+        val stamp = System.currentTimeMillis()
+        val seeded = template.items.mapIndexed { idx, tpl ->
+            tpl.copy(id = "${tpl.id}_${stamp}_$idx")
+        }.take(MAX_SUPPLEMENTS)
+        saveSupplements(seeded)
+        return seeded
     }
 
     fun getSupplementById(id: String): SupplementItem? {
@@ -267,7 +282,7 @@ class SupplementRepository(context: Context) {
 
     fun deleteSupplement(id: String): Boolean {
         val current = getSupplements().toMutableList()
-        if (current.size <= 1) return false
+        if (current.isEmpty()) return false
         val removed = current.removeAll { it.id == id }
         if (removed) {
             saveSupplements(current)

@@ -841,3 +841,152 @@ object PolishDateLabels {
         else -> "Zostało $left dawek"
     }
 }
+
+data class StarterTemplate(
+    val id: String,
+    val emoji: String,
+    val title: String,
+    val summary: String,
+    val items: List<SupplementItem>
+)
+
+object StarterTemplates {
+    val ALL: List<StarterTemplate> = listOf(
+        StarterTemplate(
+            id = "health_base",
+            emoji = "🛡️",
+            title = "Podstawa zdrowotna",
+            summary = "Witamina D3 2000 IU (Rano) • Magnez (Wieczór) • Omega-3 (Do posiłku)",
+            items = listOf(
+                SupplementItem(
+                    id = "tpl_d3",
+                    name = "Witamina D3",
+                    icon = SupplementIcons.FORM_SOFTGEL,
+                    targetPerDay = 1,
+                    hints = "2000 IU • Rano",
+                    reminderTimes = "08:30",
+                    timeBlocks = setOf(TimeOfDayBlock.MORNING),
+                    stockEnabled = false,
+                    stockRemaining = 60,
+                    stockCapacity = 60,
+                    stockUnit = "kaps.",
+                    ingredientsNote = "Witamina D3 2000 IU (50 mcg)"
+                ),
+                SupplementItem(
+                    id = "tpl_magnesium",
+                    name = "Magnez",
+                    icon = SupplementIcons.FORM_CAPSULE,
+                    targetPerDay = 1,
+                    hints = "1 porcja • Wieczór",
+                    reminderTimes = "21:00",
+                    timeBlocks = setOf(TimeOfDayBlock.EVENING),
+                    stockEnabled = false,
+                    stockRemaining = 60,
+                    stockCapacity = 60,
+                    stockUnit = "kaps.",
+                    ingredientsNote = "Magnez 200 mg"
+                ),
+                SupplementItem(
+                    id = "tpl_omega3",
+                    name = "Omega-3",
+                    icon = SupplementIcons.FORM_SOFTGEL,
+                    targetPerDay = 1,
+                    hints = "1 kaps. • Do posiłku",
+                    reminderTimes = "13:00",
+                    timeBlocks = setOf(TimeOfDayBlock.MORNING),
+                    stockEnabled = false,
+                    stockRemaining = 60,
+                    stockCapacity = 60,
+                    stockUnit = "kaps.",
+                    ingredientsNote = "Omega-3 EPA/DHA 1000 mg"
+                )
+            )
+        ),
+        StarterTemplate(
+            id = "training_pack",
+            emoji = "💪",
+            title = "Zestaw treningowy",
+            summary = "Kreatyna 5 g (Po treningu) • Witaminy (Rano) • Elektrolity/Magnez (Wieczór)",
+            items = listOf(
+                SupplementItem(
+                    id = "tpl_creatine",
+                    name = "Kreatyna",
+                    icon = SupplementIcons.FORM_POWDER,
+                    targetPerDay = 1,
+                    hints = "5 g • Po treningu",
+                    reminderTimes = "17:00",
+                    timeBlocks = setOf(TimeOfDayBlock.POST_WORKOUT),
+                    stockEnabled = false,
+                    stockRemaining = 60,
+                    stockCapacity = 60,
+                    stockUnit = "porcji",
+                    ingredientsNote = "Monohydrat kreatyny 5 g"
+                ),
+                SupplementItem(
+                    id = "tpl_vitamins",
+                    name = "Witaminy",
+                    icon = SupplementIcons.FORM_CAPSULE,
+                    targetPerDay = 1,
+                    hints = "1 porcja • Rano",
+                    reminderTimes = "08:30",
+                    timeBlocks = setOf(TimeOfDayBlock.MORNING),
+                    stockEnabled = false,
+                    stockRemaining = 60,
+                    stockCapacity = 60,
+                    stockUnit = "kaps.",
+                    ingredientsNote = "Kompleks witamin i minerałów"
+                ),
+                SupplementItem(
+                    id = "tpl_electrolytes",
+                    name = "Elektrolity / Magnez",
+                    icon = SupplementIcons.FORM_SACHET,
+                    targetPerDay = 1,
+                    hints = "1 porcja • Wieczór",
+                    reminderTimes = "21:00",
+                    timeBlocks = setOf(TimeOfDayBlock.EVENING),
+                    stockEnabled = false,
+                    stockRemaining = 30,
+                    stockCapacity = 30,
+                    stockUnit = "porcji",
+                    ingredientsNote = "Elektrolity, magnez, potas"
+                )
+            )
+        ),
+        StarterTemplate(
+            id = "sleep_recovery",
+            emoji = "🌙",
+            title = "Spokojny sen i regeneracja",
+            summary = "Magnez (Wieczór) • Ashwagandha (Wieczór)",
+            items = listOf(
+                SupplementItem(
+                    id = "tpl_sleep_magnesium",
+                    name = "Magnez",
+                    icon = SupplementIcons.FORM_CAPSULE,
+                    targetPerDay = 1,
+                    hints = "1 porcja • Wieczór",
+                    reminderTimes = "21:00",
+                    timeBlocks = setOf(TimeOfDayBlock.EVENING),
+                    stockEnabled = false,
+                    stockRemaining = 60,
+                    stockCapacity = 60,
+                    stockUnit = "kaps.",
+                    ingredientsNote = "Magnez 200 mg"
+                ),
+                SupplementItem(
+                    id = "tpl_ashwagandha",
+                    name = "Ashwagandha",
+                    icon = SupplementIcons.FORM_CAPSULE,
+                    targetPerDay = 1,
+                    hints = "1 kaps. • Wieczór",
+                    reminderTimes = "21:30",
+                    timeBlocks = setOf(TimeOfDayBlock.EVENING),
+                    stockEnabled = false,
+                    stockRemaining = 60,
+                    stockCapacity = 60,
+                    stockUnit = "kaps.",
+                    ingredientsNote = "Ashwagandha ekstrakt"
+                )
+            )
+        )
+    )
+}

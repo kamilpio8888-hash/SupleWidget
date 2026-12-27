@@ -1,6 +1,11 @@
-# SupleWidget 7.3 — Porządki w Ustawieniach, Narzędzia, Zestawy i Szczegóły Dnia
+# SupleWidget 7.4 — Liquid Obsidian Glass i Szybkie Szablony Startowe
 
 Nowoczesna aplikacja do śledzenia suplementacji z inteligentnie skalowanymi widgetami (4×2 i 4×1), cyklowaniem, sumowaniem składników, szybkim licznikiem wody i podświetlaniem krawędziowym (*OLED Edge Lighting*).
+
+## Co nowego w v7.4
+- **Odświeżone wnętrze aplikacji w stylu „Liquid Obsidian Glass”:** głębokie ciemne tło z subtelną górną poświatą dopasowaną do aktywnego motywu, karty z ciemnego przydymionego szkła z ostrą krawędziową ramką, czytelniejsza hierarchia kart suplementów (pora dnia, dawka, znacznik „Kończy się”, cienki pasek postępu, szmaragdowy znacznik `✓` oraz bursztynowa ramka `● TERAZ`) i pływający szklany dolny pasek nawigacji (`Pulpit` / `Narzędzia` / `+` / `Historia` / `Ustawienia`) w pełni respektujący `WindowInsets`.
+- **Kompaktowy 2-kolumnowy blok podsumowania:** po lewej pierścień postępu dziennego z dużym procentem i liczbą porcji, po prawej szklana karta nawodnienia z szybkim `+250 ml`; po wyłączeniu licznika wody pierścień elegancko rozciąga się na całą szerokość razem ze statystykami passy i regularności.
+- **Szybkie szablony startowe (onboarding dla pustej listy):** przy pierwszym uruchomieniu lub pustej liście zamiast pustego ekranu wyświetlana jest karta powitalna z 3 gotowymi zestawami do włączenia 1 kliknięciem (*Podstawa zdrowotna*, *Zestaw treningowy*, *Spokojny sen i regeneracja*) oraz przyciskiem „Dodaj własny ręcznie”, z pełną wsteczną kompatybilnością dla dotychczasowych danych użytkowników.
 
 ## Co nowego w v7.3
 - **Uproszczone Ustawienia i sekcja „Narzędzia”:** usunięto pole tokena GitHub i zawiłe pod-przełączniki uczenia godzin (zastąpione jednym przełącznikiem „Podświetlaj bieżącą porę”), dodano proste przełączniki „Pokaż licznik wody” oraz „Pokaż zbiorczy przycisk pory dnia na widgecie” (z automatycznym chowaniem przy ≤ 2 kafelkach), rozdzielono motywy na rzędy „Codzienne” i „Sezonowe”, a zastrzeżenie niemedyczne i linki prawne zostawiono wyłącznie w oknie „O aplikacji”. Analizę EFSA/interakcji i konfigurację cyklowania przeniesiono do nowego okna **Narzędzia**.

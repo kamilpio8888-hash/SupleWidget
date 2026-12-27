@@ -498,4 +498,43 @@ class SupplementRepositoryTest {
         val restoredStatuses = repo.getBundledSubStatuses(repo.getSupplementById(stack.id)!!, today)
         assertEquals(BundledSubStatus.SKIPPED, restoredStatuses["zn"])
     }
+
+    // =========================================================================
+    // ONBOARDING (PUSTA LISTA NA START) I SZABLONY STARTOWE v7.4
+    // =========================================================================
+
+    @Test
+    fun getSupplements_freshInstallReturnsEmptyList_whileLegacyV1StillMigrates() {
+        // Czysta instalacja bez zapisanych danych zwraca pusta liste (ekran szablonow startowych)
+        assertTrue(repo.getSupplements().isEmpty())
+
+        // Symulacja starszej instalacji v1 (klucze legacy bez supplements_json_v2)
+        val legacyPrefs = InMemorySharedPreferences()
+        legacyPrefs.edit().putString("hint_vitamins", "Rano po śniadaniu").apply()
+        val legacyRepo = SupplementRepository(FakePrefsContext(legacyPrefs))
+        val migrated = legacyRepo.getSupplements()
+        assertEquals(2, migrated.size)
+        assertTrue(migrated.any { it.id == "vitamins" && it.hints == "Rano po śniadaniu" })
+        assertTrue(migrated.any { it.id == "creatine" })
+    }
+
+    @Test
+    fun applyStarterTemplate_populatesAllThreeTemplatesAndAllowsDeletingToEmpty() {
+        assertEquals(3, StarterTemplates.ALL.size)
+
+        StarterTemplates.ALL.forEach { template ->
+            val freshRepo = SupplementRepository(FakePrefsContext(InMemorySharedPreferences()))
+            val applied = freshRepo.applyStarterTemplate(template)
+            assertEquals(template.items.size, applied.size)
+            assertEquals(applied.size, applied.map { it.id }.toSet().size)
+            assertEquals(applied.size, freshRepo.getSupplements().size)
+            assertTrue(applied.all { it.name.isNotBlank() && it.targetPerDay >= 1 })
+
+            // Usuwanie dziala az do pustej listy (zeby moc wrocic do ekranu szablonow)
+            applied.forEach { item ->
+                assertTrue(freshRepo.deleteSupplement(item.id))
+            }
+            assertTrue(freshRepo.getSupplements().isEmpty())
+        }
+    }
 }
