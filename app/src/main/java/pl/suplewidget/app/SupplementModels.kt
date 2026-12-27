@@ -990,3 +990,16 @@ object StarterTemplates {
         )
     )
 }
+
+/**
+ * Formatuje etykiete zapasu bez powielania nazwy grupy w nawiasie,
+ * gdy nazwa produktu jest identyczna lub juz zawiera nazwe grupy (case-insensitive).
+ */
+fun formatStockEntryLabel(itemName: String, groupName: String? = null): String {
+    val cleanItem = itemName.trim()
+    val cleanGroup = groupName?.trim().orEmpty()
+    if (cleanGroup.isBlank()) return cleanItem
+    if (cleanItem.equals(cleanGroup, ignoreCase = true)) return cleanItem
+    if (cleanItem.contains(cleanGroup, ignoreCase = true)) return cleanItem
+    return "$cleanItem ($cleanGroup)"
+}

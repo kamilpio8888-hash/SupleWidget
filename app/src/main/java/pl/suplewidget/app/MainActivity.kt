@@ -6,6 +6,7 @@ import android.content.ClipData
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.net.Uri
 import android.graphics.Color
 import android.graphics.Typeface
@@ -29,6 +30,7 @@ import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -38,6 +40,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.widget.ImageViewCompat
 import java.io.File
 import java.time.LocalDate
 import java.time.YearMonth
@@ -47,11 +50,36 @@ import java.time.format.DateTimeFormatter
 
 class MainActivity : AppCompatActivity() {
 
+    private enum class AppTab { HOME, TOOLS, HISTORY, SETTINGS }
+
     private lateinit var repo: SupplementRepository
 
     private lateinit var appRootContainer: FrameLayout
-    private lateinit var appContentColumn: LinearLayout
+    private lateinit var appContentColumn: FrameLayout
     private lateinit var mainScrollView: ScrollView
+    private lateinit var tabScrollTools: ScrollView
+    private lateinit var tabScrollHistory: ScrollView
+    private lateinit var tabScrollSettings: ScrollView
+    private lateinit var tabToolsContainer: LinearLayout
+    private lateinit var tabHistoryContainer: LinearLayout
+    private lateinit var tabSettingsContainer: LinearLayout
+    private lateinit var bottomNavDock: LinearLayout
+    private lateinit var btnBottomHome: LinearLayout
+    private lateinit var btnBottomTools: LinearLayout
+    private lateinit var btnBottomCalendar: LinearLayout
+    private lateinit var btnBottomSettings: LinearLayout
+    private lateinit var ivNavHome: ImageView
+    private lateinit var tvNavHome: TextView
+    private lateinit var ivNavTools: ImageView
+    private lateinit var tvNavTools: TextView
+    private lateinit var ivNavCalendar: ImageView
+    private lateinit var tvNavCalendar: TextView
+    private lateinit var ivNavSettings: ImageView
+    private lateinit var tvNavSettings: TextView
+    private var activeTab: AppTab = AppTab.HOME
+    private var lastSysBottomInset: Int = 0
+    private var tvSettingsVersionBadge: TextView? = null
+
     private lateinit var heroProgressCard: LinearLayout
     private lateinit var heroStreakBlock: LinearLayout
     private lateinit var festiveSnowOverlay: FestiveSnowOverlayView
@@ -168,7 +196,9 @@ class MainActivity : AppCompatActivity() {
 
         bindViews()
         setupEdgeToEdgeInsets()
+        setupBackNavigation()
         setupListeners()
+        updateBottomNavAppearance()
         refreshAll()
         if (BuildConfig.ENABLE_SELF_UPDATE) {
             checkUpdatesOnStartupIfNeeded()
@@ -211,17 +241,51 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun setupBackNavigation() {
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (activeTab != AppTab.HOME) {
+                    selectTab(AppTab.HOME)
+                } else {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                }
+            }
+        })
+    }
+
+    private fun applyScrollBottomPadding() {
+        val d = resources.displayMetrics.density
+        val dockHeight = bottomNavDock.height.takeIf { it > 0 } ?: (62 * d).toInt()
+        val bottomPad = dockHeight + lastSysBottomInset + (24 * d).toInt()
+        listOf(mainScrollView, tabScrollTools, tabScrollHistory, tabScrollSettings).forEach { sv ->
+            if (sv.paddingBottom != bottomPad) {
+                sv.setPadding(sv.paddingLeft, sv.paddingTop, sv.paddingRight, bottomPad)
+            }
+        }
+    }
+
     private fun setupEdgeToEdgeInsets() {
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = false
             isAppearanceLightNavigationBars = false
         }
+        val d = resources.displayMetrics.density
+        val baseDockBottom = (10 * d).toInt()
         ViewCompat.setOnApplyWindowInsetsListener(appContentColumn) { v, insets ->
             val sys = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
-            v.setPadding(sys.left, sys.top, sys.right, sys.bottom)
+            lastSysBottomInset = sys.bottom
+            v.setPadding(sys.left, sys.top, sys.right, 0)
+            val dockLp = bottomNavDock.layoutParams as FrameLayout.LayoutParams
+            dockLp.bottomMargin = baseDockBottom + sys.bottom
+            bottomNavDock.layoutParams = dockLp
+            applyScrollBottomPadding()
             insets
+        }
+        bottomNavDock.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            applyScrollBottomPadding()
         }
         ViewCompat.requestApplyInsets(appContentColumn)
     }
@@ -230,6 +294,26 @@ class MainActivity : AppCompatActivity() {
         appRootContainer = findViewById(R.id.app_root_container)
         appContentColumn = findViewById(R.id.app_content_column)
         mainScrollView = findViewById(R.id.main_scroll_view)
+        tabScrollTools = findViewById(R.id.tab_scroll_tools)
+        tabScrollHistory = findViewById(R.id.tab_scroll_history)
+        tabScrollSettings = findViewById(R.id.tab_scroll_settings)
+        tabToolsContainer = findViewById(R.id.tab_tools_container)
+        tabHistoryContainer = findViewById(R.id.tab_history_container)
+        tabSettingsContainer = findViewById(R.id.tab_settings_container)
+        bottomNavDock = findViewById(R.id.bottom_nav_dock)
+        btnBottomHome = findViewById(R.id.btn_bottom_home)
+        btnBottomTools = findViewById(R.id.btn_bottom_tools)
+        btnBottomCalendar = findViewById(R.id.btn_bottom_calendar)
+        btnBottomSettings = findViewById(R.id.btn_bottom_settings)
+        ivNavHome = findViewById(R.id.iv_nav_home)
+        tvNavHome = findViewById(R.id.tv_nav_home)
+        ivNavTools = findViewById(R.id.iv_nav_tools)
+        tvNavTools = findViewById(R.id.tv_nav_tools)
+        ivNavCalendar = findViewById(R.id.iv_nav_calendar)
+        tvNavCalendar = findViewById(R.id.tv_nav_calendar)
+        ivNavSettings = findViewById(R.id.iv_nav_settings)
+        tvNavSettings = findViewById(R.id.tv_nav_settings)
+
         heroProgressCard = findViewById(R.id.hero_progress_card)
         heroStreakBlock = findViewById(R.id.hero_streak_block)
         festiveSnowOverlay = findViewById(R.id.festive_snow_overlay)
@@ -264,6 +348,51 @@ class MainActivity : AppCompatActivity() {
         btnBottomAdd = findViewById(R.id.btn_bottom_add)
     }
 
+    private fun selectTab(tab: AppTab) {
+        if (activeTab == tab) {
+            when (tab) {
+                AppTab.HOME -> mainScrollView.smoothScrollTo(0, 0)
+                AppTab.TOOLS -> tabScrollTools.smoothScrollTo(0, 0)
+                AppTab.HISTORY -> tabScrollHistory.smoothScrollTo(0, 0)
+                AppTab.SETTINGS -> tabScrollSettings.smoothScrollTo(0, 0)
+            }
+            return
+        }
+        activeTab = tab
+        mainScrollView.visibility = if (tab == AppTab.HOME) View.VISIBLE else View.GONE
+        tabScrollTools.visibility = if (tab == AppTab.TOOLS) View.VISIBLE else View.GONE
+        tabScrollHistory.visibility = if (tab == AppTab.HISTORY) View.VISIBLE else View.GONE
+        tabScrollSettings.visibility = if (tab == AppTab.SETTINGS) View.VISIBLE else View.GONE
+
+        when (tab) {
+            AppTab.HOME -> Unit
+            AppTab.TOOLS -> renderToolsTab()
+            AppTab.HISTORY -> renderHistoryTab()
+            AppTab.SETTINGS -> renderSettingsTab()
+        }
+        updateBottomNavAppearance()
+        applyScrollBottomPadding()
+        HapticHelper.triggerClick(this)
+    }
+
+    private fun updateBottomNavAppearance() {
+        val activeColor = Color.parseColor("#34D399")
+        val inactiveColor = Color.parseColor("#94A3B8")
+        val entries = listOf(
+            Triple(AppTab.HOME, btnBottomHome, Pair(ivNavHome, tvNavHome)),
+            Triple(AppTab.TOOLS, btnBottomTools, Pair(ivNavTools, tvNavTools)),
+            Triple(AppTab.HISTORY, btnBottomCalendar, Pair(ivNavCalendar, tvNavCalendar)),
+            Triple(AppTab.SETTINGS, btnBottomSettings, Pair(ivNavSettings, tvNavSettings))
+        )
+        entries.forEach { (tab, container, views) ->
+            val isSelected = tab == activeTab
+            val color = if (isSelected) activeColor else inactiveColor
+            container.setBackgroundResource(if (isSelected) R.drawable.bg_obsidian_dock_tab_active else 0)
+            ImageViewCompat.setImageTintList(views.first, ColorStateList.valueOf(color))
+            views.second.setTextColor(color)
+        }
+    }
+
     private fun setupListeners() {
         tvVersionBadge.setOnClickListener {
             if (!BuildConfig.ENABLE_SELF_UPDATE) {
@@ -282,9 +411,8 @@ class MainActivity : AppCompatActivity() {
             showStreakFreezeDialog()
         }
 
-        findViewById<View>(R.id.btn_bottom_home).setOnClickListener {
-            HapticHelper.triggerClick(this)
-            mainScrollView.smoothScrollTo(0, 0)
+        btnBottomHome.setOnClickListener {
+            selectTab(AppTab.HOME)
         }
 
         btnBottomAdd.setOnClickListener {
@@ -324,16 +452,16 @@ class MainActivity : AppCompatActivity() {
             showInteractionsDialog()
         }
 
-        findViewById<View>(R.id.btn_bottom_tools).setOnClickListener {
-            showToolsSheet()
+        btnBottomTools.setOnClickListener {
+            selectTab(AppTab.TOOLS)
         }
 
-        findViewById<View>(R.id.btn_bottom_calendar).setOnClickListener {
-            showMonthlyCalendarDialog()
+        btnBottomCalendar.setOnClickListener {
+            selectTab(AppTab.HISTORY)
         }
 
-        findViewById<View>(R.id.btn_bottom_settings).setOnClickListener {
-            showSettingsDialog()
+        btnBottomSettings.setOnClickListener {
+            selectTab(AppTab.SETTINGS)
         }
     }
 
@@ -344,14 +472,17 @@ class MainActivity : AppCompatActivity() {
     private fun refreshVersionBadge() {
         val currentVer = AppUpdateChecker.getCurrentVersionName(this)
         val pending = if (BuildConfig.ENABLE_SELF_UPDATE) latestAvailableUpdate else null
-        if (pending != null) {
-            tvVersionBadge.text = "⬆ v${pending.versionName}"
-            tvVersionBadge.setTextColor(Color.parseColor("#E0F2FE"))
-            tvVersionBadge.setBackgroundResource(R.drawable.bg_version_badge_update)
-        } else {
-            tvVersionBadge.text = "v$currentVer ✓"
-            tvVersionBadge.setTextColor(Color.parseColor("#34D399"))
-            tvVersionBadge.setBackgroundResource(R.drawable.bg_version_badge)
+        val badges = listOfNotNull(tvVersionBadge, tvSettingsVersionBadge)
+        badges.forEach { badge ->
+            if (pending != null) {
+                badge.text = "⬆ v${pending.versionName}"
+                badge.setTextColor(Color.parseColor("#E0F2FE"))
+                badge.setBackgroundResource(R.drawable.bg_version_badge_update)
+            } else {
+                badge.text = "v$currentVer ✓"
+                badge.setTextColor(Color.parseColor("#34D399"))
+                badge.setBackgroundResource(R.drawable.bg_version_badge)
+            }
         }
     }
 
@@ -782,7 +913,7 @@ class MainActivity : AppCompatActivity() {
         barcodeScannerLauncher.launch(options)
     }
 
-    private fun refreshAll() {
+    private fun refreshAll(rebuildSettingsTab: Boolean = true) {
         val today = LocalDate.now()
         val settings = repo.getSettings()
         val supplements = repo.getSupplements()
@@ -883,6 +1014,13 @@ class MainActivity : AppCompatActivity() {
             renderLast7Days(today)
         }
         renderStockPanel()
+
+        when (activeTab) {
+            AppTab.TOOLS -> renderToolsTab()
+            AppTab.HISTORY -> renderHistoryTab()
+            AppTab.SETTINGS -> if (rebuildSettingsTab) renderSettingsTab()
+            AppTab.HOME -> Unit
+        }
 
         btnBottomAdd.alpha = 1f
 
@@ -1728,7 +1866,7 @@ class MainActivity : AppCompatActivity() {
                 StockDisplayEntry(
                     parentItem = item,
                     bundledSubId = lowSub.id,
-                    label = "${lowSub.name} (${item.name})",
+                    label = formatStockEntryLabel(lowSub.name, item.name),
                     icon = BarcodeProductLookup.inferIcon("${lowSub.name} ${lowSub.ingredientsNote}", lowSub.stockUnit),
                     remaining = lowSub.stockRemaining,
                     capacity = maxOf(lowSub.stockCapacity, lowSub.stockRemaining, 1),
@@ -2713,7 +2851,7 @@ class MainActivity : AppCompatActivity() {
                     StockDisplayEntry(
                         parentItem = item,
                         bundledSubId = sub.id,
-                        label = "${sub.name} (${item.name})",
+                        label = formatStockEntryLabel(sub.name, item.name),
                         icon = BarcodeProductLookup.inferIcon("${sub.name} ${sub.ingredientsNote}", sub.stockUnit),
                         remaining = sub.stockRemaining,
                         capacity = cap,
@@ -2733,77 +2871,76 @@ class MainActivity : AppCompatActivity() {
         panelStockCard.visibility = View.VISIBLE
         tvStockEmptyHint.visibility = View.GONE
 
-        entries.chunked(2).forEachIndexed { rowIdx, pair ->
+        entries.forEachIndexed { idx, entry ->
+            if (idx > 0) {
+                stockGridContainer.addView(SupleSheetUi.createDivider(this))
+            }
+
             val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
+                orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    if (rowIdx > 0) topMargin = (10 * d).toInt()
-                }
+                )
+                setPadding(0, (7 * d).toInt(), 0, (7 * d).toInt())
+                setOnClickListener { showQuickStockRefillDialog(entry) }
             }
 
-            pair.forEachIndexed { colIdx, entry ->
-                val cell = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                        if (pair.size == 2) {
-                            if (colIdx == 0) marginEnd = (6 * d).toInt() else marginStart = (6 * d).toInt()
-                        }
-                    }
-                    setOnClickListener { showQuickStockRefillDialog(entry) }
-                }
-
-                val topLine = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                }
-                topLine.addView(ImageView(this).apply {
-                    layoutParams = LinearLayout.LayoutParams((18 * d).toInt(), (18 * d).toInt()).apply {
-                        marginEnd = (6 * d).toInt()
-                    }
-                    setImageResource(SupplementIcons.drawableForIcon(entry.icon))
-                })
-                topLine.addView(TextView(this).apply {
-                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                    text = "${entry.label}: ${entry.remaining}/${entry.capacity} ${entry.unit}"
-                    textSize = 11f
-                    setTextColor(Color.parseColor("#E2E8F0"))
-                    maxLines = 1
-                    ellipsize = TextUtils.TruncateAt.END
-                })
-                cell.addView(topLine)
-
-                val barRow = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { topMargin = (5 * d).toInt() }
-                }
-                barRow.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-                    layoutParams = LinearLayout.LayoutParams(0, (6 * d).toInt(), 1f).apply {
-                        marginEnd = (8 * d).toInt()
-                    }
-                    max = 100
-                    progress = entry.percent
-                    progressDrawable = ContextCompat.getDrawable(
-                        this@MainActivity,
-                        if (entry.isLow) R.drawable.progress_fluid_amber else R.drawable.progress_fluid_emerald
-                    )
-                })
-                barRow.addView(TextView(this).apply {
-                    text = if (entry.isLow) "⚠ ${entry.percent}%" else "${entry.percent}%"
-                    textSize = 10.5f
-                    setTypeface(null, Typeface.BOLD)
-                    setTextColor(if (entry.isLow) Color.parseColor("#F59E0B") else Color.parseColor("#34D399"))
-                })
-                cell.addView(barRow)
-
-                row.addView(cell)
+            val topLine = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
             }
+            topLine.addView(ImageView(this).apply {
+                layoutParams = LinearLayout.LayoutParams((18 * d).toInt(), (18 * d).toInt()).apply {
+                    marginEnd = (8 * d).toInt()
+                }
+                setImageResource(SupplementIcons.drawableForIcon(entry.icon))
+            })
+            topLine.addView(TextView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginEnd = (10 * d).toInt()
+                }
+                text = entry.label
+                textSize = 12.5f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(Color.parseColor("#F1F5F9"))
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+            })
+            topLine.addView(TextView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+                text = if (entry.isLow) {
+                    "⚠ ${entry.remaining}/${entry.capacity} • ${entry.percent}%"
+                } else {
+                    "${entry.remaining}/${entry.capacity} • ${entry.percent}%"
+                }
+                textSize = 11.5f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(if (entry.isLow) Color.parseColor("#F59E0B") else Color.parseColor("#34D399"))
+                maxLines = 1
+            })
+            row.addView(topLine)
+
+            row.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    (5 * d).toInt()
+                ).apply { topMargin = (6 * d).toInt() }
+                max = 100
+                progress = entry.percent
+                progressDrawable = ContextCompat.getDrawable(
+                    this@MainActivity,
+                    if (entry.isLow) R.drawable.progress_fluid_amber else R.drawable.progress_fluid_emerald
+                )
+            })
+
             stockGridContainer.addView(row)
         }
     }
@@ -3063,11 +3200,95 @@ class MainActivity : AppCompatActivity() {
     // MODAL: PELNY KALENDARZ MIESIECZNY
     // =========================================================================
 
-    private fun showMonthlyCalendarDialog() {
+    private fun renderHistoryTab() {
         val d = resources.displayMetrics.density
-        val root = LinearLayout(this).apply {
+        val today = LocalDate.now()
+        val report7 = repo.getWeeklySummaryReport(today)
+        val best = repo.getBestStreak(today)
+
+        tabHistoryContainer.removeAllViews()
+        val root = tabHistoryContainer
+
+        // Czysty naglowek zakladki Historia (bez uchwytu Bottom Sheeta i przycisku X)
+        root.addView(TextView(this).apply {
+            text = "Historia"
+            textSize = 21f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#F8FAFC"))
+        })
+        root.addView(TextView(this).apply {
+            text = "Regularność i kalendarz miesięczny • dotknij dzień, aby edytować"
+            textSize = 12f
+            setTextColor(Color.parseColor("#94A3B8"))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (2 * d).toInt() }
+        })
+
+        // Karta 1: Kompaktowe podsumowanie 7 dni
+        val reportCard = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setBackgroundResource(R.drawable.bg_obsidian_panel)
+            setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (14 * d).toInt() }
+            setOnClickListener { showWeeklySummaryDialog() }
+        }
+        reportCard.addView(MiniPercentRingView(this).apply {
+            layoutParams = LinearLayout.LayoutParams((62 * d).toInt(), (62 * d).toInt()).apply {
+                marginEnd = (14 * d).toInt()
+            }
+            setPercent(report7.regularityPercent)
+        })
+        val reportInfo = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding((18 * d).toInt(), (14 * d).toInt(), (18 * d).toInt(), (10 * d).toInt())
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        reportInfo.addView(TextView(this).apply {
+            text = "Raport 7 dni"
+            textSize = 14f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#F8FAFC"))
+        })
+        reportInfo.addView(TextView(this).apply {
+            text = "Pełne dni: ${report7.fullDaysCount}/${report7.activeDaysCount} • passa ${PolishDateLabels.formatDays(report7.currentStreak)}"
+            textSize = 11.5f
+            setTextColor(Color.parseColor("#CBD5E1"))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (2 * d).toInt() }
+        })
+        reportInfo.addView(TextView(this).apply {
+            text = "Rekord: ${PolishDateLabels.formatDays(best)} • dotknij po szczegóły"
+            textSize = 10.5f
+            setTextColor(Color.parseColor("#94A3B8"))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (2 * d).toInt() }
+        })
+        reportCard.addView(reportInfo)
+        reportCard.addView(TextView(this).apply {
+            text = "›"
+            textSize = 20f
+            setTextColor(Color.parseColor("#64748B"))
+        })
+        root.addView(reportCard)
+
+        // Karta 2: Kalendarz miesieczny
+        val calCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_obsidian_panel)
+            setPadding((14 * d).toInt(), (14 * d).toInt(), (14 * d).toInt(), (14 * d).toInt())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (12 * d).toInt() }
         }
 
         val navRow = LinearLayout(this).apply {
@@ -3096,7 +3317,7 @@ class MainActivity : AppCompatActivity() {
         navRow.addView(btnPrev)
         navRow.addView(tvTitle)
         navRow.addView(btnNext)
-        root.addView(navRow)
+        calCard.addView(navRow)
 
         val gridContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -3105,20 +3326,12 @@ class MainActivity : AppCompatActivity() {
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = (12 * d).toInt() }
         }
-        root.addView(gridContainer)
-
-        val dialog = SupleSheetUi.createSheet(
-            context = this,
-            title = "📅 Kalendarz miesięczny",
-            subtitle = "Dotknij dowolny dzień, aby poprawić wpis",
-            bodyView = root,
-            actions = listOf(SheetAction("Zamknij", SheetActionStyle.PRIMARY))
-        )
+        calCard.addView(gridContainer)
 
         fun populateGrid() {
             gridContainer.removeAllViews()
-            val today = LocalDate.now()
-            val pct = repo.getMonthlyRegularityPercent(displayedMonth, today)
+            val curToday = LocalDate.now()
+            val pct = repo.getMonthlyRegularityPercent(displayedMonth, curToday)
             tvTitle.text = "${PolishDateLabels.monthName(displayedMonth.monthValue)} ${displayedMonth.year} • $pct%"
 
             val headerRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -3135,7 +3348,7 @@ class MainActivity : AppCompatActivity() {
             }
             gridContainer.addView(headerRow)
 
-            val summaries = repo.getMonthSummaries(displayedMonth, today)
+            val summaries = repo.getMonthSummaries(displayedMonth, curToday)
             val leading = displayedMonth.atDay(1).dayOfWeek.value - 1
             val cells = mutableListOf<DaySummary?>()
             repeat(leading) { cells.add(null) }
@@ -3151,7 +3364,7 @@ class MainActivity : AppCompatActivity() {
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { topMargin = (5 * d).toInt() }
+                    ).apply { topMargin = (6 * d).toInt() }
                 }
                 week.forEach { day ->
                     val wrap = LinearLayout(this).apply {
@@ -3202,7 +3415,6 @@ class MainActivity : AppCompatActivity() {
                             }
                             if (!day.isFuture) {
                                 setOnClickListener {
-                                    dialog.dismiss()
                                     showEditDayDialog(day.date, fmt.format(day.date))
                                 }
                             }
@@ -3225,25 +3437,61 @@ class MainActivity : AppCompatActivity() {
         }
 
         populateGrid()
-        dialog.show()
+        root.addView(calCard)
     }
 
     // =========================================================================
     // MODAL: USTAWIENIA WIDGETU, MOTYWY, POWIADOMIENIA I KOPIA JSON
     // =========================================================================
 
-    private fun showSettingsDialog() {
+    private fun renderSettingsTab() {
         val d = resources.displayMetrics.density
         var currentSettings = repo.getSettings()
         val curVer = AppUpdateChecker.getCurrentVersionName(this)
         val report7 = repo.getWeeklySummaryReport()
 
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding((16 * d).toInt(), (2 * d).toInt(), (16 * d).toInt(), (8 * d).toInt())
-        }
+        tabSettingsContainer.removeAllViews()
+        val root = tabSettingsContainer
 
-        lateinit var tvThemeIcon: TextView
+        // Naglowek zakladki Ustawienia: tytul + klikalna plakietka wersji (bez uchwytu i bez przycisku X)
+        val headerRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = (14 * d).toInt() }
+        }
+        headerRow.addView(TextView(this).apply {
+            text = "Ustawienia"
+            textSize = 21f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#F8FAFC"))
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        })
+        val settingsVerBadge = TextView(this).apply {
+            textSize = 11f
+            setTypeface(null, Typeface.BOLD)
+            setPadding((10 * d).toInt(), (4 * d).toInt(), (10 * d).toInt(), (4 * d).toInt())
+            setOnClickListener {
+                if (!BuildConfig.ENABLE_SELF_UPDATE) {
+                    showAboutAppSheet()
+                } else {
+                    val pending = latestAvailableUpdate
+                    if (pending != null) {
+                        showUpdateAvailableDialog(pending)
+                    } else {
+                        checkForUpdatesInteractive()
+                    }
+                }
+            }
+        }
+        tvSettingsVersionBadge = settingsVerBadge
+        headerRow.addView(settingsVerBadge)
+        root.addView(headerRow)
+        refreshVersionBadge()
+
+        lateinit var ivThemeIcon: ImageView
         lateinit var tvThemeValue: TextView
         lateinit var tvThemeBadge: TextView
         lateinit var tvScaleBadge: TextView
@@ -3251,18 +3499,21 @@ class MainActivity : AppCompatActivity() {
         var tvUpdateSub: TextView? = null
         var tvUpdatePill: TextView? = null
 
-        fun themeEmoji(mode: AppThemeMode): String = when (mode) {
-            AppThemeMode.DARK -> "🌙"
-            AppThemeMode.LIGHT -> "☀️"
-            AppThemeMode.MATERIAL_YOU -> "🎨"
-            AppThemeMode.WINTER -> "❄️"
-            AppThemeMode.CHRISTMAS -> "🎄"
+        fun themeAccentHex(mode: AppThemeMode): String = when (mode) {
+            AppThemeMode.DARK -> "#38BDF8"
+            AppThemeMode.LIGHT -> "#FBBF24"
+            AppThemeMode.MATERIAL_YOU -> "#A78BFA"
+            AppThemeMode.WINTER -> "#2DD4BF"
+            AppThemeMode.CHRISTMAS -> "#F59E0B"
         }
 
         fun refreshBentoDashboard() {
             currentSettings = repo.getSettings()
             val activeTheme = currentSettings.effectiveThemeMode()
-            tvThemeIcon.text = themeEmoji(activeTheme)
+            ImageViewCompat.setImageTintList(
+                ivThemeIcon,
+                ColorStateList.valueOf(Color.parseColor(themeAccentHex(activeTheme)))
+            )
             tvThemeValue.text = if (currentSettings.autoSeasonalThemeEnabled) {
                 "${activeTheme.label} • Auto"
             } else {
@@ -3298,19 +3549,22 @@ class MainActivity : AppCompatActivity() {
 
         val cardTheme = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, (124 * d).toInt(), 1f).apply {
+            layoutParams = LinearLayout.LayoutParams(0, (126 * d).toInt(), 1f).apply {
                 marginEnd = (6 * d).toInt()
             }
-            setBackgroundResource(R.drawable.bg_bento_card)
+            setBackgroundResource(R.drawable.bg_obsidian_panel)
             setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
         }
-        tvThemeIcon = TextView(this).apply {
+        val themeIconWrap = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams((36 * d).toInt(), (36 * d).toInt())
-            gravity = Gravity.CENTER
-            textSize = 18f
-            setBackgroundResource(R.drawable.bg_bento_icon_badge)
+            setBackgroundResource(R.drawable.bg_obsidian_icon_circle)
         }
-        cardTheme.addView(tvThemeIcon)
+        ivThemeIcon = ImageView(this).apply {
+            layoutParams = FrameLayout.LayoutParams((19 * d).toInt(), (19 * d).toInt(), Gravity.CENTER)
+            setImageResource(R.drawable.ic_ui_palette)
+        }
+        themeIconWrap.addView(ivThemeIcon)
+        cardTheme.addView(themeIconWrap)
         cardTheme.addView(TextView(this).apply {
             text = "Motyw"
             textSize = 13.5f
@@ -3324,7 +3578,7 @@ class MainActivity : AppCompatActivity() {
         tvThemeValue = TextView(this).apply {
             textSize = 11.5f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#FDE68A"))
+            setTextColor(Color.parseColor("#7DD3FC"))
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
             layoutParams = LinearLayout.LayoutParams(
@@ -3351,10 +3605,10 @@ class MainActivity : AppCompatActivity() {
 
         val cardScale = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, (124 * d).toInt(), 1f).apply {
+            layoutParams = LinearLayout.LayoutParams(0, (126 * d).toInt(), 1f).apply {
                 marginStart = (6 * d).toInt()
             }
-            setBackgroundResource(R.drawable.bg_bento_card)
+            setBackgroundResource(R.drawable.bg_obsidian_panel)
             setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
         }
         val scaleTop = LinearLayout(this).apply {
@@ -3446,10 +3700,10 @@ class MainActivity : AppCompatActivity() {
 
         val cardOpacity = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, (124 * d).toInt(), 1f).apply {
+            layoutParams = LinearLayout.LayoutParams(0, (126 * d).toInt(), 1f).apply {
                 marginEnd = (6 * d).toInt()
             }
-            setBackgroundResource(R.drawable.bg_bento_card)
+            setBackgroundResource(R.drawable.bg_obsidian_panel)
             setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (10 * d).toInt())
         }
         cardOpacity.addView(TextView(this).apply {
@@ -3505,10 +3759,10 @@ class MainActivity : AppCompatActivity() {
         val cardReport = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(0, (124 * d).toInt(), 1f).apply {
+            layoutParams = LinearLayout.LayoutParams(0, (126 * d).toInt(), 1f).apply {
                 marginStart = (6 * d).toInt()
             }
-            setBackgroundResource(R.drawable.bg_bento_card)
+            setBackgroundResource(R.drawable.bg_obsidian_panel)
             setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (10 * d).toInt())
         }
         cardReport.addView(TextView(this).apply {
@@ -3529,7 +3783,7 @@ class MainActivity : AppCompatActivity() {
         }
         cardReport.addView(miniRing)
         cardReport.addView(TextView(this).apply {
-            text = "Regularność • Podgląd"
+            text = "Regularność • Zobacz historię"
             textSize = 10f
             gravity = Gravity.CENTER
             setTextColor(Color.parseColor("#94A3B8"))
@@ -3541,12 +3795,13 @@ class MainActivity : AppCompatActivity() {
             ).apply { topMargin = (3 * d).toInt() }
         })
         cardReport.setOnClickListener {
-            showWeeklySummaryDialog()
+            selectTab(AppTab.HISTORY)
         }
         bentoRow2.addView(cardReport)
         root.addView(bentoRow2)
 
         val notifGroup = SupleSheetUi.createGroupCard(this, "Powiadomienia i widoczność").apply {
+            setBackgroundResource(R.drawable.bg_obsidian_panel)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -3555,10 +3810,11 @@ class MainActivity : AppCompatActivity() {
 
         val (rowNotif, _) = SupleSheetUi.createToggleRow(
             context = this,
-            iconText = "🔔",
             title = "Powiadomienia przypominające",
             subtitle = "Przypomnienia z akcjami ✓ Wzięte / Za 30 min",
-            checked = currentSettings.notificationsEnabled
+            checked = currentSettings.notificationsEnabled,
+            iconRes = R.drawable.ic_ui_bell,
+            iconTintHex = "#38BDF8"
         ) { checked ->
             currentSettings = repo.getSettings().copy(
                 notificationsEnabled = checked,
@@ -3568,17 +3824,18 @@ class MainActivity : AppCompatActivity() {
             if (checked) ensureNotificationPermissionIfNeeded()
             HapticHelper.triggerClick(this@MainActivity)
             AlarmScheduler.scheduleAll(this@MainActivity)
-            refreshAll()
+            refreshAll(rebuildSettingsTab = false)
         }
         notifGroup.addView(rowNotif)
         notifGroup.addView(SupleSheetUi.createDivider(this))
 
         val (rowHighlightDue, _) = SupleSheetUi.createToggleRow(
             context = this,
-            iconText = "✨",
             title = "Podświetlaj bieżącą porę",
             subtitle = "Bursztynowa ramka i pigułka ● TERAZ na kafelku w jego porze",
-            checked = currentSettings.visualDueHighlightEnabled
+            checked = currentSettings.visualDueHighlightEnabled,
+            iconRes = R.drawable.ic_ui_sparkle,
+            iconTintHex = "#FBBF24"
         ) { checked ->
             currentSettings = repo.getSettings().copy(
                 visualDueHighlightEnabled = checked,
@@ -3587,47 +3844,50 @@ class MainActivity : AppCompatActivity() {
             repo.saveSettings(currentSettings)
             HapticHelper.triggerClick(this@MainActivity)
             AlarmScheduler.scheduleAll(this@MainActivity)
-            refreshAll()
+            refreshAll(rebuildSettingsTab = false)
         }
         notifGroup.addView(rowHighlightDue)
         notifGroup.addView(SupleSheetUi.createDivider(this))
 
         val (rowShowWater, _) = SupleSheetUi.createToggleRow(
             context = this,
-            iconText = "💧",
             title = "Pokaż licznik wody",
             subtitle = "Karta wody w aplikacji oraz pigułka na widgecie",
-            checked = currentSettings.waterTrackerEnabled
+            checked = currentSettings.waterTrackerEnabled,
+            iconRes = R.drawable.ic_ui_water,
+            iconTintHex = "#38BDF8"
         ) { checked ->
             currentSettings = repo.getSettings().copy(waterTrackerEnabled = checked)
             repo.saveSettings(currentSettings)
             HapticHelper.triggerClick(this@MainActivity)
-            refreshAll()
+            refreshAll(rebuildSettingsTab = false)
         }
         notifGroup.addView(rowShowWater)
         notifGroup.addView(SupleSheetUi.createDivider(this))
 
         val (rowWidgetGroupBtn, _) = SupleSheetUi.createToggleRow(
             context = this,
-            iconText = "☀️",
             title = "Pokaż zbiorczy przycisk pory dnia na widgecie",
             subtitle = "Np. „✓ Zalicz Wieczór” (znika automatycznie przy ≤ 2 kafelkach)",
-            checked = currentSettings.groupCheckInEnabled
+            checked = currentSettings.groupCheckInEnabled,
+            iconRes = R.drawable.ic_ui_sun,
+            iconTintHex = "#FBBF24"
         ) { checked ->
             currentSettings = repo.getSettings().copy(groupCheckInEnabled = checked)
             repo.saveSettings(currentSettings)
             HapticHelper.triggerClick(this@MainActivity)
-            refreshAll()
+            refreshAll(rebuildSettingsTab = false)
         }
         notifGroup.addView(rowWidgetGroupBtn)
         notifGroup.addView(SupleSheetUi.createDivider(this))
 
         val (rowWeekly, _) = SupleSheetUi.createToggleRow(
             context = this,
-            iconText = "📊",
             title = "Niedzielny raport (19:00)",
             subtitle = "Spokojne podsumowanie z ostatnich 7 dni",
-            checked = currentSettings.weeklySummaryEnabled
+            checked = currentSettings.weeklySummaryEnabled,
+            iconRes = R.drawable.ic_ui_chart,
+            iconTintHex = "#34D399"
         ) { checked ->
             currentSettings = repo.getSettings().copy(weeklySummaryEnabled = checked)
             repo.saveSettings(currentSettings)
@@ -3640,10 +3900,11 @@ class MainActivity : AppCompatActivity() {
 
         val (rowHaptics, _) = SupleSheetUi.createToggleRow(
             context = this,
-            iconText = "📳",
             title = "Wibracje (haptyka)",
             subtitle = "Delikatny impuls przy odhaczaniu dawek",
-            checked = currentSettings.hapticsEnabled
+            checked = currentSettings.hapticsEnabled,
+            iconRes = R.drawable.ic_ui_vibrate,
+            iconTintHex = "#A78BFA"
         ) { checked ->
             currentSettings = repo.getSettings().copy(hapticsEnabled = checked)
             repo.saveSettings(currentSettings)
@@ -3655,16 +3916,18 @@ class MainActivity : AppCompatActivity() {
         notifGroup.addView(
             SupleSheetUi.createChevronRow(
                 context = this,
-                iconText = "🥤",
                 title = "Cel nawodnienia",
-                subtitle = "Cel: ${currentSettings.waterDailyGoalMl} ml • krok +${currentSettings.waterStepMl} ml"
+                subtitle = "Cel: ${currentSettings.waterDailyGoalMl} ml • krok +${currentSettings.waterStepMl} ml",
+                iconRes = R.drawable.ic_ui_water,
+                iconTintHex = "#22D3EE"
             ) {
-                showWaterSettingsSheet { refreshBentoDashboard() }
+                showWaterSettingsSheet { renderSettingsTab() }
             }
         )
         root.addView(notifGroup)
 
-        val sysGroup = SupleSheetUi.createGroupCard(this, "Narzędzia i system").apply {
+        val sysGroup = SupleSheetUi.createGroupCard(this, "System i kopia").apply {
+            setBackgroundResource(R.drawable.bg_obsidian_panel)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -3674,11 +3937,12 @@ class MainActivity : AppCompatActivity() {
         sysGroup.addView(
             SupleSheetUi.createChevronRow(
                 context = this,
-                iconText = "🧰",
                 title = "Narzędzia",
-                subtitle = "Analiza EFSA / interakcji i cyklowanie suplementów"
+                subtitle = "Analiza EFSA / interakcji i cyklowanie suplementów",
+                iconRes = R.drawable.ic_nav_tools,
+                iconTintHex = "#2DD4BF"
             ) {
-                showToolsSheet()
+                selectTab(AppTab.TOOLS)
             }
         )
         sysGroup.addView(SupleSheetUi.createDivider(this))
@@ -3686,9 +3950,10 @@ class MainActivity : AppCompatActivity() {
         sysGroup.addView(
             SupleSheetUi.createChevronRow(
                 context = this,
-                iconText = "⊞",
                 title = "Dodaj widget 4×2 / 4×1",
-                subtitle = "Przypnij widget na ekran główny"
+                subtitle = "Przypnij widget na ekran główny",
+                iconRes = R.drawable.ic_ui_widget,
+                iconTintHex = "#818CF8"
             ) {
                 showPinWidgetsSheet()
             }
@@ -3698,9 +3963,10 @@ class MainActivity : AppCompatActivity() {
         sysGroup.addView(
             SupleSheetUi.createChevronRow(
                 context = this,
-                iconText = "💾",
                 title = "Kopia zapasowa JSON",
-                subtitle = "Eksport i import historii oraz ustawień"
+                subtitle = "Eksport i import historii oraz ustawień",
+                iconRes = R.drawable.ic_ui_backup,
+                iconTintHex = "#38BDF8"
             ) {
                 showBackupSheet()
             }
@@ -3713,16 +3979,7 @@ class MainActivity : AppCompatActivity() {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(0, (9 * d).toInt(), 0, (9 * d).toInt())
             }
-            updRow.addView(TextView(this).apply {
-                layoutParams = LinearLayout.LayoutParams((34 * d).toInt(), (34 * d).toInt()).apply {
-                    marginEnd = (12 * d).toInt()
-                }
-                gravity = Gravity.CENTER
-                text = "↻"
-                textSize = 16f
-                setTextColor(Color.parseColor("#38BDF8"))
-                setBackgroundResource(R.drawable.bg_bento_icon_badge)
-            })
+            updRow.addView(SupleSheetUi.createIconBadge(this, R.drawable.ic_ui_update, "#38BDF8"))
             val updCol = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
@@ -3770,10 +4027,11 @@ class MainActivity : AppCompatActivity() {
         sysGroup.addView(
             SupleSheetUi.createChevronRow(
                 context = this,
-                iconText = "ℹ",
                 title = "O aplikacji",
                 subtitle = "Polityka prywatności, regulamin i licencje",
-                trailingPill = "v$curVer"
+                trailingPill = "v$curVer",
+                iconRes = R.drawable.ic_ui_info,
+                iconTintHex = "#94A3B8"
             ) {
                 showAboutAppSheet()
             }
@@ -3781,14 +4039,6 @@ class MainActivity : AppCompatActivity() {
         root.addView(sysGroup)
 
         refreshBentoDashboard()
-
-        SupleSheetUi.createSheet(
-            context = this,
-            title = "Ustawienia",
-            badgeText = "v$curVer",
-            bodyView = root,
-            actions = listOf(SheetAction("Gotowe", SheetActionStyle.PRIMARY))
-        ).show()
     }
 
     // =========================================================================
@@ -4760,7 +5010,7 @@ class MainActivity : AppCompatActivity() {
     // NARZEDZIA (ANALIZA EFSA / INTERAKCJI + CYKLOWANIE + RAPORTY)
     // =========================================================================
 
-    private fun showToolsSheet() {
+    private fun renderToolsTab() {
         val d = resources.displayMetrics.density
         val today = LocalDate.now()
         val items = repo.getSupplements()
@@ -4780,22 +5030,41 @@ class MainActivity : AppCompatActivity() {
             else -> "Sumowanie składników, limity EFSA (UL), konflikty i synergie"
         }
 
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding((16 * d).toInt(), (2 * d).toInt(), (16 * d).toInt(), (8 * d).toInt())
-        }
+        tabToolsContainer.removeAllViews()
 
-        var dialogRef: BottomSheetDialog? = null
-        val mainToolsGroup = SupleSheetUi.createGroupCard(this, "Analiza i harmonogramy")
+        // Czysty naglowek zakladki (bez uchwytu Bottom Sheeta i przycisku X)
+        tabToolsContainer.addView(TextView(this).apply {
+            text = "Narzędzia"
+            textSize = 21f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#F8FAFC"))
+        })
+        tabToolsContainer.addView(TextView(this).apply {
+            text = "Analiza składników, cykle i dane"
+            textSize = 12f
+            setTextColor(Color.parseColor("#94A3B8"))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (2 * d).toInt() }
+        })
+
+        val mainToolsGroup = SupleSheetUi.createGroupCard(this, "Analiza i harmonogramy").apply {
+            setBackgroundResource(R.drawable.bg_obsidian_panel)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (14 * d).toInt() }
+        }
         mainToolsGroup.addView(
             SupleSheetUi.createChevronRow(
                 context = this,
-                iconText = "🧪",
                 title = "Limity EFSA i interakcje",
                 subtitle = interactionSub,
-                trailingPill = interactionPill
+                trailingPill = interactionPill,
+                iconRes = R.drawable.ic_ui_flask,
+                iconTintHex = "#34D399"
             ) {
-                dialogRef?.dismiss()
                 showInteractionsDialog()
             }
         )
@@ -4803,18 +5072,19 @@ class MainActivity : AppCompatActivity() {
         mainToolsGroup.addView(
             SupleSheetUi.createChevronRow(
                 context = this,
-                iconText = "🔄",
                 title = "Cyklowanie (ON/OFF i sezonowe)",
                 subtitle = "Planuj przerwy np. 8 tyg. ON / 2 tyg. OFF lub sezon D3",
-                trailingPill = if (activeCyclesCount > 0) "$activeCyclesCount akt." else "Brak"
+                trailingPill = if (activeCyclesCount > 0) "$activeCyclesCount akt." else "Brak",
+                iconRes = R.drawable.ic_ui_cycle,
+                iconTintHex = "#2DD4BF"
             ) {
-                dialogRef?.dismiss()
                 showCyclesManagerSheet()
             }
         )
-        root.addView(mainToolsGroup)
+        tabToolsContainer.addView(mainToolsGroup)
 
-        val extraToolsGroup = SupleSheetUi.createGroupCard(this, "Statystyki i dane").apply {
+        val extraToolsGroup = SupleSheetUi.createGroupCard(this, "Statystyki i kopia").apply {
+            setBackgroundResource(R.drawable.bg_obsidian_panel)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -4824,38 +5094,28 @@ class MainActivity : AppCompatActivity() {
         extraToolsGroup.addView(
             SupleSheetUi.createChevronRow(
                 context = this,
-                iconText = "📊",
                 title = "Raport regularności (7 dni)",
                 subtitle = "Pełne dni: ${weekly.fullDaysCount}/${weekly.activeDaysCount} • passa ${PolishDateLabels.formatDays(weekly.currentStreak)}",
-                trailingPill = "${weekly.regularityPercent}%"
+                trailingPill = "${weekly.regularityPercent}%",
+                iconRes = R.drawable.ic_ui_chart,
+                iconTintHex = "#34D399"
             ) {
-                dialogRef?.dismiss()
-                showWeeklySummaryDialog()
+                selectTab(AppTab.HISTORY)
             }
         )
         extraToolsGroup.addView(SupleSheetUi.createDivider(this))
         extraToolsGroup.addView(
             SupleSheetUi.createChevronRow(
                 context = this,
-                iconText = "💾",
                 title = "Kopia zapasowa JSON",
-                subtitle = "Eksport i import suplementów, historii oraz ustawień"
+                subtitle = "Eksport i import suplementów, historii oraz ustawień",
+                iconRes = R.drawable.ic_ui_backup,
+                iconTintHex = "#38BDF8"
             ) {
-                dialogRef?.dismiss()
                 showBackupSheet()
             }
         )
-        root.addView(extraToolsGroup)
-
-        val dialog = SupleSheetUi.createSheet(
-            context = this,
-            title = "🧰 Narzędzia",
-            subtitle = "Analiza składników, cykle i raporty",
-            bodyView = root,
-            actions = listOf(SheetAction("Zamknij", SheetActionStyle.PRIMARY))
-        )
-        dialogRef = dialog
-        dialog.show()
+        tabToolsContainer.addView(extraToolsGroup)
     }
 
     private fun showCyclesManagerSheet() {

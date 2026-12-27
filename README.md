@@ -1,6 +1,11 @@
-# SupleWidget 7.4 — Liquid Obsidian Glass i Szybkie Szablony Startowe
+# SupleWidget 7.5 — Stała Dolna Nawigacja, Lista Zapasów i Spójne Ikony
 
 Nowoczesna aplikacja do śledzenia suplementacji z inteligentnie skalowanymi widgetami (4×2 i 4×1), cyklowaniem, sumowaniem składników, szybkim licznikiem wody i podświetlaniem krawędziowym (*OLED Edge Lighting*).
+
+## Co nowego w v7.5
+- **Stały, pływający dolny pasek nawigacji z 4 zakładkami:** *Pulpit*, *Narzędzia*, *Historia* i *Ustawienia* działają teraz jako przełączane widoki wewnątrz głównego ekranu nad stale przypiętym paskiem zakładek (bez zamykania nakładkowych okien, bez uchwytów Bottom Sheeta i przycisków „X”), z aktywnym szmaragdowo-turkusowym podświetleniem, odpowiednim dolnym odstępem nad paskiem oraz obsługą systemowego przycisku Wstecz (powrót na Pulpit, a z Pulpitu wyjście).
+- **Naprawiona 1-kolumnowa karta „Zapasy w opakowaniach”:** każdy suplement zajmuje pełną szerokość karty — po lewej ikona i nazwa bez zdublowanych dopisków grupy w nawiasach (np. `Witaminy` zamiast `Witaminy (Witaminy)`), po prawej zawsze pełny licznik i procent (np. `52/60 • 83%`), a poniżej cienki pasek postępu na całą szerokość wiersza.
+- **Spójny ekran „Ustawienia” i „Narzędzia”:** kolorowe emoji zastąpiono minimalistycznymi ikonami wektorowymi (`VectorDrawable`) w ciemnych szklanych kółkach z subtelnym akcentem kolorystycznym, a kafelek „Raport 7 dni” w Ustawieniach płynnie przełącza na zakładkę *Historia*.
 
 ## Co nowego w v7.4
 - **Odświeżone wnętrze aplikacji w stylu „Liquid Obsidian Glass”:** głębokie ciemne tło z subtelną górną poświatą dopasowaną do aktywnego motywu, karty z ciemnego przydymionego szkła z ostrą krawędziową ramką, czytelniejsza hierarchia kart suplementów (pora dnia, dawka, znacznik „Kończy się”, cienki pasek postępu, szmaragdowy znacznik `✓` oraz bursztynowa ramka `● TERAZ`) i pływający szklany dolny pasek nawigacji (`Pulpit` / `Narzędzia` / `+` / `Historia` / `Ustawienia`) w pełni respektujący `WindowInsets`.

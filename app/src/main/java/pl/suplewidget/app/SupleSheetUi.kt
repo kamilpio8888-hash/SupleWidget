@@ -9,6 +9,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
@@ -18,6 +19,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.widget.ImageViewCompat
 import androidx.core.widget.NestedScrollView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -428,12 +430,36 @@ object SupleSheetUi {
         }
     }
 
+    fun createIconBadge(
+        context: Context,
+        iconRes: Int,
+        tintHex: String = "#38BDF8",
+        sizeDp: Int = 34
+    ): FrameLayout {
+        val d = context.resources.displayMetrics.density
+        val px = (sizeDp * d).toInt()
+        val iconPx = ((sizeDp * 0.54f) * d).toInt()
+        return FrameLayout(context).apply {
+            layoutParams = LinearLayout.LayoutParams(px, px).apply {
+                marginEnd = (12 * d).toInt()
+            }
+            setBackgroundResource(R.drawable.bg_obsidian_icon_circle)
+            addView(ImageView(context).apply {
+                layoutParams = FrameLayout.LayoutParams(iconPx, iconPx, Gravity.CENTER)
+                setImageResource(iconRes)
+                ImageViewCompat.setImageTintList(this, ColorStateList.valueOf(Color.parseColor(tintHex)))
+            })
+        }
+    }
+
     fun createToggleRow(
         context: Context,
-        iconText: String,
+        iconText: String = "",
         title: String,
         subtitle: String,
         checked: Boolean,
+        iconRes: Int? = null,
+        iconTintHex: String = "#38BDF8",
         onToggle: (Boolean) -> Unit
     ): Pair<LinearLayout, SwitchCompat> {
         val d = context.resources.displayMetrics.density
@@ -443,16 +469,20 @@ object SupleSheetUi {
             setPadding(0, (8 * d).toInt(), 0, (8 * d).toInt())
         }
 
-        val iconBadge = TextView(context).apply {
-            layoutParams = LinearLayout.LayoutParams((34 * d).toInt(), (34 * d).toInt()).apply {
-                marginEnd = (12 * d).toInt()
+        if (iconRes != null) {
+            row.addView(createIconBadge(context, iconRes, iconTintHex))
+        } else if (iconText.isNotBlank()) {
+            val iconBadge = TextView(context).apply {
+                layoutParams = LinearLayout.LayoutParams((34 * d).toInt(), (34 * d).toInt()).apply {
+                    marginEnd = (12 * d).toInt()
+                }
+                gravity = Gravity.CENTER
+                text = iconText
+                textSize = 15f
+                setBackgroundResource(R.drawable.bg_obsidian_icon_circle)
             }
-            gravity = Gravity.CENTER
-            text = iconText
-            textSize = 15f
-            setBackgroundResource(R.drawable.bg_bento_icon_badge)
+            row.addView(iconBadge)
         }
-        row.addView(iconBadge)
 
         val textCol = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -495,11 +525,13 @@ object SupleSheetUi {
 
     fun createChevronRow(
         context: Context,
-        iconText: String?,
+        iconText: String? = null,
         title: String,
         subtitle: String? = null,
         trailingPill: String? = null,
         trailingPillHighlight: Boolean = false,
+        iconRes: Int? = null,
+        iconTintHex: String = "#38BDF8",
         onClick: () -> Unit
     ): LinearLayout {
         val d = context.resources.displayMetrics.density
@@ -510,7 +542,9 @@ object SupleSheetUi {
             setOnClickListener { onClick() }
         }
 
-        if (!iconText.isNullOrBlank()) {
+        if (iconRes != null) {
+            row.addView(createIconBadge(context, iconRes, iconTintHex))
+        } else if (!iconText.isNullOrBlank()) {
             row.addView(TextView(context).apply {
                 layoutParams = LinearLayout.LayoutParams((34 * d).toInt(), (34 * d).toInt()).apply {
                     marginEnd = (12 * d).toInt()
@@ -518,7 +552,7 @@ object SupleSheetUi {
                 gravity = Gravity.CENTER
                 text = iconText
                 textSize = 15f
-                setBackgroundResource(R.drawable.bg_bento_icon_badge)
+                setBackgroundResource(R.drawable.bg_obsidian_icon_circle)
             })
         }
 

@@ -537,4 +537,21 @@ class SupplementRepositoryTest {
             assertTrue(freshRepo.getSupplements().isEmpty())
         }
     }
+
+    @Test
+    fun formatStockEntryLabel_deduplicatesIdenticalOrContainedGroupNameCaseInsensitively() {
+        assertEquals("Witaminy", formatStockEntryLabel("Witaminy", "Witaminy"))
+        assertEquals("Witaminy", formatStockEntryLabel("Witaminy", "witaminy"))
+        assertEquals(
+            "WK DZIK Kreatyna Truskawka",
+            formatStockEntryLabel("WK DZIK Kreatyna Truskawka", "Kreatyna")
+        )
+        assertEquals(
+            "WK DZIK Kreatyna Truskawka",
+            formatStockEntryLabel("WK DZIK Kreatyna Truskawka", "kreatyna")
+        )
+        assertEquals("Witamina D3 (Poranne)", formatStockEntryLabel("Witamina D3", "Poranne"))
+        assertEquals("Omega-3", formatStockEntryLabel("Omega-3", null))
+        assertEquals("Omega-3", formatStockEntryLabel("Omega-3", "   "))
+    }
 }
