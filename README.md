@@ -1,6 +1,10 @@
-# SupleWidget 7.0 — Czysty Śnieg Bokeh na Widgetach WINTER
+# SupleWidget 7.1 — Wyostrzone Kryształki Szronu i Głębsze Przydymione Szkło
 
 Nowoczesna aplikacja do śledzenia suplementacji z inteligentnie skalowanymi widgetami (4×2 i 4×1), cyklowaniem, sumowaniem składników, szybkim licznikiem wody i podświetlaniem krawędziowym (*OLED Edge Lighting*).
+
+## Co nowego w v7.1
+- **Głębsze przydymione szkło motywu `WINTER`:** lekko zwiększono krycie i przyciemniono bazę widgetu (`bg_widget_winter.xml`), panel dolny (`bg_widget_inner_panel_winter.xml`) oraz kafelki oczekujące (`bg_fluid_card_winter_pending.xml`), co wyraźnie poprawia czytelność napisów i pigułek na szczegółowych lub jasnych tapetach.
+- **Wyostrzone mikro-igiełki szronu na krawędziach i narożnikach:** wygenerowano od nowa tekstury `overlay_winter_frost_full.png` i `overlay_winter_frost_compact.png` z wyraźniejszą, drobnoziarnistą strukturą rozgałęzionych kryształków lodu i czystym srebrzysto-lodowym blikiem na rancie przy w 100% przezroczystym środku.
 
 ## Co nowego w v7.0
 - **Osobny, czysty animowany śnieg bokeh dla widgetów 4×2 i 4×1 w motywie `WINTER`:** rozdzielono wektory i warstwy `ProgressBar` w widgetach — `WINTER` używa dedykowanych animacji `avd_widget_snow_winter_full` / `avd_widget_snow_winter_compact` z samymi miękkimi biało-lodowymi płatkami bokeh (bez złotych gwiazdek `#CCFDE68A`), natomiast `CHRISTMAS` zachowuje dotychczasowy świąteczny śnieg ze złotymi gwiazdkami.
