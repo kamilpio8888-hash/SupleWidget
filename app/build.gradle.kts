@@ -11,8 +11,8 @@ android {
         applicationId = "pl.suplewidget.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 33
-        versionName = "6.9"
+        versionCode = 34
+        versionName = "7.0"
     }
 
     val customKeystore = rootProject.file("keystore/suplewidget.jks")

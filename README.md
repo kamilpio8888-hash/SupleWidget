@@ -1,6 +1,10 @@
-# SupleWidget 6.9 — Nordycki Mróz i Subtelna Zorza Polarna
+# SupleWidget 7.0 — Czysty Śnieg Bokeh na Widgetach WINTER
 
 Nowoczesna aplikacja do śledzenia suplementacji z inteligentnie skalowanymi widgetami (4×2 i 4×1), cyklowaniem, sumowaniem składników, szybkim licznikiem wody i podświetlaniem krawędziowym (*OLED Edge Lighting*).
+
+## Co nowego w v7.0
+- **Osobny, czysty animowany śnieg bokeh dla widgetów 4×2 i 4×1 w motywie `WINTER`:** rozdzielono wektory i warstwy `ProgressBar` w widgetach — `WINTER` używa dedykowanych animacji `avd_widget_snow_winter_full` / `avd_widget_snow_winter_compact` z samymi miękkimi biało-lodowymi płatkami bokeh (bez złotych gwiazdek `#CCFDE68A`), natomiast `CHRISTMAS` zachowuje dotychczasowy świąteczny śnieg ze złotymi gwiazdkami.
+- **Wzmocniony drobny szron na górnej krawędzi 4×2:** dopracowano przejrzystą nakładkę `overlay_winter_frost_full.png` i podbito numer wydania na `v7.0` (build `34`), aby auto-aktualizacja w aplikacji wykryła nową paczkę.
 
 ## Co nowego w v6.9
 - **Przebudowany motyw zimowy (`❄️ Zimowy`) w stylu „Nordycki mróz z subtelną zorzą polarną”:** zastąpiono kreskówkową czapę śniegu realistycznymi, półprzezroczystymi nakładkami drobnego szronu krawędziowego z delikatną poświatą zorzy (`overlay_winter_frost_full.png` i `overlay_winter_frost_compact.png`), przy zachowaniu w 100% przejrzystego środka widgetu.
