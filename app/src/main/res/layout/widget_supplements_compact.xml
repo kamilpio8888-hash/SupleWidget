@@ -29,11 +29,10 @@
     <ImageView
         android:id="@+id/c_iv_snow_cap"
         android:layout_width="match_parent"
-        android:layout_height="10dp"
-        android:layout_gravity="top"
+        android:layout_height="match_parent"
         android:contentDescription="@null"
         android:scaleType="fitXY"
-        android:src="@drawable/ic_widget_snow_cap"
+        android:src="@drawable/overlay_winter_frost_compact"
         android:visibility="gone" />
 
     <ProgressBar

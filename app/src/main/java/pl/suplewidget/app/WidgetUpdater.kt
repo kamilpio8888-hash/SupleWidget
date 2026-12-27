@@ -260,15 +260,23 @@ object WidgetUpdater {
         views.setInt(
             R.id.tv_streak,
             "setBackgroundResource",
-            if (activeTheme.isFestive) R.drawable.bg_streak_badge_winter else R.drawable.bg_streak_badge
+            when (activeTheme) {
+                AppThemeMode.WINTER -> R.drawable.bg_streak_badge_winter
+                AppThemeMode.CHRISTMAS -> R.drawable.bg_streak_badge_christmas
+                else -> R.drawable.bg_streak_badge
+            }
         )
         views.setTextColor(
             R.id.tv_streak,
-            if (activeTheme.isFestive) Color.parseColor("#FEF3C7") else Color.parseColor("#FDBA74")
+            when (activeTheme) {
+                AppThemeMode.WINTER -> Color.parseColor("#CCFBF1")
+                AppThemeMode.CHRISTMAS -> Color.parseColor("#FEF3C7")
+                else -> Color.parseColor("#FDBA74")
+            }
         )
         views.setTextColor(R.id.tv_header_status, palette.textPrimary)
         views.setTextViewText(R.id.tv_header_stats, "🏆 ${best}d • ${monthlyPct}%")
-        views.setTextColor(R.id.tv_header_stats, if (activeTheme.isFestive) Color.parseColor("#FEF3C7") else palette.textSecondary)
+        views.setTextColor(R.id.tv_header_stats, if (isChristmas) Color.parseColor("#FEF3C7") else palette.textSecondary)
         views.setInt(R.id.tv_header_stats, "setBackgroundResource", palette.headerStatPillBg)
 
         val nextPending = activeToday.firstOrNull { repo.getCount(it.id, today) < it.targetPerDay }
@@ -412,17 +420,17 @@ object WidgetUpdater {
                         }
                     )
 
+                    val showDueGlow = !showResetConfirm && settings.visualDueHighlightEnabled && !isDone && isDue
+
                     val bgRes = if (showResetConfirm) {
                         if (activeTheme == AppThemeMode.LIGHT) R.drawable.bg_widget_card_confirm_reset_light else R.drawable.bg_widget_card_confirm_reset
                     } else {
-                        resolveCardBackground(activeTheme, accent, isDone, isPartial, isDue)
+                        resolveCardBackground(activeTheme, accent, isDone, isPartial, showDueGlow)
                     }
                     views.setInt(slot.cardId, "setBackgroundResource", bgRes)
 
-                    val showDueGlow = !showResetConfirm && settings.visualDueHighlightEnabled && !isDone && isDue
-
                     val (badgeText, badgeColor) = when {
-                        isDone -> if (activeTheme.isFestive) Pair("★", Color.parseColor("#FDE68A")) else Pair("✓", Color.parseColor("#34D399"))
+                        isDone -> if (isChristmas) Pair("★", Color.parseColor("#FDE68A")) else Pair("✓", Color.parseColor("#34D399"))
                         target == 2 && isPartial -> Pair("● ○", Color.parseColor("#FBBF24"))
                         target == 2 -> Pair("○ ○", palette.textSecondary)
                         target > 2 && isPartial -> Pair("$count/$target", Color.parseColor("#FBBF24"))
@@ -740,11 +748,19 @@ object WidgetUpdater {
         views.setInt(
             R.id.c_tv_streak,
             "setBackgroundResource",
-            if (activeTheme.isFestive) R.drawable.bg_streak_badge_winter else R.drawable.bg_streak_badge
+            when (activeTheme) {
+                AppThemeMode.WINTER -> R.drawable.bg_streak_badge_winter
+                AppThemeMode.CHRISTMAS -> R.drawable.bg_streak_badge_christmas
+                else -> R.drawable.bg_streak_badge
+            }
         )
         views.setTextColor(
             R.id.c_tv_streak,
-            if (activeTheme.isFestive) Color.parseColor("#FEF3C7") else Color.parseColor("#FDBA74")
+            when (activeTheme) {
+                AppThemeMode.WINTER -> Color.parseColor("#CCFBF1")
+                AppThemeMode.CHRISTMAS -> Color.parseColor("#FEF3C7")
+                else -> Color.parseColor("#FDBA74")
+            }
         )
         views.setOnClickPendingIntent(R.id.c_tv_streak, buildOpenAppIntent(context, 104))
 
@@ -806,7 +822,7 @@ object WidgetUpdater {
 
                     val (stText, stColor) = when {
                         showResetConfirm -> Pair("Reset?", if (activeTheme == AppThemeMode.LIGHT) Color.parseColor("#BE123C") else Color.parseColor("#FDA4AF"))
-                        isDone -> if (activeTheme.isFestive) Pair("★", Color.parseColor("#FDE68A")) else Pair("✓", Color.parseColor("#34D399"))
+                        isDone -> if (isChristmas) Pair("★", Color.parseColor("#FDE68A")) else Pair("✓", Color.parseColor("#34D399"))
                         showDueGlow && target == 1 && slotCount <= 2 -> Pair("TERAZ", Color.parseColor("#FDE68A"))
                         showDueGlow -> Pair("$count/$target", Color.parseColor("#FDE68A"))
                         isPartial -> Pair("$count/$target", Color.parseColor("#FBBF24"))
@@ -840,6 +856,7 @@ object WidgetUpdater {
                             AppThemeMode.CHRISTMAS -> R.drawable.bg_fluid_card_christmas_pending
                             else -> R.drawable.bg_card_partial
                         }
+                        showDueGlow && activeTheme == AppThemeMode.WINTER -> R.drawable.bg_fluid_card_winter_due
                         else -> palette.cardPendingBg
                     }
                     views.setInt(slot.slotId, "setBackgroundResource", slotBg)
@@ -891,6 +908,7 @@ object WidgetUpdater {
             return when {
                 isDone -> R.drawable.bg_fluid_card_winter_done
                 isPartial -> R.drawable.bg_fluid_card_winter_partial
+                isDue -> R.drawable.bg_fluid_card_winter_due
                 else -> R.drawable.bg_fluid_card_winter_pending
             }
         }
@@ -981,13 +999,13 @@ object WidgetUpdater {
                 dayEmptyBg = R.drawable.bg_day_empty,
                 dayTodayBg = R.drawable.bg_day_today,
                 textPrimary = Color.parseColor("#F8FAFC"),
-                textSecondary = Color.parseColor("#BAE6FD"),
-                textMuted = Color.parseColor("#CBD5E1")
+                textSecondary = Color.parseColor("#CBD5E1"),
+                textMuted = Color.parseColor("#94A3B8")
             )
             AppThemeMode.CHRISTMAS -> ThemePalette(
                 widgetBgDrawable = R.drawable.bg_widget_christmas,
                 innerPanelBg = R.drawable.bg_widget_inner_panel_christmas,
-                headerStatPillBg = R.drawable.bg_header_stat_pill_winter,
+                headerStatPillBg = R.drawable.bg_header_stat_pill_christmas,
                 cardPendingBg = R.drawable.bg_fluid_card_christmas_pending,
                 dayEmptyBg = R.drawable.bg_day_empty,
                 dayTodayBg = R.drawable.bg_day_today,

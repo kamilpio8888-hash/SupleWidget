@@ -27,15 +27,14 @@
         android:padding="0dp"
         android:visibility="gone" />
 
-    <!-- Czapa sniegu na gornej krawedzi (Opcja 1) -->
+    <!-- Realistyczny szron krawedziowy i subtelna poswiata zorzy (WINTER) -->
     <ImageView
         android:id="@+id/iv_widget_snow_cap"
         android:layout_width="match_parent"
-        android:layout_height="16dp"
-        android:layout_gravity="top"
+        android:layout_height="match_parent"
         android:contentDescription="@null"
         android:scaleType="fitXY"
-        android:src="@drawable/ic_widget_snow_cap"
+        android:src="@drawable/overlay_winter_frost_full"
         android:visibility="gone" />
 
     <!-- Plynnie pulsujaca girlanda lampek choinkowych (Opcja 3: Cieple Lampki) -->

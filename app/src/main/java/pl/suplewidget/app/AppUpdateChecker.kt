@@ -55,9 +55,9 @@ object AppUpdateChecker {
     fun getCurrentVersionName(context: Context): String {
         return try {
             val info = context.packageManager.getPackageInfo(context.packageName, 0)
-            info.versionName?.trim().orEmpty().ifBlank { "6.8" }
+            info.versionName?.trim().orEmpty().ifBlank { "6.9" }
         } catch (_: Exception) {
-            "6.8"
+            "6.9"
         }
     }
 

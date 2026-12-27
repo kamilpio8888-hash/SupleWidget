@@ -1,6 +1,11 @@
-# SupleWidget 6.8 — Testy Jednostkowe Kluczowej Logiki
+# SupleWidget 6.9 — Nordycki Mróz i Subtelna Zorza Polarna
 
 Nowoczesna aplikacja do śledzenia suplementacji z inteligentnie skalowanymi widgetami (4×2 i 4×1), cyklowaniem, sumowaniem składników, szybkim licznikiem wody i podświetlaniem krawędziowym (*OLED Edge Lighting*).
+
+## Co nowego w v6.9
+- **Przebudowany motyw zimowy (`❄️ Zimowy`) w stylu „Nordycki mróz z subtelną zorzą polarną”:** zastąpiono kreskówkową czapę śniegu realistycznymi, półprzezroczystymi nakładkami drobnego szronu krawędziowego z delikatną poświatą zorzy (`overlay_winter_frost_full.png` i `overlay_winter_frost_compact.png`), przy zachowaniu w 100% przejrzystego środka widgetu.
+- **Przydymione szkło i arktyczna paleta dla `WINTER`:** ciemne przydymione szkło grafitowo-granatowe z lodowo-srebrnymi ramkami, szmaragdowa poświata zorzy i czysty znak `✓` na zaliczonych kafelkach, kontrastowe bursztynowe obramowanie dla kafelków `● TERAZ` oraz chłodny gradient paska postępu. Świąteczne złote akcenty i gwiazdki `★` zostały w pełni odseparowane wyłącznie dla motywu `🎄 Lampki` (`CHRISTMAS`).
+- **Naturalny efekt bokeh śniegu w aplikacji:** w trybie `WINTER` płatki śniegu są mniejsze, delikatniejsze i miękko rozmyte bez złotych gwiazdek.
 
 ## Co nowego w v6.8
 - **Zestaw testów jednostkowych JUnit dla kluczowej logiki aplikacji:** dodano testy weryfikujące cyklowanie ON/OFF oraz sezonowe (`cyclePhaseOn`), sumowanie składników i przekroczenia górnych limitów EFSA (`analyzeIngredientOverlaps`), reguły podświetlania „tylko przy znanej godzinie” (`getDueWindowStartTime`) oraz czyszczenie próbek uczenia godzin przy cofaniu dawki.

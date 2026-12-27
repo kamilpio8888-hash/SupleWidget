@@ -75,7 +75,7 @@ class FestiveSnowOverlayView @JvmOverloads constructor(
             return
         }
         visibility = VISIBLE
-        if (snowEnabled && flakes.isEmpty() && width > 0 && height > 0) {
+        if (snowEnabled && (flakes.isEmpty() || changed) && width > 0 && height > 0) {
             seedFlakes(width, height)
         }
         if (changed) {
@@ -97,11 +97,11 @@ class FestiveSnowOverlayView @JvmOverloads constructor(
             )
         } else {
             intArrayOf(
-                Color.parseColor("#FCD34D"),
-                Color.parseColor("#BAE6FD"),
+                Color.parseColor("#2DD4BF"),
+                Color.parseColor("#34D399"),
+                Color.parseColor("#7DD3FC"),
                 Color.parseColor("#38BDF8"),
-                Color.parseColor("#FFFFFF"),
-                Color.parseColor("#34D399")
+                Color.parseColor("#E2E8F0")
             )
         }
 
@@ -118,7 +118,7 @@ class FestiveSnowOverlayView @JvmOverloads constructor(
                     rotation = Random.nextFloat() * 360f,
                     rotSpeed = (Random.nextFloat() - 0.5f) * 260f,
                     color = palette[Random.nextInt(palette.size)],
-                    isStar = Random.nextFloat() < 0.65f,
+                    isStar = warmChristmasPalette && Random.nextFloat() < 0.65f,
                     life = 1f
                 )
             )
@@ -138,22 +138,42 @@ class FestiveSnowOverlayView @JvmOverloads constructor(
     private fun seedFlakes(w: Int, h: Int) {
         val d = resources.displayMetrics.density
         flakes.clear()
-        val count = 34
-        repeat(count) {
-            val isGold = Random.nextFloat() < (if (warmChristmasPalette) 0.35f else 0.22f)
-            flakes.add(
-                SnowFlake(
-                    x = Random.nextFloat() * w,
-                    y = Random.nextFloat() * h,
-                    radius = (1.3f + Random.nextFloat() * 2.6f) * d,
-                    speedY = (20f + Random.nextFloat() * 36f) * d,
-                    swayAmp = (8f + Random.nextFloat() * 16f) * d,
-                    swayPhase = Random.nextFloat() * 6.28f,
-                    swaySpeed = 0.7f + Random.nextFloat() * 1.1f,
-                    alpha = 85 + Random.nextInt(135),
-                    isGoldSparkle = isGold
+        if (warmChristmasPalette) {
+            val count = 34
+            repeat(count) {
+                val isGold = Random.nextFloat() < 0.35f
+                flakes.add(
+                    SnowFlake(
+                        x = Random.nextFloat() * w,
+                        y = Random.nextFloat() * h,
+                        radius = (1.3f + Random.nextFloat() * 2.6f) * d,
+                        speedY = (20f + Random.nextFloat() * 36f) * d,
+                        swayAmp = (8f + Random.nextFloat() * 16f) * d,
+                        swayPhase = Random.nextFloat() * 6.28f,
+                        swaySpeed = 0.7f + Random.nextFloat() * 1.1f,
+                        alpha = 85 + Random.nextInt(135),
+                        isGoldSparkle = isGold
+                    )
                 )
-            )
+            }
+        } else {
+            // Tryb WINTER: mniejsze, stonowane platki z miekkim efektem bokeh, bez zlotych gwiazdek
+            val count = 28
+            repeat(count) {
+                flakes.add(
+                    SnowFlake(
+                        x = Random.nextFloat() * w,
+                        y = Random.nextFloat() * h,
+                        radius = (0.85f + Random.nextFloat() * 1.85f) * d,
+                        speedY = (14f + Random.nextFloat() * 22f) * d,
+                        swayAmp = (6f + Random.nextFloat() * 12f) * d,
+                        swayPhase = Random.nextFloat() * 6.28f,
+                        swaySpeed = 0.5f + Random.nextFloat() * 0.85f,
+                        alpha = 40 + Random.nextInt(68),
+                        isGoldSparkle = false
+                    )
+                )
+            }
         }
     }
 
@@ -172,7 +192,7 @@ class FestiveSnowOverlayView @JvmOverloads constructor(
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
 
-        // 1. Delikatnie padajacy snieg i zlote iskierki
+        // 1. Delikatnie padajacy snieg (bokeh w WINTER, zlote iskierki wylacznie w CHRISTMAS)
         if (snowEnabled) {
             if (flakes.isEmpty()) seedFlakes(width, height)
             val d = resources.displayMetrics.density
@@ -184,12 +204,22 @@ class FestiveSnowOverlayView @JvmOverloads constructor(
                     f.y = -8f * d
                     f.x = Random.nextFloat() * w
                 }
-                if (f.isGoldSparkle) {
-                    snowPaint.color = Color.argb((f.alpha * 0.85f).toInt(), 253, 224, 71)
-                    drawStar(canvas, drawX, f.y, f.radius * 1.35f, snowPaint)
+                if (warmChristmasPalette) {
+                    if (f.isGoldSparkle) {
+                        snowPaint.color = Color.argb((f.alpha * 0.85f).toInt(), 253, 224, 71)
+                        drawStar(canvas, drawX, f.y, f.radius * 1.35f, snowPaint)
+                    } else {
+                        snowPaint.color = Color.argb(f.alpha, 232, 245, 255)
+                        canvas.drawCircle(drawX, f.y, f.radius, snowPaint)
+                    }
                 } else {
-                    snowPaint.color = Color.argb(f.alpha, 232, 245, 255)
-                    canvas.drawCircle(drawX, f.y, f.radius, snowPaint)
+                    // Miekki wielowarstwowy bokeh sniegu dla trybu WINTER
+                    snowPaint.color = Color.argb((f.alpha * 0.20f).toInt(), 205, 236, 250)
+                    canvas.drawCircle(drawX, f.y, f.radius * 1.95f, snowPaint)
+                    snowPaint.color = Color.argb((f.alpha * 0.45f).toInt(), 224, 244, 255)
+                    canvas.drawCircle(drawX, f.y, f.radius * 1.25f, snowPaint)
+                    snowPaint.color = Color.argb((f.alpha * 0.85f).toInt(), 238, 248, 255)
+                    canvas.drawCircle(drawX, f.y, f.radius * 0.72f, snowPaint)
                 }
             }
         }
