@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Regulamin / Terms of Use — SupleWidget</title>
+  <meta name="description" content="Regulamin i warunki korzystania z aplikacji SupleWidget na Androida (PL / EN). Charakter informacyjny i organizacyjny." />
+  <meta name="theme-color" content="#070C17" />
+  <style>
+    :root {
+      --bg: #070C17;
+      --bg-card: rgba(15, 23, 42, 0.78);
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #F8FAFC;
+      --secondary: #CBD5E1;
+      --muted: #94A3B8;
+      --emerald: #10B981;
+      --emerald-light: #34D399;
+      --cyan: #38BDF8;
+      --amber: #FBBF24;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(16, 185, 129, 0.18), transparent 42%),
+        radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.15), transparent 40%),
+        linear-gradient(160deg, #0B1626 0%, #070C17 65%, #050911 100%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.65;
+      padding: 24px 16px 56px;
+    }
+
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 26px 24px;
+      margin-bottom: 18px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.42);
+    }
+
+    .hero {
+      text-align: center;
+    }
+
+    .brand {
+      display: inline-block;
+      font-size: 0.84rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--emerald-light);
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.32);
+      border-radius: 999px;
+      padding: 5px 14px;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-size: 1.85rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    h1 span {
+      color: var(--emerald-light);
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-bottom: 18px;
+    }
+
+    .lang-nav {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .pill-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      text-decoration: none;
+      color: #E2E8F0;
+      background: rgba(30, 41, 59, 0.88);
+      border: 1px solid var(--border);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .pill-link:hover {
+      border-color: rgba(52, 211, 153, 0.48);
+      background: rgba(16, 185, 129, 0.16);
+      color: #ECFDF5;
+    }
+
+    .pill-link.accent {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(52, 211, 153, 0.36);
+      color: #A7F3D0;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-header h2 {
+      font-size: 1.32rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .badge {
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: #BAE6FD;
+    }
+
+    .notice-box {
+      background: rgba(251, 191, 36, 0.1);
+      border: 1px solid rgba(251, 191, 36, 0.32);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+      color: #FEF3C7;
+      font-size: 0.93rem;
+    }
+
+    h3 {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--emerald-light);
+      margin-top: 18px;
+      margin-bottom: 8px;
+    }
+
+    p {
+      color: var(--secondary);
+      font-size: 0.94rem;
+      margin-bottom: 10px;
+    }
+
+    a.inline {
+      color: var(--cyan);
+      text-decoration: none;
+    }
+
+    a.inline:hover {
+      text-decoration: underline;
+    }
+
+    .footer {
+      text-align: center;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    .footer-links {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 10px;
+    }
+
+    @media (max-width: 520px) {
+      .card {
+        padding: 20px 18px;
+      }
+      h1 {
+        font-size: 1.52rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <section class="card hero">
+      <div class="brand">SupleWidget · Android</div>
+      <h1>Regulamin <span>/ Terms of Use</span></h1>
+      <p class="subtitle">Ostatnia aktualizacja / Last updated: 2026-12-27 · Wersja aplikacji / App version: 7.2</p>
+      <nav class="lang-nav" aria-label="Language navigation">
+        <a class="pill-link accent" href="#pl">🇵🇱 Wersja polska</a>
+        <a class="pill-link" href="#en">🇬🇧 English version</a>
+        <a class="pill-link" href="privacy.html">🔒 Polityka prywatności / Privacy</a>
+        <a class="pill-link" href="index.html">← Strona główna</a>
+      </nav>
+    </section>
+
+    <section class="card" id="pl" lang="pl">
+      <div class="section-header">
+        <h2>🇵🇱 Regulamin i warunki korzystania</h2>
+        <span class="badge">Polski</span>
+      </div>
+
+      <div class="notice-box">
+        <strong>Ważne zastrzeżenie:</strong> Aplikacja SupleWidget ma charakter wyłącznie informacyjny i organizacyjny — nie stanowi porady medycznej, farmaceutycznej ani dietetycznej.
+      </div>
+
+      <h3>1. Charakter informacyjny i organizacyjny</h3>
+      <p>SupleWidget służy wyłącznie jako osobisty notatnik i organizer codziennej suplementacji oraz nawodnienia. Prezentowane w aplikacji podpowiedzi dotyczące łączenia składników, potencjalnych interakcji, cykli stosowania oraz górnych poziomów spożycia (m.in. orientacyjnych wartości EFSA) mają wyłącznie charakter poglądowy i nie zastępują konsultacji z lekarzem, farmaceutą ani dietetykiem.</p>
+
+      <h3>2. Zewnętrzne bazy kodów kreskowych (EAN/UPC)</h3>
+      <p>Funkcja skanowania kodów kreskowych korzysta z publicznych baz produktów prowadzonych przez podmioty trzecie (m.in. OpenFoodFacts, OpenBeautyFacts, OpenProductsFacts, UPCitemdb). Twórca aplikacji nie ponosi odpowiedzialności za niekompletność, nieaktualność lub błędy danych pochodzących z baz zewnętrznych — użytkownik jest zobowiązany każdorazowo zweryfikować nazwę, skład i dawkowanie bezpośrednio na etykiecie produktu.</p>
+
+      <h3>3. Ograniczenia powiadomień na systemie Android</h3>
+      <p>Przypomnienia w aplikacji zależą od mechanizmów oszczędzania energii, trybu Doze, uprawnień i ustawień konkretnego urządzenia z systemem Android, które mogą opóźniać lub blokować powiadomienia. <strong>Aplikacja nie jest wyrobem medycznym i nie może być używana do pilnowania krytycznych leków ratujących zdrowie lub życie.</strong></p>
+
+      <h3>4. Bezpłatny charakter, lokalne dane i kopie zapasowe</h3>
+      <p>Aplikacja udostępniana jest bezpłatnie w stanie „takim, w jakim jest” (<em>as is</em>). Wszystkie dane zapisywane są wyłącznie lokalnie w pamięci urządzenia użytkownika. Użytkownik samodzielnie odpowiada za wykonywanie i bezpieczne przechowywanie własnych kopii zapasowych w formacie JSON (np. przed zmianą telefonu lub odinstalowaniem aplikacji).</p>
+
+      <h3>5. Kontakt i zgłaszanie uwag</h3>
+      <p>Wszelkie pytania, zgłoszenia błędów oraz uwagi dotyczące aplikacji można kierować pod adres e-mail: <a class="inline" href="mailto:kamilpio8888@gmail.com">kamilpio8888@gmail.com</a>.</p>
+    </section>
+
+    <section class="card" id="en" lang="en">
+      <div class="section-header">
+        <h2>🇬🇧 Terms of Use</h2>
+        <span class="badge">English</span>
+      </div>
+
+      <div class="notice-box">
+        <strong>Important Disclaimer:</strong> SupleWidget is provided strictly for informational and personal organization purposes — it does not constitute medical, pharmaceutical, or dietary advice.
+      </div>
+
+      <h3>1. Informational and Organizational Purpose Only</h3>
+      <p>SupleWidget is a personal supplement and hydration tracker. Any notes regarding ingredient combinations, potential interactions, cycling schedules, or reference upper intake levels (such as indicative EFSA limits) are provided for general orientation only and do not replace professional medical, pharmaceutical, or nutritional advice.</p>
+
+      <h3>2. Third-Party Barcode (EAN/UPC) Databases</h3>
+      <p>Barcode lookup relies on external third-party product databases (including OpenFoodFacts, OpenBeautyFacts, OpenProductsFacts, and UPCitemdb). The developer is not responsible for inaccurate, incomplete, or outdated third-party product data — you must always verify ingredients and dosage instructions directly on the product packaging.</p>
+
+      <h3>3. Android Notification Limitations</h3>
+      <p>Reminder delivery depends on Android OS settings, battery optimization, Doze mode, and manufacturer-specific background restrictions, which may delay or suppress notifications. <strong>SupleWidget is not a medical device and must not be relied upon for critical or life-saving medications.</strong></p>
+
+      <h3>4. Free Use, Local Storage &amp; Backups</h3>
+      <p>The app is provided free of charge on an “as is” basis without warranties of any kind. All user records are stored locally on your device. You are solely responsible for creating and safeguarding your own JSON backups before switching devices, resetting storage, or uninstalling the app.</p>
+
+      <h3>5. Contact &amp; Feedback</h3>
+      <p>For questions, bug reports, or feedback, please contact: <a class="inline" href="mailto:kamilpio8888@gmail.com">kamilpio8888@gmail.com</a>.</p>
+    </section>
+
+    <footer class="footer">
+      <div class="footer-links">
+        <a class="inline" href="index.html">SupleWidget</a>
+        <a class="inline" href="privacy.html">Polityka prywatności / Privacy Policy</a>
+        <a class="inline" href="terms.html">Regulamin / Terms of Use</a>
+      </div>
+      <p>© SupleWidget · Contact: <a class="inline" href="mailto:kamilpio8888@gmail.com">kamilpio8888@gmail.com</a></p>
+    </footer>
+  </main>
+</body>
+</html>

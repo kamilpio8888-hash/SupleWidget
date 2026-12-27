@@ -55,13 +55,14 @@ object AppUpdateChecker {
     fun getCurrentVersionName(context: Context): String {
         return try {
             val info = context.packageManager.getPackageInfo(context.packageName, 0)
-            info.versionName?.trim().orEmpty().ifBlank { "7.1" }
+            info.versionName?.trim().orEmpty().ifBlank { "7.2" }
         } catch (_: Exception) {
-            "7.1"
+            "7.2"
         }
     }
 
     fun getGithubToken(context: Context): String {
+        if (!BuildConfig.ENABLE_SELF_UPDATE) return ""
         return context.applicationContext
             .getSharedPreferences(PREFS_UPDATE, Context.MODE_PRIVATE)
             .getString(KEY_GITHUB_TOKEN, "")
@@ -70,6 +71,7 @@ object AppUpdateChecker {
     }
 
     fun saveGithubToken(context: Context, token: String) {
+        if (!BuildConfig.ENABLE_SELF_UPDATE) return
         context.applicationContext
             .getSharedPreferences(PREFS_UPDATE, Context.MODE_PRIVATE)
             .edit()
@@ -78,6 +80,7 @@ object AppUpdateChecker {
     }
 
     fun shouldRunSilentAutoCheck(context: Context): Boolean {
+        if (!BuildConfig.ENABLE_SELF_UPDATE) return false
         val prefs = context.getSharedPreferences(PREFS_UPDATE, Context.MODE_PRIVATE)
         val last = prefs.getLong(KEY_LAST_CHECK_MS, 0L)
         return System.currentTimeMillis() - last >= AUTO_CHECK_INTERVAL_MS
@@ -90,6 +93,10 @@ object AppUpdateChecker {
     ) {
         val appContext = context.applicationContext
         val currentVersion = getCurrentVersionName(appContext)
+        if (!BuildConfig.ENABLE_SELF_UPDATE) {
+            onResult(UpdateCheckResult.UpToDate(currentVersion))
+            return
+        }
         val token = getGithubToken(appContext)
 
         if (!isNetworkAvailable(appContext)) {
@@ -223,6 +230,10 @@ object AppUpdateChecker {
         onProgress: (Int) -> Unit,
         onFinished: (File?, String?) -> Unit
     ) {
+        if (!BuildConfig.ENABLE_SELF_UPDATE) {
+            mainHandler.post { onFinished(null, "Aktualizacje obsługuje Google Play") }
+            return
+        }
         val appContext = context.applicationContext
         val token = getGithubToken(appContext)
         executor.execute {
@@ -315,6 +326,7 @@ object AppUpdateChecker {
     }
 
     fun canRequestPackageInstalls(context: Context): Boolean {
+        if (!BuildConfig.ENABLE_SELF_UPDATE) return false
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             context.packageManager.canRequestPackageInstalls()
         } else {
@@ -330,6 +342,7 @@ object AppUpdateChecker {
     }
 
     fun installDownloadedApk(context: Context, apkFile: File): Boolean {
+        if (!BuildConfig.ENABLE_SELF_UPDATE) return false
         return try {
             val uri = FileProvider.getUriForFile(
                 context,

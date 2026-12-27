@@ -5,14 +5,30 @@ plugins {
 
 android {
     namespace = "pl.suplewidget.app"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "pl.suplewidget.app"
         minSdk = 26
-        targetSdk = 34
-        versionCode = 35
-        versionName = "7.1"
+        targetSdk = 36
+        versionCode = 36
+        versionName = "7.2"
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("direct") {
+            dimension = "distribution"
+            buildConfigField("boolean", "ENABLE_SELF_UPDATE", "true")
+        }
+        create("play") {
+            dimension = "distribution"
+            buildConfigField("boolean", "ENABLE_SELF_UPDATE", "false")
+        }
     }
 
     val customKeystore = rootProject.file("keystore/suplewidget.jks")

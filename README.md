@@ -1,6 +1,12 @@
-# SupleWidget 7.1 — Wyostrzone Kryształki Szronu i Głębsze Przydymione Szkło
+# SupleWidget 7.2 — Przygotowanie pod Google Play (AAB) i Ochrona Prywatności
 
 Nowoczesna aplikacja do śledzenia suplementacji z inteligentnie skalowanymi widgetami (4×2 i 4×1), cyklowaniem, sumowaniem składników, szybkim licznikiem wody i podświetlaniem krawędziowym (*OLED Edge Lighting*).
+
+## Co nowego w v7.2
+- **Dwa warianty dystrybucji (`direct` i `play`) + Android 16 (SDK 36):** dodano product flavors zachowujące wspólne `applicationId = "pl.suplewidget.app"`. Wariant `direct` w 100% zachowuje auto-aktualizacje z GitHub Releases, natomiast wariant `play` (budowany jako podpisany `.aab`) wyłącza self-updater i usuwa uprawnienie `REQUEST_INSTALL_PACKAGES` z manifestu.
+- **Nowy panel „O aplikacji” i zastrzeżenia informacyjne:** dodano Bottom Sheet „O aplikacji” (dostępny w Ustawieniach w obu wariantach oraz pod plakietką wersji w wariancie `play`) z numerem wersji, zastrzeżeniem niemedycznym, linkami do Polityki prywatności i Regulaminu oraz informacją o licencjach Open Source. Zastrzeżenie informacyjne dodano również w sekcji analizy składników, interakcji i limitów EFSA.
+- **Obsługa edge-to-edge (`WindowInsets`) dla Androida 15/16:** bezpieczne odsunięcie zawartości głównego ekranu oraz paneli Bottom Sheet od paska statusu, wycięcia ekranu, paska nawigacji i klawiatury.
+- **Dwujęzyczne strony prawne i rozszerzony workflow CI:** dodano strony `privacy.html` i `terms.html` (PL/EN) dla GitHub Pages oraz automatyczne uruchamianie testów `testDirectDebugUnitTest` i budowanie zarówno APK (`assembleDirectRelease`), jak i paczki Google Play AAB (`bundlePlayRelease`).
 
 ## Co nowego w v7.1
 - **Głębsze przydymione szkło motywu `WINTER`:** lekko zwiększono krycie i przyciemniono bazę widgetu (`bg_widget_winter.xml`), panel dolny (`bg_widget_inner_panel_winter.xml`) oraz kafelki oczekujące (`bg_fluid_card_winter_pending.xml`), co wyraźnie poprawia czytelność napisów i pigułek na szczegółowych lub jasnych tapetach.

@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Polityka prywatności / Privacy Policy — SupleWidget</title>
+  <meta name="description" content="Polityka prywatności aplikacji SupleWidget na Androida (PL / EN). Bez konta, bez reklam, bez trackerów — dane zapisywane wyłącznie lokalnie." />
+  <meta name="theme-color" content="#070C17" />
+  <style>
+    :root {
+      --bg: #070C17;
+      --bg-card: rgba(15, 23, 42, 0.78);
+      --bg-inner: rgba(11, 18, 32, 0.72);
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #F8FAFC;
+      --secondary: #CBD5E1;
+      --muted: #94A3B8;
+      --emerald: #10B981;
+      --emerald-light: #34D399;
+      --cyan: #38BDF8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(16, 185, 129, 0.18), transparent 42%),
+        radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.15), transparent 40%),
+        linear-gradient(160deg, #0B1626 0%, #070C17 65%, #050911 100%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.65;
+      padding: 24px 16px 56px;
+    }
+
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 26px 24px;
+      margin-bottom: 18px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.42);
+    }
+
+    .hero {
+      text-align: center;
+    }
+
+    .brand {
+      display: inline-block;
+      font-size: 0.84rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--emerald-light);
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.32);
+      border-radius: 999px;
+      padding: 5px 14px;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-size: 1.85rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    h1 span {
+      color: var(--emerald-light);
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-bottom: 18px;
+    }
+
+    .lang-nav {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .pill-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      text-decoration: none;
+      color: #E2E8F0;
+      background: rgba(30, 41, 59, 0.88);
+      border: 1px solid var(--border);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .pill-link:hover {
+      border-color: rgba(52, 211, 153, 0.48);
+      background: rgba(16, 185, 129, 0.16);
+      color: #ECFDF5;
+    }
+
+    .pill-link.accent {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(52, 211, 153, 0.36);
+      color: #A7F3D0;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-header h2 {
+      font-size: 1.32rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .badge {
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: #BAE6FD;
+    }
+
+    .summary-box {
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(52, 211, 153, 0.28);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+      color: #D1FAE5;
+      font-size: 0.93rem;
+    }
+
+    h3 {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--emerald-light);
+      margin-top: 18px;
+      margin-bottom: 8px;
+    }
+
+    p {
+      color: var(--secondary);
+      font-size: 0.94rem;
+      margin-bottom: 10px;
+    }
+
+    ul {
+      margin: 6px 0 12px 20px;
+      color: var(--secondary);
+      font-size: 0.94rem;
+    }
+
+    li {
+      margin-bottom: 6px;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.85em;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid var(--border);
+      color: #BAE6FD;
+    }
+
+    a.inline {
+      color: var(--cyan);
+      text-decoration: none;
+    }
+
+    a.inline:hover {
+      text-decoration: underline;
+    }
+
+    .footer {
+      text-align: center;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    .footer-links {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 10px;
+    }
+
+    @media (max-width: 520px) {
+      .card {
+        padding: 20px 18px;
+      }
+      h1 {
+        font-size: 1.52rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <section class="card hero">
+      <div class="brand">SupleWidget · Android</div>
+      <h1>Polityka prywatności <span>/ Privacy Policy</span></h1>
+      <p class="subtitle">Ostatnia aktualizacja / Last updated: 2026-12-27 · Wersja aplikacji / App version: 7.2</p>
+      <nav class="lang-nav" aria-label="Language navigation">
+        <a class="pill-link accent" href="#pl">🇵🇱 Wersja polska</a>
+        <a class="pill-link" href="#en">🇬🇧 English version</a>
+        <a class="pill-link" href="terms.html">📄 Regulamin / Terms</a>
+        <a class="pill-link" href="index.html">← Strona główna</a>
+      </nav>
+    </section>
+
+    <section class="card" id="pl" lang="pl">
+      <div class="section-header">
+        <h2>🇵🇱 Polityka prywatności</h2>
+        <span class="badge">Polski</span>
+      </div>
+
+      <div class="summary-box">
+        <strong>W skrócie:</strong> SupleWidget jest aplikacją bezpłatną, bez konta użytkownika, bez reklam i bez jakichkolwiek trackerów analitycznych. Twoja historia suplementacji, nawodnienia i ustawień pozostaje wyłącznie na Twoim urządzeniu.
+      </div>
+
+      <h3>1. Brak konta, reklam i własnych serwerów</h3>
+      <p>Aplikacja SupleWidget nie wymaga rejestracji ani logowania, nie wyświetla reklam, nie używa zewnętrznych SDK analitycznych ani reklamowych oraz nie przesyła historii użytkownika na żadne własne serwery.</p>
+
+      <h3>2. Lokalny zapis danych na urządzeniu</h3>
+      <p>Wszystkie dane wprowadzane przez użytkownika — lista suplementów, harmonogramy, historia odhaczeń, nawodnienie, zapasy, notatki składników oraz ustawienia motywów i powiadomień — są przechowywane wyłącznie lokalnie w pamięci urządzenia (mechanizm <code>SharedPreferences</code> systemu Android).</p>
+      <p>Użytkownik może dobrowolnie wyeksportować lub zaimportować własną kopię zapasową w formacie JSON za pomocą systemowego wyboru plików Androida. Plik kopii zapasowej pozostaje pod pełną kontrolą użytkownika.</p>
+
+      <h3>3. Uprawnienie aparatu (CAMERA)</h3>
+      <p>Uprawnienie <code>CAMERA</code> jest opcjonalne i służy wyłącznie do skanowania kodów kreskowych (EAN/UPC) na opakowaniach produktów. Obraz z aparatu przetwarzany jest wyłącznie lokalnie na urządzeniu w celu odczytania numeru kodu — aplikacja nie zapisuje zdjęć ani nie przesyła obrazu z kamery do internetu.</p>
+
+      <h3>4. Wyszukiwanie produktów po kodzie kreskowym (EAN/UPC)</h3>
+      <p>Gdy użytkownik skorzysta z funkcji wyszukiwania produktu po kodzie kreskowym (skanowanie aparatem lub ręczne wpisanie kodu EAN), aplikacja może wysłać <strong>wyłącznie sam numer kodu kreskowego</strong> do publicznych zewnętrznych baz produktów w celu pobrania nazwy i składu:</p>
+      <ul>
+        <li>OpenFoodFacts (<code>world.openfoodfacts.org</code>)</li>
+        <li>OpenBeautyFacts (<code>world.openbeautyfacts.org</code>)</li>
+        <li>OpenProductsFacts (<code>world.openproductsfacts.org</code>)</li>
+        <li>UPCitemdb (<code>api.upcitemdb.com</code>)</li>
+      </ul>
+      <p>Jeżeli kod nie zostanie znaleziony, użytkownik może dobrowolnie otworzyć wyszukiwarkę internetową w przeglądarce z wpisanym numerem kodu EAN. Podczas takich zapytań nie są przesyłane żadne dane osobowe ani historia suplementacji użytkownika (poza standardowymi danymi technicznymi połączenia HTTP, takimi jak adres IP, które podlegają politykom prywatności wymienionych serwisów).</p>
+
+      <h3>5. Powiadomienia i widgety</h3>
+      <p>Przypomnienia o suplementach oraz liczniki na widgetach działają lokalnie w systemie Android (przy użyciu <code>AlarmManager</code> i lokalnych powiadomień), bez użycia chmurowych usług push.</p>
+
+      <h3>6. Usuwanie danych</h3>
+      <p>Ponieważ wszystkie dane przechowywane są lokalnie na urządzeniu, użytkownik może je w każdej chwili usunąć, czyszcząc dane aplikacji w ustawieniach systemu Android lub odinstalowując aplikację.</p>
+
+      <h3>7. Kontakt z administratorem / twórcą</h3>
+      <p>W sprawach dotyczących prywatności lub działania aplikacji skontaktuj się pod adresem e-mail: <a class="inline" href="mailto:kamilpio8888@gmail.com">kamilpio8888@gmail.com</a>.</p>
+    </section>
+
+    <section class="card" id="en" lang="en">
+      <div class="section-header">
+        <h2>🇬🇧 Privacy Policy</h2>
+        <span class="badge">English</span>
+      </div>
+
+      <div class="summary-box">
+        <strong>Summary:</strong> SupleWidget is a free Android app with no user accounts, no advertisements, and no analytics or tracking SDKs. Your supplement log, hydration data, and settings stay strictly on your device.
+      </div>
+
+      <h3>1. No Accounts, Ads, or First-Party Servers</h3>
+      <p>SupleWidget does not require registration or sign-in, displays no ads, contains no advertising or analytics trackers, and does not send your usage history to any developer-operated servers.</p>
+
+      <h3>2. On-Device Local Storage</h3>
+      <p>All user data — supplement lists, schedules, daily check-in history, water intake, stock levels, ingredient notes, theme preferences, and reminder settings — is stored exclusively on your device using Android <code>SharedPreferences</code>.</p>
+      <p>You may optionally export or import a JSON backup file using the Android system file picker. Backup files remain entirely under your control.</p>
+
+      <h3>3. Camera Permission (CAMERA)</h3>
+      <p>The <code>CAMERA</code> permission is optional and is used solely for scanning product barcodes (EAN/UPC). Camera frames are processed locally on-device to decode the barcode number; no photos or video streams are saved or transmitted.</p>
+
+      <h3>4. External Barcode (EAN/UPC) Lookup</h3>
+      <p>When you choose to look up a product by barcode (via camera scan or manual EAN entry), the app may send <strong>only the barcode number</strong> to external public product databases to fetch product name and ingredient information:</p>
+      <ul>
+        <li>OpenFoodFacts (<code>world.openfoodfacts.org</code>)</li>
+        <li>OpenBeautyFacts (<code>world.openbeautyfacts.org</code>)</li>
+        <li>OpenProductsFacts (<code>world.openproductsfacts.org</code>)</li>
+        <li>UPCitemdb (<code>api.upcitemdb.com</code>)</li>
+      </ul>
+      <p>If no match is found, you may optionally open a web search in your browser for that barcode number. No personal profile or supplement history is sent with these requests (beyond standard HTTP connection metadata such as IP address handled under each third-party service's own privacy policy).</p>
+
+      <h3>5. Notifications &amp; Home Screen Widgets</h3>
+      <p>Supplement reminders and widgets operate locally on your Android device using local scheduling (<code>AlarmManager</code>) with no cloud push notification services.</p>
+
+      <h3>6. Data Deletion</h3>
+      <p>Because all data is stored locally on your device, you can permanently delete it at any time by clearing the app's storage in Android Settings or uninstalling SupleWidget.</p>
+
+      <h3>7. Contact</h3>
+      <p>If you have any questions about this Privacy Policy, please contact the developer at: <a class="inline" href="mailto:kamilpio8888@gmail.com">kamilpio8888@gmail.com</a>.</p>
+    </section>
+
+    <footer class="footer">
+      <div class="footer-links">
+        <a class="inline" href="index.html">SupleWidget</a>
+        <a class="inline" href="privacy.html">Polityka prywatności / Privacy Policy</a>
+        <a class="inline" href="terms.html">Regulamin / Terms of Use</a>
+      </div>
+      <p>© SupleWidget · Kontakt: <a class="inline" href="mailto:kamilpio8888@gmail.com">kamilpio8888@gmail.com</a></p>
+    </footer>
+  </main>
+</body>
+</html>

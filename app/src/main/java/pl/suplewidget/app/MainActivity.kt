@@ -35,6 +35,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.AppCompatButton
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import java.io.File
 import java.time.LocalDate
 import java.time.YearMonth
@@ -47,6 +50,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var repo: SupplementRepository
 
     private lateinit var appRootContainer: FrameLayout
+    private lateinit var appContentColumn: LinearLayout
     private lateinit var festiveSnowOverlay: FestiveSnowOverlayView
     private lateinit var tvVersionBadge: TextView
     private lateinit var ringDailyProgress: DailyProgressRingView
@@ -149,6 +153,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(R.layout.activity_main)
 
         repo = SupplementRepository(this)
@@ -156,25 +161,48 @@ class MainActivity : AppCompatActivity() {
         AlarmScheduler.scheduleAll(this)
 
         bindViews()
+        setupEdgeToEdgeInsets()
         setupListeners()
         refreshAll()
-        checkUpdatesOnStartupIfNeeded()
+        if (BuildConfig.ENABLE_SELF_UPDATE) {
+            checkUpdatesOnStartupIfNeeded()
+        } else {
+            refreshVersionBadge()
+        }
     }
 
     override fun onResume() {
         super.onResume()
         refreshAll()
-        val pendingFile = pendingInstallApkFile
-        if (pendingFile != null && pendingFile.exists() && AppUpdateChecker.canRequestPackageInstalls(this)) {
-            pendingInstallApkFile = null
-            if (!AppUpdateChecker.installDownloadedApk(this, pendingFile)) {
-                Toast.makeText(this, "Nie udało się uruchomić instalatora APK", Toast.LENGTH_LONG).show()
+        if (BuildConfig.ENABLE_SELF_UPDATE) {
+            val pendingFile = pendingInstallApkFile
+            if (pendingFile != null && pendingFile.exists() && AppUpdateChecker.canRequestPackageInstalls(this)) {
+                pendingInstallApkFile = null
+                if (!AppUpdateChecker.installDownloadedApk(this, pendingFile)) {
+                    Toast.makeText(this, "Nie udało się uruchomić instalatora APK", Toast.LENGTH_LONG).show()
+                }
             }
         }
     }
 
+    private fun setupEdgeToEdgeInsets() {
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(appContentColumn) { v, insets ->
+            val sys = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            v.setPadding(sys.left, sys.top, sys.right, sys.bottom)
+            insets
+        }
+        ViewCompat.requestApplyInsets(appContentColumn)
+    }
+
     private fun bindViews() {
         appRootContainer = findViewById(R.id.app_root_container)
+        appContentColumn = findViewById(R.id.app_content_column)
         festiveSnowOverlay = findViewById(R.id.festive_snow_overlay)
         tvVersionBadge = findViewById(R.id.tv_version_badge)
         ringDailyProgress = findViewById(R.id.ring_daily_progress)
@@ -207,11 +235,15 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupListeners() {
         tvVersionBadge.setOnClickListener {
-            val pending = latestAvailableUpdate
-            if (pending != null) {
-                showUpdateAvailableDialog(pending)
+            if (!BuildConfig.ENABLE_SELF_UPDATE) {
+                showAboutAppSheet()
             } else {
-                checkForUpdatesInteractive()
+                val pending = latestAvailableUpdate
+                if (pending != null) {
+                    showUpdateAvailableDialog(pending)
+                } else {
+                    checkForUpdatesInteractive()
+                }
             }
         }
 
@@ -271,7 +303,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun refreshVersionBadge() {
         val currentVer = AppUpdateChecker.getCurrentVersionName(this)
-        val pending = latestAvailableUpdate
+        val pending = if (BuildConfig.ENABLE_SELF_UPDATE) latestAvailableUpdate else null
         if (pending != null) {
             tvVersionBadge.text = "⬆ v${pending.versionName}"
             tvVersionBadge.setTextColor(Color.parseColor("#E0F2FE"))
@@ -285,6 +317,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun checkUpdatesOnStartupIfNeeded() {
         refreshVersionBadge()
+        if (!BuildConfig.ENABLE_SELF_UPDATE) return
         if (!AppUpdateChecker.shouldRunSilentAutoCheck(this)) return
         AppUpdateChecker.checkForUpdateAsync(this, markChecked = true) { result ->
             if (result is UpdateCheckResult.UpdateAvailable) {
@@ -295,6 +328,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun checkForUpdatesInteractive() {
+        if (!BuildConfig.ENABLE_SELF_UPDATE) {
+            showAboutAppSheet()
+            return
+        }
         val currentVer = AppUpdateChecker.getCurrentVersionName(this)
         tvVersionBadge.text = "⏳ ..."
         AppUpdateChecker.checkForUpdateAsync(this, markChecked = true) { result ->
@@ -368,6 +405,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showGithubTokenDialog() {
+        if (!BuildConfig.ENABLE_SELF_UPDATE) return
         val d = resources.displayMetrics.density
         val existingToken = AppUpdateChecker.getGithubToken(this)
         val input = EditText(this).apply {
@@ -420,6 +458,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showUpdateAvailableDialog(info: ReleaseUpdateInfo) {
+        if (!BuildConfig.ENABLE_SELF_UPDATE) return
         val currentVer = AppUpdateChecker.getCurrentVersionName(this)
         val sizeMb = if (info.assetSizeBytes > 0L) {
             String.format("%.1f MB", info.assetSizeBytes / (1024.0 * 1024.0))
@@ -450,6 +489,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startApkDownloadAndInstall(info: ReleaseUpdateInfo) {
+        if (!BuildConfig.ENABLE_SELF_UPDATE) return
         val d = resources.displayMetrics.density
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -2061,15 +2101,22 @@ class MainActivity : AppCompatActivity() {
             })
         }
 
-        root.addView(TextView(this).apply {
-            text = "Limity dzienne (UL wg EFSA) i wskazówki mają charakter edukacyjny. Jeśli przyjmujesz leki lub masz indywidualne zalecenia, skonsultuj dawki z lekarzem."
-            textSize = 10f
-            setTextColor(Color.parseColor("#64748B"))
+        val disclaimerBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_fluid_glass_panel)
+            setPadding((11 * d).toInt(), (9 * d).toInt(), (11 * d).toInt(), (9 * d).toInt())
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = (12 * d).toInt() }
+        }
+        disclaimerBox.addView(TextView(this).apply {
+            text = "ℹ Aplikacja ma charakter wyłącznie informacyjny i organizacyjny — nie stanowi porady medycznej ani dietetycznej. Limity dzienne (UL wg EFSA) i wykryte interakcje mają charakter orientacyjny — w razie wątpliwości lub przyjmowania leków skonsultuj dawkowanie z lekarzem."
+            textSize = 10.5f
+            setLineSpacing(2 * d, 1.0f)
+            setTextColor(Color.parseColor("#94A3B8"))
         })
+        root.addView(disclaimerBox)
 
         val fixableConflicts = report.conflicts.filter { it.secondaryItemId != null && it.suggestedMoveBlock != null }
         val sheetActions = mutableListOf<SheetAction>()
@@ -2670,8 +2717,8 @@ class MainActivity : AppCompatActivity() {
         lateinit var tvThemeBadge: TextView
         lateinit var tvScaleBadge: TextView
         lateinit var tvOpacityVal: TextView
-        lateinit var tvUpdateSub: TextView
-        lateinit var tvUpdatePill: TextView
+        var tvUpdateSub: TextView? = null
+        var tvUpdatePill: TextView? = null
         lateinit var tvHabitsSub: TextView
         lateinit var tvReminderModeSub: TextView
         lateinit var tvReminderModePill: TextView
@@ -2697,17 +2744,19 @@ class MainActivity : AppCompatActivity() {
             tvScaleBadge.text = currentSettings.widgetScaleMode.label
             tvOpacityVal.text = "${currentSettings.opacityPercent}%"
 
-            val pending = latestAvailableUpdate
-            if (pending != null) {
-                tvUpdateSub.text = "Dostępna nowa wersja v${pending.versionName}"
-                tvUpdatePill.text = "⬆ v${pending.versionName}"
-                tvUpdatePill.setTextColor(Color.parseColor("#E0F2FE"))
-                tvUpdatePill.setBackgroundResource(R.drawable.bg_version_badge_update)
-            } else {
-                tvUpdateSub.text = "Aplikacja jest aktualna"
-                tvUpdatePill.text = "v$curVer ✓"
-                tvUpdatePill.setTextColor(Color.parseColor("#34D399"))
-                tvUpdatePill.setBackgroundResource(R.drawable.bg_version_badge)
+            if (BuildConfig.ENABLE_SELF_UPDATE) {
+                val pending = latestAvailableUpdate
+                if (pending != null) {
+                    tvUpdateSub?.text = "Dostępna nowa wersja v${pending.versionName}"
+                    tvUpdatePill?.text = "⬆ v${pending.versionName}"
+                    tvUpdatePill?.setTextColor(Color.parseColor("#E0F2FE"))
+                    tvUpdatePill?.setBackgroundResource(R.drawable.bg_version_badge_update)
+                } else {
+                    tvUpdateSub?.text = "Aplikacja jest aktualna"
+                    tvUpdatePill?.text = "v$curVer ✓"
+                    tvUpdatePill?.setTextColor(Color.parseColor("#34D399"))
+                    tvUpdatePill?.setBackgroundResource(R.drawable.bg_version_badge)
+                }
             }
 
             val enabledFeatures = mutableListOf<String>()
@@ -3166,64 +3215,79 @@ class MainActivity : AppCompatActivity() {
                 showBackupSheet()
             }
         )
-        sysGroup.addView(SupleSheetUi.createDivider(this))
+        if (BuildConfig.ENABLE_SELF_UPDATE) {
+            sysGroup.addView(SupleSheetUi.createDivider(this))
 
-        val updRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, (9 * d).toInt(), 0, (9 * d).toInt())
-        }
-        updRow.addView(TextView(this).apply {
-            layoutParams = LinearLayout.LayoutParams((34 * d).toInt(), (34 * d).toInt()).apply {
-                marginEnd = (12 * d).toInt()
+            val updRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, (9 * d).toInt(), 0, (9 * d).toInt())
             }
-            gravity = Gravity.CENTER
-            text = "↻"
-            textSize = 16f
-            setTextColor(Color.parseColor("#38BDF8"))
-            setBackgroundResource(R.drawable.bg_bento_icon_badge)
-        })
-        val updCol = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginEnd = (8 * d).toInt()
+            updRow.addView(TextView(this).apply {
+                layoutParams = LinearLayout.LayoutParams((34 * d).toInt(), (34 * d).toInt()).apply {
+                    marginEnd = (12 * d).toInt()
+                }
+                gravity = Gravity.CENTER
+                text = "↻"
+                textSize = 16f
+                setTextColor(Color.parseColor("#38BDF8"))
+                setBackgroundResource(R.drawable.bg_bento_icon_badge)
+            })
+            val updCol = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginEnd = (8 * d).toInt()
+                }
             }
+            updCol.addView(TextView(this).apply {
+                text = "Aktualizacja"
+                textSize = 13.5f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(Color.parseColor("#F8FAFC"))
+            })
+            tvUpdateSub = TextView(this).apply {
+                textSize = 11f
+                setTextColor(Color.parseColor("#94A3B8"))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = (1 * d).toInt() }
+            }
+            updCol.addView(tvUpdateSub)
+            updRow.addView(updCol)
+            tvUpdatePill = TextView(this).apply {
+                textSize = 10.5f
+                setTypeface(null, Typeface.BOLD)
+                setPadding((8 * d).toInt(), (3 * d).toInt(), (8 * d).toInt(), (3 * d).toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginEnd = (8 * d).toInt() }
+            }
+            updRow.addView(tvUpdatePill)
+            updRow.addView(TextView(this).apply {
+                text = "›"
+                textSize = 19f
+                setTextColor(Color.parseColor("#64748B"))
+            })
+            updRow.setOnClickListener {
+                showAppUpdateSheet { refreshBentoDashboard() }
+            }
+            sysGroup.addView(updRow)
         }
-        updCol.addView(TextView(this).apply {
-            text = "Aktualizacja"
-            textSize = 13.5f
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#F8FAFC"))
-        })
-        tvUpdateSub = TextView(this).apply {
-            textSize = 11f
-            setTextColor(Color.parseColor("#94A3B8"))
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = (1 * d).toInt() }
-        }
-        updCol.addView(tvUpdateSub)
-        updRow.addView(updCol)
-        tvUpdatePill = TextView(this).apply {
-            textSize = 10.5f
-            setTypeface(null, Typeface.BOLD)
-            setPadding((8 * d).toInt(), (3 * d).toInt(), (8 * d).toInt(), (3 * d).toInt())
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { marginEnd = (8 * d).toInt() }
-        }
-        updRow.addView(tvUpdatePill)
-        updRow.addView(TextView(this).apply {
-            text = "›"
-            textSize = 19f
-            setTextColor(Color.parseColor("#64748B"))
-        })
-        updRow.setOnClickListener {
-            showAppUpdateSheet { refreshBentoDashboard() }
-        }
-        sysGroup.addView(updRow)
+
+        sysGroup.addView(SupleSheetUi.createDivider(this))
+        sysGroup.addView(
+            SupleSheetUi.createChevronRow(
+                context = this,
+                iconText = "ℹ",
+                title = "O aplikacji",
+                subtitle = "Polityka prywatności, regulamin i licencje",
+                trailingPill = "v$curVer"
+            ) {
+                showAboutAppSheet()
+            }
+        )
         root.addView(sysGroup)
 
         refreshBentoDashboard()
@@ -3993,6 +4057,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showAppUpdateSheet(onChanged: () -> Unit) {
+        if (!BuildConfig.ENABLE_SELF_UPDATE) {
+            showAboutAppSheet()
+            return
+        }
         val d = resources.displayMetrics.density
         val curVer = AppUpdateChecker.getCurrentVersionName(this)
         val pending = latestAvailableUpdate
@@ -4052,10 +4120,7 @@ class MainActivity : AppCompatActivity() {
                 title = "Otwórz GitHub Releases",
                 subtitle = "Lista wszystkich wydań i zmian"
             ) {
-                try {
-                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AppUpdateChecker.RELEASES_URL)))
-                } catch (_: Exception) {
-                }
+                openExternalUrl(AppUpdateChecker.RELEASES_URL)
             }
         )
         root.addView(optGroup)
@@ -4080,6 +4145,124 @@ class MainActivity : AppCompatActivity() {
         )
         dialogRef = dialog
         dialog.show()
+    }
+
+    private fun openExternalUrl(url: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (_: Exception) {
+            Toast.makeText(this, "Nie znaleziono przeglądarki internetowej", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun showAboutAppSheet() {
+        val d = resources.displayMetrics.density
+        val curVer = AppUpdateChecker.getCurrentVersionName(this)
+        val buildCode = BuildConfig.VERSION_CODE
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((16 * d).toInt(), (2 * d).toInt(), (16 * d).toInt(), (6 * d).toInt())
+        }
+
+        val heroCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_bento_card)
+            setPadding((15 * d).toInt(), (13 * d).toInt(), (15 * d).toInt(), (13 * d).toInt())
+        }
+        heroCard.addView(TextView(this).apply {
+            text = "SupleWidget v$curVer (build $buildCode)"
+            textSize = 15f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#F8FAFC"))
+        })
+        heroCard.addView(TextView(this).apply {
+            text = "Darmowy, prywatny tracker suplementacji z widgetami 4×2 i 4×1. Bez konta, bez reklam — Twoje dane pozostają wyłącznie na urządzeniu."
+            textSize = 12f
+            setLineSpacing(2 * d, 1.0f)
+            setTextColor(Color.parseColor("#CBD5E1"))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (5 * d).toInt() }
+        })
+        root.addView(heroCard)
+
+        val disclaimerCard = SupleSheetUi.createGroupCard(this, "Zastrzeżenie informacyjne").apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (12 * d).toInt() }
+        }
+        disclaimerCard.addView(TextView(this).apply {
+            text = "Aplikacja ma charakter wyłącznie informacyjny i organizacyjny — nie stanowi porady medycznej ani dietetycznej."
+            textSize = 12f
+            setLineSpacing(2 * d, 1.0f)
+            setTextColor(Color.parseColor("#E2E8F0"))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = (4 * d).toInt() }
+        })
+        root.addView(disclaimerCard)
+
+        val legalGroup = SupleSheetUi.createGroupCard(this, "Dokumenty prawne").apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (12 * d).toInt() }
+        }
+        legalGroup.addView(
+            SupleSheetUi.createChevronRow(
+                context = this,
+                iconText = "🔒",
+                title = "Polityka prywatności",
+                subtitle = "kamilpio8888-hash.github.io/SupleWidget/privacy.html"
+            ) {
+                openExternalUrl(PRIVACY_POLICY_URL)
+            }
+        )
+        legalGroup.addView(SupleSheetUi.createDivider(this))
+        legalGroup.addView(
+            SupleSheetUi.createChevronRow(
+                context = this,
+                iconText = "📄",
+                title = "Regulamin",
+                subtitle = "kamilpio8888-hash.github.io/SupleWidget/terms.html"
+            ) {
+                openExternalUrl(TERMS_URL)
+            }
+        )
+        root.addView(legalGroup)
+
+        val licensesGroup = SupleSheetUi.createGroupCard(this, "Licencje Open Source").apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (12 * d).toInt() }
+        }
+        licensesGroup.addView(TextView(this).apply {
+            text = "• ZXing Android Embedded (skaner kodów kreskowych) — Apache License 2.0\n" +
+                "• AndroidX Core / AppCompat & Material Components — Apache License 2.0\n" +
+                "• Kotlin Standard Library — Apache License 2.0"
+            textSize = 11.5f
+            setLineSpacing(3 * d, 1.0f)
+            setTextColor(Color.parseColor("#94A3B8"))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = (4 * d).toInt() }
+        })
+        root.addView(licensesGroup)
+
+        SupleSheetUi.createSheet(
+            context = this,
+            title = "ℹ O aplikacji",
+            badgeText = "v$curVer",
+            subtitle = "Informacje, prywatność i licencje",
+            bodyView = root,
+            actions = listOf(SheetAction("Zamknij", SheetActionStyle.PRIMARY))
+        ).show()
     }
 
     private fun showEditDayDialog(date: LocalDate, formattedDate: String) {
@@ -5806,5 +5989,10 @@ class MainActivity : AppCompatActivity() {
                 Toast.LENGTH_LONG
             ).show()
         }
+    }
+
+    companion object {
+        private const val PRIVACY_POLICY_URL = "https://kamilpio8888-hash.github.io/SupleWidget/privacy.html"
+        private const val TERMS_URL = "https://kamilpio8888-hash.github.io/SupleWidget/terms.html"
     }
 }

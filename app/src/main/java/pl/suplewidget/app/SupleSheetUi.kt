@@ -15,6 +15,9 @@ import android.widget.TextView
 import androidx.appcompat.widget.AppCompatButton
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.NestedScrollView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -281,8 +284,25 @@ object SupleSheetUi {
             outer.addView(footer)
         }
 
+        val baseTopPad = (10 * d).toInt()
+        val baseBottomPad = (14 * d).toInt()
+        ViewCompat.setOnApplyWindowInsetsListener(outer) { v, insets ->
+            val sys = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            v.setPadding(
+                sys.left,
+                baseTopPad,
+                sys.right,
+                baseBottomPad + maxOf(sys.bottom, ime.bottom)
+            )
+            insets
+        }
+
         dialog.setContentView(outer)
         dialog.setOnShowListener {
+            dialog.window?.let { win ->
+                WindowCompat.getInsetsController(win, win.decorView).isAppearanceLightNavigationBars = false
+            }
             val sheet = dialog.findViewById<FrameLayout>(com.google.android.material.R.id.design_bottom_sheet)
             if (sheet != null) {
                 sheet.setBackgroundColor(Color.TRANSPARENT)
@@ -291,6 +311,7 @@ object SupleSheetUi {
                 behavior.skipCollapsed = true
                 behavior.isDraggable = cancelable
             }
+            ViewCompat.requestApplyInsets(outer)
         }
         return dialog
     }

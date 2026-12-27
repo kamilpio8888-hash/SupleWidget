@@ -1,4 +1,4 @@
-name: Build SupleWidget APK
+name: Build SupleWidget APK & Play AAB
 
 on:
   push:
@@ -21,8 +21,8 @@ jobs:
         run: |
           VNAME=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts | head -n 1)
           VCODE=$(grep -oP 'versionCode\s*=\s*\K[0-9]+' app/build.gradle.kts | head -n 1)
-          echo "name=${VNAME:-7.0}" >> $GITHUB_OUTPUT
-          echo "code=${VCODE:-34}" >> $GITHUB_OUTPUT
+          echo "name=${VNAME:-7.2}" >> $GITHUB_OUTPUT
+          echo "code=${VCODE:-36}" >> $GITHUB_OUTPUT
 
       - name: Przygotuj staly klucz podpisu (opcjonalnie z GitHub Secrets)
         env:
@@ -42,19 +42,31 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Skonfiguruj Gradle 8.7
+      - name: Skonfiguruj Gradle 8.8
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.7'
+          gradle-version: '8.8'
 
-      - name: Zbuduj aplikacje (APK)
-        run: gradle assembleRelease
+      - name: Uruchom testy jednostkowe
+        run: gradle testDirectDebugUnitTest
+
+      - name: Zbuduj aplikacje Direct (APK)
+        run: gradle assembleDirectRelease
+
+      - name: Zbuduj paczke Google Play (AAB)
+        run: gradle bundlePlayRelease
 
       - name: Udostepnij gotowy plik APK do pobrania (Artifacts)
         uses: actions/upload-artifact@v4
         with:
           name: SupleWidget-APK
-          path: app/build/outputs/apk/release/app-release.apk
+          path: app/build/outputs/apk/direct/release/app-direct-release.apk
+
+      - name: Udostepnij paczke Google Play AAB (Artifacts)
+        uses: actions/upload-artifact@v4
+        with:
+          name: SupleWidget-Play-AAB
+          path: app/build/outputs/bundle/playRelease/app-play-release.aab
 
       - name: Opublikuj GitHub Release (dla auto-aktualizacji w aplikacji)
         env:
@@ -62,7 +74,7 @@ jobs:
         run: |
           TAG="v${{ steps.ver.outputs.name }}"
           APK_OUT="SupleWidget-${TAG}.apk"
-          cp app/build/outputs/apk/release/app-release.apk "$APK_OUT"
+          cp app/build/outputs/apk/direct/release/app-direct-release.apk "$APK_OUT"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK_OUT" --clobber
           else
