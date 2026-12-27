@@ -1,6 +1,11 @@
-# SupleWidget 7.5 — Stała Dolna Nawigacja, Lista Zapasów i Spójne Ikony
+# SupleWidget 7.6 — Dopracowanie UX, Czystsze Karty i Widget
 
 Nowoczesna aplikacja do śledzenia suplementacji z inteligentnie skalowanymi widgetami (4×2 i 4×1), cyklowaniem, sumowaniem składników, szybkim licznikiem wody i podświetlaniem krawędziowym (*OLED Edge Lighting*).
+
+## Co nowego w v7.6
+- **Czystsze karty suplementów i Pulpit:** usunięto zdublowaną trzecią pigułkę godziny na zaliczonych kartach wielodawkowych (zostają wyłącznie ponumerowane godziny dla każdej dawki), zastąpiono ucięte „% •” obok przycisku „Zamroź” pełną etykietą `Miesiąc: XX%`, a z okna szczegółów dnia usunięto zbędne słowo „Niezamrożony” dla zwykłych dni.
+- **Lepszy podpis dawki na widgecie 4×2 / 4×1 i czyste nazwy zapasów:** druga linijka widgetu nie ucina już „1 porcja” (i preferuje konkretną gramaturę/dawkę np. `5 g`, `2000 IU` zamiast ogólnego „1 porcja”), a lista „Zapasy w opakowaniach” pokazuje czyste nazwy produktów bez dopisywania grupy w nawiasach.
+- **Uporządkowane zakładki Ustawienia i Narzędzia:** usunięto zdublowane skróty („Narzędzia” i „Kopia zapasowa JSON” z sekcji System w Ustawieniach oraz duplikaty „Raportu 7 dni” — raport zostaje wyłącznie w Historii, a kafelek w Ustawieniach zastąpiono skrótem „Powiadomienia”), a wiersz „Cel nawodnienia” automatycznie ukrywa się, gdy licznik wody jest wyłączony.
 
 ## Co nowego w v7.5
 - **Stały, pływający dolny pasek nawigacji z 4 zakładkami:** *Pulpit*, *Narzędzia*, *Historia* i *Ustawienia* działają teraz jako przełączane widoki wewnątrz głównego ekranu nad stale przypiętym paskiem zakładek (bez zamykania nakładkowych okien, bez uchwytów Bottom Sheeta i przycisków „X”), z aktywnym szmaragdowo-turkusowym podświetleniem, odpowiednim dolnym odstępem nad paskiem oraz obsługą systemowego przycisku Wstecz (powrót na Pulpit, a z Pulpitu wyjście).

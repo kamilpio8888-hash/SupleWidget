@@ -539,19 +539,58 @@ class SupplementRepositoryTest {
     }
 
     @Test
-    fun formatStockEntryLabel_deduplicatesIdenticalOrContainedGroupNameCaseInsensitively() {
+    fun formatStockEntryLabel_returnsCleanProductNameWithoutParenthesizedGroup() {
         assertEquals("Witaminy", formatStockEntryLabel("Witaminy", "Witaminy"))
-        assertEquals("Witaminy", formatStockEntryLabel("Witaminy", "witaminy"))
         assertEquals(
             "WK DZIK Kreatyna Truskawka",
             formatStockEntryLabel("WK DZIK Kreatyna Truskawka", "Kreatyna")
         )
         assertEquals(
-            "WK DZIK Kreatyna Truskawka",
-            formatStockEntryLabel("WK DZIK Kreatyna Truskawka", "kreatyna")
+            "Trec Endurance Runner's Mult",
+            formatStockEntryLabel("Trec Endurance Runner's Mult", "Witaminy")
         )
-        assertEquals("Witamina D3 (Poranne)", formatStockEntryLabel("Witamina D3", "Poranne"))
         assertEquals("Omega-3", formatStockEntryLabel("Omega-3", null))
-        assertEquals("Omega-3", formatStockEntryLabel("Omega-3", "   "))
+    }
+
+    @Test
+    fun getWidgetWorkingSubtitle_extractsExplicitDoseAndFormatsFullPolishPorcjaWithoutClipping() {
+        // Skanowana kreatyna z opisem "1 porcja (5 g dziennie)" -> pokazuje konkretne "5 g", nie "1 porcji"
+        val bundledCreatine = SupplementItem(
+            id = "cr_bundle",
+            name = "Kreatyna",
+            icon = "powder",
+            targetPerDay = 1,
+            timeBlocks = setOf(TimeOfDayBlock.EVENING),
+            bundledItems = listOf(
+                BundledSupplement(
+                    id = "wk_cr",
+                    name = "WK DZIK Kreatyna",
+                    doseHint = "1 porcja (5 g dziennie)",
+                    unitsPerIntake = 1,
+                    stockUnit = "porcji"
+                )
+            )
+        )
+        assertEquals("1/1 ✓ • 5 g • Wieczór", bundledCreatine.getWidgetWorkingSubtitle(1, 1))
+
+        // Suplement bez konkretnej gramatury i ze stockUnit="porcji" -> pelne "1 porcja" (nigdy "1 porcj" ani "1 porcji")
+        val genericPowder = SupplementItem(
+            id = "gen_powder",
+            name = "Elektrolity",
+            icon = "powder",
+            targetPerDay = 1,
+            timeBlocks = setOf(TimeOfDayBlock.EVENING),
+            bundledItems = listOf(
+                BundledSupplement(
+                    id = "el_1",
+                    name = "Elektrolity Mix",
+                    doseHint = "",
+                    unitsPerIntake = 1,
+                    stockUnit = "porcji"
+                )
+            )
+        )
+        assertEquals("1/1 ✓ • 1 porcja • Wieczór", genericPowder.getWidgetWorkingSubtitle(1, 1))
+        assertEquals("1 porcja", genericPowder.bundledItems.first().displayDose())
     }
 }

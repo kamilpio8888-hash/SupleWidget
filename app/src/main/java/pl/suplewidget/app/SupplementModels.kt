@@ -251,7 +251,16 @@ data class BundledSupplement(
         val clean = doseHint.trim()
         if (clean.isNotBlank()) return clean
         val u = effectiveUnitsPerIntake()
-        return if (u > 1) "$u $stockUnit" else "1 $stockUnit"
+        val unitClean = stockUnit.trim().ifBlank { "porcja" }
+        if (unitClean.lowercase().startsWith("porcj")) {
+            val form = when {
+                u == 1 -> "porcja"
+                u % 10 in 2..4 && u % 100 !in 12..14 -> "porcje"
+                else -> "porcji"
+            }
+            return "$u $form"
+        }
+        return "$u $unitClean"
     }
 
     fun compactLabelWithDose(): String {
@@ -576,8 +585,18 @@ data class SupplementItem(
         if (bundledItems.isNotEmpty()) {
             return if (bundledItems.size == 1) {
                 val sub = bundledItems.first()
-                val cleanDose = sub.doseHint.trim().ifBlank { sub.displayDose() }
-                cleanDose.takeIf { it.isNotBlank() && it.length <= 14 } ?: "${sub.effectiveUnitsPerIntake()} ${sub.stockUnit}"
+                val rawDose = sub.doseHint.trim()
+                val explicitSub = extractExplicitDoseToken(rawDose)
+                val explicitSubIsGenericPortion = explicitSub?.lowercase()?.contains("porcj") == true
+                val explicitParent = extractExplicitDoseToken(hints)
+                val explicitParentIsSpecific = explicitParent != null && !explicitParent.lowercase().contains("porcj")
+                when {
+                    explicitSub != null && !explicitSubIsGenericPortion -> explicitSub
+                    explicitParentIsSpecific -> explicitParent
+                    explicitSub != null -> explicitSub
+                    else -> normalizeShortDoseLabel(rawDose)
+                        ?: formatUnitsWithUnit(sub.effectiveUnitsPerIntake(), sub.stockUnit)
+                }
             } else {
                 "${bundledItems.size} skł."
             }
@@ -590,6 +609,10 @@ data class SupplementItem(
 
         val idx = count.coerceAtMost((target - 1).coerceAtLeast(0)).coerceAtMost(rawHints.lastIndex)
         val rawForDose = rawHints[idx]
+
+        // 1. Preferuj konkretna dawke/gramature (np. "5 g", "2000 IU", "400 mg", "2 kaps.")
+        extractExplicitDoseToken(rawForDose)?.let { return it }
+
         val timeWords = setOf(
             "rano", "śniadanie", "sniadanie", "do śniadania", "do sniadania",
             "po treningu", "po tren.", "po tren", "trening",
@@ -602,7 +625,79 @@ data class SupplementItem(
         val candidate = tokens.firstOrNull { it.any(Char::isDigit) && it.length <= 16 }
             ?: tokens.firstOrNull { it.length <= 14 }
             ?: return null
-        return candidate
+        return normalizeShortDoseLabel(candidate) ?: candidate
+    }
+
+    private fun extractExplicitDoseToken(raw: String): String? {
+        if (raw.isBlank()) return null
+        // Najpierw gramatura / moc / objetosc (np. "5 g", "2000 IU", "400 mg", "10 ml")
+        val potencyRegex = Regex(
+            """\b(\d+(?:[.,]\d+)?(?:\s*[-–]\s*\d+(?:[.,]\d+)?)?)\s*(mg|mcg|µg|ug|iu|j\.m\.|g|ml)\b""",
+            RegexOption.IGNORE_CASE
+        )
+        potencyRegex.find(raw)?.let { m ->
+            val num = m.groupValues[1].replace(" ", "")
+            val unitRaw = m.groupValues[2]
+            val unitNorm = when (unitRaw.lowercase()) {
+                "iu" -> "IU"
+                else -> unitRaw.lowercase()
+            }
+            return "$num $unitNorm"
+        }
+
+        // Nastepnie konkretne sztuki / kapsulki / tabletki / miarki
+        val countUnitRegex = Regex(
+            """\b(\d+(?:[.,]\d+)?(?:\s*[-–]\s*\d+(?:[.,]\d+)?)?)\s*(kaps\.?|kapsułk\w*|kapsulk\w*|tabl\.?|tabletk\w*|szt\.?|kropl\w*|miark\w*|sasz\.?|saszetk\w*)\b""",
+            RegexOption.IGNORE_CASE
+        )
+        countUnitRegex.find(raw)?.let { m ->
+            val num = m.groupValues[1].replace(" ", "")
+            val u = m.groupValues[2].lowercase()
+            val shortUnit = when {
+                u.startsWith("kaps") -> "kaps."
+                u.startsWith("tabl") -> "tabl."
+                u.startsWith("szt") -> "szt."
+                u.startsWith("sasz") -> "sasz."
+                u.startsWith("miark") -> "miarka"
+                u.startsWith("kropl") -> "kropl."
+                else -> u
+            }
+            return "$num $shortUnit"
+        }
+
+        // Ostatecznie jawna liczba porcji (np. "1 porcja (dziennie)" -> "1 porcja")
+        val portionRegex = Regex("""\b(\d+)\s*porcj\w*\b""", RegexOption.IGNORE_CASE)
+        portionRegex.find(raw)?.let { m ->
+            val n = m.groupValues[1].toIntOrNull() ?: 1
+            return formatUnitsWithUnit(n, "porcja")
+        }
+        return null
+    }
+
+    private fun normalizeShortDoseLabel(raw: String): String? {
+        val clean = raw.trim()
+        if (clean.isBlank()) return null
+        val portionMatch = Regex("""^(\d+)\s*porcj\w*$""", RegexOption.IGNORE_CASE).matchEntire(clean)
+        if (portionMatch != null) {
+            val n = portionMatch.groupValues[1].toIntOrNull() ?: 1
+            return formatUnitsWithUnit(n, "porcja")
+        }
+        return clean.takeIf { it.length <= 14 }
+    }
+
+    private fun formatUnitsWithUnit(units: Int, unit: String): String {
+        val n = units.coerceAtLeast(1)
+        val u = unit.trim().ifBlank { "porcja" }
+        val uLow = u.lowercase()
+        if (uLow.startsWith("porcj")) {
+            val form = when {
+                n == 1 -> "porcja"
+                n % 10 in 2..4 && n % 100 !in 12..14 -> "porcje"
+                else -> "porcji"
+            }
+            return "$n $form"
+        }
+        return "$n $u"
     }
 
     fun getDoseLabelForIndex(doseIndex: Int): String {
@@ -992,14 +1087,9 @@ object StarterTemplates {
 }
 
 /**
- * Formatuje etykiete zapasu bez powielania nazwy grupy w nawiasie,
- * gdy nazwa produktu jest identyczna lub juz zawiera nazwe grupy (case-insensitive).
+ * Zwraca czysta nazwe produktu na liscie zapasow (bez dopisywania nazwy grupy w nawiasie,
+ * aby pelne nazwy produktow nie byly niepotrzebnie ucinane).
  */
 fun formatStockEntryLabel(itemName: String, groupName: String? = null): String {
-    val cleanItem = itemName.trim()
-    val cleanGroup = groupName?.trim().orEmpty()
-    if (cleanGroup.isBlank()) return cleanItem
-    if (cleanItem.equals(cleanGroup, ignoreCase = true)) return cleanItem
-    if (cleanItem.contains(cleanGroup, ignoreCase = true)) return cleanItem
-    return "$cleanItem ($cleanGroup)"
+    return itemName.trim()
 }

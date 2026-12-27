@@ -976,7 +976,7 @@ class MainActivity : AppCompatActivity() {
             tvHeroBest.visibility = View.VISIBLE
         }
 
-        tvHeroRegularity.text = "$monthlyPct%"
+        tvHeroRegularity.text = "Miesiąc: $monthlyPct%"
         tvBestStreakStrip.text = "🏆 Rekord: ${PolishDateLabels.formatDays(best)}"
 
         when {
@@ -2031,6 +2031,7 @@ class MainActivity : AppCompatActivity() {
 
         val nextResolved = repo.getNextResolvedReminder(item, count, today)
         val lastTakenAt = if (isDone) repo.getLastDoseTimeLabel(item.id, today) else null
+        val hideRedundantMultiDoseTimePill = activeToday && target > 1 && isDone
         val (pillText, pillBg, pillColor) = when {
             !activeToday -> Triple("Wolne", R.drawable.bg_pill_neutral, "#94A3B8")
             isDone && lastTakenAt != null -> Triple("✓ $lastTakenAt", R.drawable.bg_pill_done, "#34D399")
@@ -2050,6 +2051,7 @@ class MainActivity : AppCompatActivity() {
             setPadding((8 * d).toInt(), (3 * d).toInt(), (8 * d).toInt(), (3 * d).toInt())
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
+            visibility = if (hideRedundantMultiDoseTimePill) View.GONE else View.VISIBLE
         }
 
         val bottomSpacer = View(this).apply {
@@ -3448,7 +3450,6 @@ class MainActivity : AppCompatActivity() {
         val d = resources.displayMetrics.density
         var currentSettings = repo.getSettings()
         val curVer = AppUpdateChecker.getCurrentVersionName(this)
-        val report7 = repo.getWeeklySummaryReport()
 
         tabSettingsContainer.removeAllViews()
         val root = tabSettingsContainer
@@ -3496,6 +3497,8 @@ class MainActivity : AppCompatActivity() {
         lateinit var tvThemeBadge: TextView
         lateinit var tvScaleBadge: TextView
         lateinit var tvOpacityVal: TextView
+        lateinit var tvNotifModeVal: TextView
+        lateinit var tvNotifModeBadge: TextView
         var tvUpdateSub: TextView? = null
         var tvUpdatePill: TextView? = null
 
@@ -3522,6 +3525,10 @@ class MainActivity : AppCompatActivity() {
             tvThemeBadge.text = if (currentSettings.autoSeasonalThemeEnabled) "Tryb sezonowy" else "Motyw ręczny"
             tvScaleBadge.text = currentSettings.widgetScaleMode.label
             tvOpacityVal.text = "${currentSettings.opacityPercent}%"
+
+            val deliveryMode = currentSettings.reminderDeliveryMode
+            tvNotifModeVal.text = deliveryMode.shortBadge
+            tvNotifModeBadge.text = if (deliveryMode == ReminderDeliveryMode.OFF) "Wyłączone" else "Tryb alertu"
 
             if (BuildConfig.ENABLE_SELF_UPDATE) {
                 val pending = latestAvailableUpdate
@@ -3756,48 +3763,63 @@ class MainActivity : AppCompatActivity() {
         })
         bentoRow2.addView(cardOpacity)
 
-        val cardReport = LinearLayout(this).apply {
+        val cardNotifShortcut = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(0, (126 * d).toInt(), 1f).apply {
                 marginStart = (6 * d).toInt()
             }
             setBackgroundResource(R.drawable.bg_obsidian_panel)
-            setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (10 * d).toInt())
+            setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
         }
-        cardReport.addView(TextView(this).apply {
-            text = "Raport 7 dni"
+        val notifIconWrap = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams((36 * d).toInt(), (36 * d).toInt())
+            setBackgroundResource(R.drawable.bg_obsidian_icon_circle)
+            addView(ImageView(this@MainActivity).apply {
+                layoutParams = FrameLayout.LayoutParams((19 * d).toInt(), (19 * d).toInt(), Gravity.CENTER)
+                setImageResource(R.drawable.ic_ui_bell)
+                ImageViewCompat.setImageTintList(this, ColorStateList.valueOf(Color.parseColor("#38BDF8")))
+            })
+        }
+        cardNotifShortcut.addView(notifIconWrap)
+        cardNotifShortcut.addView(TextView(this).apply {
+            text = "Powiadomienia"
             textSize = 13.5f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#F8FAFC"))
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-        })
-        val miniRing = MiniPercentRingView(this).apply {
-            layoutParams = LinearLayout.LayoutParams((62 * d).toInt(), (62 * d).toInt()).apply {
-                topMargin = (4 * d).toInt()
-            }
-            setPercent(report7.regularityPercent)
-        }
-        cardReport.addView(miniRing)
-        cardReport.addView(TextView(this).apply {
-            text = "Regularność • Zobacz historię"
-            textSize = 10f
-            gravity = Gravity.CENTER
-            setTextColor(Color.parseColor("#94A3B8"))
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = (3 * d).toInt() }
+            ).apply { topMargin = (8 * d).toInt() }
         })
-        cardReport.setOnClickListener {
-            selectTab(AppTab.HISTORY)
+        tvNotifModeVal = TextView(this).apply {
+            textSize = 11.5f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#34D399"))
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (2 * d).toInt() }
         }
-        bentoRow2.addView(cardReport)
+        cardNotifShortcut.addView(tvNotifModeVal)
+        tvNotifModeBadge = TextView(this).apply {
+            textSize = 10f
+            setTextColor(Color.parseColor("#94A3B8"))
+            setBackgroundResource(R.drawable.bg_pill_neutral)
+            setPadding((7 * d).toInt(), (2 * d).toInt(), (7 * d).toInt(), (2 * d).toInt())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (6 * d).toInt() }
+        }
+        cardNotifShortcut.addView(tvNotifModeBadge)
+        cardNotifShortcut.setOnClickListener {
+            showReminderModeSheet { renderSettingsTab() }
+        }
+        bentoRow2.addView(cardNotifShortcut)
         root.addView(bentoRow2)
 
         val notifGroup = SupleSheetUi.createGroupCard(this, "Powiadomienia i widoczność").apply {
@@ -3807,6 +3829,9 @@ class MainActivity : AppCompatActivity() {
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = (14 * d).toInt() }
         }
+
+        lateinit var divWaterGoal: View
+        lateinit var rowWaterGoal: LinearLayout
 
         val (rowNotif, _) = SupleSheetUi.createToggleRow(
             context = this,
@@ -3824,6 +3849,7 @@ class MainActivity : AppCompatActivity() {
             if (checked) ensureNotificationPermissionIfNeeded()
             HapticHelper.triggerClick(this@MainActivity)
             AlarmScheduler.scheduleAll(this@MainActivity)
+            refreshBentoDashboard()
             refreshAll(rebuildSettingsTab = false)
         }
         notifGroup.addView(rowNotif)
@@ -3844,6 +3870,7 @@ class MainActivity : AppCompatActivity() {
             repo.saveSettings(currentSettings)
             HapticHelper.triggerClick(this@MainActivity)
             AlarmScheduler.scheduleAll(this@MainActivity)
+            refreshBentoDashboard()
             refreshAll(rebuildSettingsTab = false)
         }
         notifGroup.addView(rowHighlightDue)
@@ -3859,6 +3886,9 @@ class MainActivity : AppCompatActivity() {
         ) { checked ->
             currentSettings = repo.getSettings().copy(waterTrackerEnabled = checked)
             repo.saveSettings(currentSettings)
+            val waterGoalVis = if (checked) View.VISIBLE else View.GONE
+            divWaterGoal.visibility = waterGoalVis
+            rowWaterGoal.visibility = waterGoalVis
             HapticHelper.triggerClick(this@MainActivity)
             refreshAll(rebuildSettingsTab = false)
         }
@@ -3911,22 +3941,27 @@ class MainActivity : AppCompatActivity() {
             if (checked) HapticHelper.triggerClick(this@MainActivity)
         }
         notifGroup.addView(rowHaptics)
-        notifGroup.addView(SupleSheetUi.createDivider(this))
 
-        notifGroup.addView(
-            SupleSheetUi.createChevronRow(
-                context = this,
-                title = "Cel nawodnienia",
-                subtitle = "Cel: ${currentSettings.waterDailyGoalMl} ml • krok +${currentSettings.waterStepMl} ml",
-                iconRes = R.drawable.ic_ui_water,
-                iconTintHex = "#22D3EE"
-            ) {
-                showWaterSettingsSheet { renderSettingsTab() }
-            }
-        )
+        val initialWaterGoalVis = if (currentSettings.waterTrackerEnabled) View.VISIBLE else View.GONE
+        divWaterGoal = SupleSheetUi.createDivider(this).apply {
+            visibility = initialWaterGoalVis
+        }
+        rowWaterGoal = SupleSheetUi.createChevronRow(
+            context = this,
+            title = "Cel nawodnienia",
+            subtitle = "Cel: ${currentSettings.waterDailyGoalMl} ml • krok +${currentSettings.waterStepMl} ml",
+            iconRes = R.drawable.ic_ui_water,
+            iconTintHex = "#22D3EE"
+        ) {
+            showWaterSettingsSheet { renderSettingsTab() }
+        }.apply {
+            visibility = initialWaterGoalVis
+        }
+        notifGroup.addView(divWaterGoal)
+        notifGroup.addView(rowWaterGoal)
         root.addView(notifGroup)
 
-        val sysGroup = SupleSheetUi.createGroupCard(this, "System i kopia").apply {
+        val sysGroup = SupleSheetUi.createGroupCard(this, "System").apply {
             setBackgroundResource(R.drawable.bg_obsidian_panel)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -3937,38 +3972,12 @@ class MainActivity : AppCompatActivity() {
         sysGroup.addView(
             SupleSheetUi.createChevronRow(
                 context = this,
-                title = "Narzędzia",
-                subtitle = "Analiza EFSA / interakcji i cyklowanie suplementów",
-                iconRes = R.drawable.ic_nav_tools,
-                iconTintHex = "#2DD4BF"
-            ) {
-                selectTab(AppTab.TOOLS)
-            }
-        )
-        sysGroup.addView(SupleSheetUi.createDivider(this))
-
-        sysGroup.addView(
-            SupleSheetUi.createChevronRow(
-                context = this,
                 title = "Dodaj widget 4×2 / 4×1",
                 subtitle = "Przypnij widget na ekran główny",
                 iconRes = R.drawable.ic_ui_widget,
                 iconTintHex = "#818CF8"
             ) {
                 showPinWidgetsSheet()
-            }
-        )
-        sysGroup.addView(SupleSheetUi.createDivider(this))
-
-        sysGroup.addView(
-            SupleSheetUi.createChevronRow(
-                context = this,
-                title = "Kopia zapasowa JSON",
-                subtitle = "Eksport i import historii oraz ustawień",
-                iconRes = R.drawable.ic_ui_backup,
-                iconTintHex = "#38BDF8"
-            ) {
-                showBackupSheet()
             }
         )
         if (BuildConfig.ENABLE_SELF_UPDATE) {
@@ -5083,27 +5092,13 @@ class MainActivity : AppCompatActivity() {
         )
         tabToolsContainer.addView(mainToolsGroup)
 
-        val extraToolsGroup = SupleSheetUi.createGroupCard(this, "Statystyki i kopia").apply {
+        val extraToolsGroup = SupleSheetUi.createGroupCard(this, "Dane").apply {
             setBackgroundResource(R.drawable.bg_obsidian_panel)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = (12 * d).toInt() }
         }
-        val weekly = repo.getWeeklySummaryReport(today)
-        extraToolsGroup.addView(
-            SupleSheetUi.createChevronRow(
-                context = this,
-                title = "Raport regularności (7 dni)",
-                subtitle = "Pełne dni: ${weekly.fullDaysCount}/${weekly.activeDaysCount} • passa ${PolishDateLabels.formatDays(weekly.currentStreak)}",
-                trailingPill = "${weekly.regularityPercent}%",
-                iconRes = R.drawable.ic_ui_chart,
-                iconTintHex = "#34D399"
-            ) {
-                selectTab(AppTab.HISTORY)
-            }
-        )
-        extraToolsGroup.addView(SupleSheetUi.createDivider(this))
         extraToolsGroup.addView(
             SupleSheetUi.createChevronRow(
                 context = this,
@@ -5664,12 +5659,16 @@ class MainActivity : AppCompatActivity() {
             })
         }
 
-        val frozenMeta = if (summary.isFrozen) "❄️ Zamrożony" else "Niezamrożony"
+        val daySubtitle = if (summary.isFrozen) {
+            "Dawki: ${summary.completedDoses}/${summary.requiredDoses} • ❄️ Zamrożony"
+        } else {
+            "Dawki: ${summary.completedDoses}/${summary.requiredDoses}"
+        }
         SupleSheetUi.createSheet(
             context = this,
             title = "$dayTitlePrefix • $formattedDate",
             badgeText = statusBadge,
-            subtitle = "Dawki: ${summary.completedDoses}/${summary.requiredDoses} • $frozenMeta",
+            subtitle = daySubtitle,
             bodyView = root,
             actions = listOf(
                 SheetAction("Zamknij", SheetActionStyle.PRIMARY),
