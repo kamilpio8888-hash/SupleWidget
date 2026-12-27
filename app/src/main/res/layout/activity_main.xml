@@ -72,7 +72,7 @@
                     android:paddingTop="4dp"
                     android:paddingRight="10dp"
                     android:paddingBottom="4dp"
-                    android:text="v7.2 ✓"
+                    android:text="v7.3 ✓"
                     android:textColor="#34D399"
                     android:textSize="11sp"
                     android:textStyle="bold" />
@@ -499,20 +499,31 @@
             android:id="@+id/btn_bottom_add"
             android:layout_width="0dp"
             android:layout_height="42dp"
-            android:layout_marginEnd="10dp"
+            android:layout_marginEnd="8dp"
             android:layout_weight="1"
             android:background="@drawable/bg_btn_add_fluid"
-            android:text="+ Dodaj kafelek"
+            android:text="+ Dodaj suplement"
             android:textAllCaps="false"
             android:textColor="#042F2E"
             android:textSize="13sp"
             android:textStyle="bold" />
 
         <ImageButton
+            android:id="@+id/btn_bottom_tools"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/bg_icon_circle_dock"
+            android:contentDescription="Narzędzia"
+            android:padding="10dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_nav_tools" />
+
+        <ImageButton
             android:id="@+id/btn_bottom_calendar"
             android:layout_width="42dp"
             android:layout_height="42dp"
-            android:layout_marginEnd="8dp"
+            android:layout_marginEnd="6dp"
             android:background="@drawable/bg_icon_circle_dock"
             android:contentDescription="Kalendarz"
             android:padding="10dp"

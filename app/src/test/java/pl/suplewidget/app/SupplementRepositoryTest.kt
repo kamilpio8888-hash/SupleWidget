@@ -414,4 +414,88 @@ class SupplementRepositoryTest {
         assertEquals("08:12", repo.getDoseTimeLabel(item.id, 0, today))
         assertEquals(listOf(Pair(today.format(isoDate), 8 * 60 + 12)), readLearnedDates(item.id, 0, bucket))
     }
+
+    // =========================================================================
+    // WIDGET WORKING SUBTITLE, LOW-STOCK BADGE I POJEDYNCZE SKLADNIKI ZESTAWU
+    // =========================================================================
+
+    @Test
+    fun getWidgetWorkingSubtitle_formatsConciseCountDoseAndBlockWithoutBrandNames() {
+        val creatine = SupplementItem(
+            id = "cr",
+            name = "Kreatyna",
+            icon = "powder",
+            targetPerDay = 1,
+            hints = "5 g • Po treningu",
+            timeBlocks = setOf(TimeOfDayBlock.POST_WORKOUT)
+        )
+        assertEquals("0/1 • 5 g • Po treningu", creatine.getWidgetWorkingSubtitle(0, 1))
+        assertEquals("1/1 ✓ • 5 g • Po treningu", creatine.getWidgetWorkingSubtitle(1, 1))
+
+        val bundle = SupplementItem(
+            id = "stack",
+            name = "Poranne",
+            icon = "capsule",
+            targetPerDay = 1,
+            timeBlocks = setOf(TimeOfDayBlock.MORNING),
+            bundledItems = listOf(
+                BundledSupplement("b1", "Olimp Vita-Min Multiple Sport Mega Caps", "1 kaps."),
+                BundledSupplement("b2", "Swanson Vitamin D3 4000 IU", "1 softgel")
+            )
+        )
+        assertEquals("0/1 • 2 skł. • Rano", bundle.getWidgetWorkingSubtitle(0, 1))
+    }
+
+    @Test
+    fun lowStockBadgeText_triggersAtOrBelowThresholdAndNullWhenDisabled() {
+        val disabled = SupplementItem(id = "s1", name = "D3", icon = "softgel", stockEnabled = false, stockRemaining = 2, lowStockDays = 7)
+        assertNull(disabled.lowStockBadgeText())
+
+        val ok = SupplementItem(id = "s2", name = "D3", icon = "softgel", stockEnabled = true, stockRemaining = 12, lowStockDays = 7)
+        assertNull(ok.lowStockBadgeText())
+
+        val low = SupplementItem(id = "s3", name = "D3", icon = "softgel", stockEnabled = true, stockRemaining = 7, lowStockDays = 7)
+        assertEquals("Kończy się (7)", low.lowStockBadgeText())
+    }
+
+    @Test
+    fun setBundledSubStatus_handlesIndividualTakeSkipStockAndParentCompletion() {
+        val today = LocalDate.now()
+        val stack = SupplementItem(
+            id = "morning_stack",
+            name = "Poranne",
+            icon = "capsule",
+            targetPerDay = 1,
+            bundledItems = listOf(
+                BundledSupplement("d3", "Witamina D3", "1 kaps.", unitsPerIntake = 1, stockEnabled = true, stockRemaining = 30, stockCapacity = 60),
+                BundledSupplement("zn", "Cynk", "1 tabl.", unitsPerIntake = 1, stockEnabled = true, stockRemaining = 10, stockCapacity = 60)
+            )
+        )
+        repo.saveSupplements(listOf(stack))
+
+        // Pominiecie Cynku (np. skonczyl sie) nie zmniejsza zapasu i nie konczy jeszcze calego zestawu
+        assertTrue(repo.setBundledSubStatus(stack.id, "zn", BundledSubStatus.SKIPPED, today))
+        assertEquals(0, repo.getCount(stack.id, today))
+        assertEquals(10, repo.getSupplementById(stack.id)!!.bundledItems.first { it.id == "zn" }.stockRemaining)
+
+        // Odhaczenie D3 zmniejsza zapas D3 o 1 i automatycznie zalicza zestaw (wszystkie pozycje rozliczone)
+        assertTrue(repo.setBundledSubStatus(stack.id, "d3", BundledSubStatus.TAKEN, today))
+        assertEquals(1, repo.getCount(stack.id, today))
+        assertEquals(29, repo.getSupplementById(stack.id)!!.bundledItems.first { it.id == "d3" }.stockRemaining)
+        assertEquals(10, repo.getSupplementById(stack.id)!!.bundledItems.first { it.id == "zn" }.stockRemaining)
+
+        // Cofniecie D3 przywraca zapas D3 (+1) i zdejmuje zaliczenie zestawu, ale zachowuje SKIPPED dla Cynku
+        assertTrue(repo.setBundledSubStatus(stack.id, "d3", BundledSubStatus.PENDING, today))
+        assertEquals(0, repo.getCount(stack.id, today))
+        assertEquals(30, repo.getSupplementById(stack.id)!!.bundledItems.first { it.id == "d3" }.stockRemaining)
+        val statuses = repo.getBundledSubStatuses(repo.getSupplementById(stack.id)!!, today)
+        assertEquals(BundledSubStatus.PENDING, statuses["d3"])
+        assertEquals(BundledSubStatus.SKIPPED, statuses["zn"])
+
+        // Export i import JSON zachowuje stany zestawu oraz wsteczna kompatybilnosc
+        val backupJson = repo.exportToJson()
+        assertTrue(repo.importFromJson(backupJson))
+        val restoredStatuses = repo.getBundledSubStatuses(repo.getSupplementById(stack.id)!!, today)
+        assertEquals(BundledSubStatus.SKIPPED, restoredStatuses["zn"])
+    }
 }

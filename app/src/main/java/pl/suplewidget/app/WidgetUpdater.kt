@@ -22,6 +22,8 @@ object WidgetUpdater {
     const val EXTRA_TIME_BLOCK = "extra_time_block"
     const val ACTION_ADD_WATER = "pl.suplewidget.app.ACTION_ADD_WATER"
     const val ACTION_UNDO_LAST = "pl.suplewidget.app.ACTION_UNDO_LAST"
+    const val ACTION_OPEN_DAY_DETAILS = "pl.suplewidget.app.ACTION_OPEN_DAY_DETAILS"
+    const val EXTRA_OPEN_DAY_DATE = "extra_open_day_date"
 
     private data class FullSlotViews(
         val cardId: Int,
@@ -58,6 +60,11 @@ object WidgetUpdater {
         CompactSlotViews(R.id.c_slot_1, R.id.c_icon_1, R.id.c_title_1, R.id.c_pb_due_dot_1, R.id.c_pb_due_edge_1, R.id.c_status_1),
         CompactSlotViews(R.id.c_slot_2, R.id.c_icon_2, R.id.c_title_2, R.id.c_pb_due_dot_2, R.id.c_pb_due_edge_2, R.id.c_status_2),
         CompactSlotViews(R.id.c_slot_3, R.id.c_icon_3, R.id.c_title_3, R.id.c_pb_due_dot_3, R.id.c_pb_due_edge_3, R.id.c_status_3)
+    )
+
+    private val DAY_COL_IDS = intArrayOf(
+        R.id.day_col_0, R.id.day_col_1, R.id.day_col_2,
+        R.id.day_col_3, R.id.day_col_4, R.id.day_col_5, R.id.day_col_6
     )
 
     private val DAY_LABEL_IDS = intArrayOf(
@@ -248,9 +255,14 @@ object WidgetUpdater {
         val todaySummary = repo.getDaySummary(today, today)
         val streak = repo.getCurrentStreak(today)
         val best = repo.getBestStreak(today)
-        val monthlyPct = repo.getMonthlyRegularityPercent(YearMonth.now(), today)
 
-        // Naglowek: passa + status + statystyki
+        val dailyPct = if (todaySummary.isDayOff || todaySummary.requiredDoses == 0) {
+            100
+        } else {
+            ((todaySummary.completedDoses * 100) / todaySummary.requiredDoses).coerceIn(0, 100)
+        }
+
+        // Naglowek: po lewej obecna passa, po prawej procent dnia (rekord tylko gdy scisle > passa)
         val streakPrefix = when {
             todaySummary.isFrozen -> "❄️"
             isChristmas -> "🎄"
@@ -276,7 +288,12 @@ object WidgetUpdater {
             }
         )
         views.setTextColor(R.id.tv_header_status, palette.textPrimary)
-        views.setTextViewText(R.id.tv_header_stats, "🏆 ${best}d • ${monthlyPct}%")
+        val rightHeaderStats = if (best > streak) {
+            "🏆 ${best}d • ${dailyPct}%"
+        } else {
+            "${dailyPct}%"
+        }
+        views.setTextViewText(R.id.tv_header_stats, rightHeaderStats)
         views.setTextColor(R.id.tv_header_stats, if (isChristmas) Color.parseColor("#FEF3C7") else palette.textSecondary)
         views.setInt(R.id.tv_header_stats, "setBackgroundResource", palette.headerStatPillBg)
 
@@ -303,11 +320,6 @@ object WidgetUpdater {
         views.setTextViewText(R.id.tv_header_status, statusText)
 
         // Pasek dziennego postepu
-        val dailyPct = if (todaySummary.isDayOff || todaySummary.requiredDoses == 0) {
-            100
-        } else {
-            ((todaySummary.completedDoses * 100) / todaySummary.requiredDoses).coerceIn(0, 100)
-        }
         views.setViewVisibility(R.id.pb_widget_daily, if (!isWinter && !isChristmas) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.pb_widget_daily_winter, if (isWinter) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.pb_widget_daily_christmas, if (isChristmas) View.VISIBLE else View.GONE)
@@ -409,7 +421,7 @@ object WidgetUpdater {
                     val subtitle = when {
                         showResetConfirm -> "Stuknij znów (4 s)"
                         !showSlotMeta && lowSummary != null -> lowSummary
-                        else -> item.getDoseSubtitle(count, target)
+                        else -> item.getWidgetWorkingSubtitle(count, target)
                     }
                     views.setTextViewText(slot.hintId, subtitle)
                     views.setTextColor(
@@ -554,7 +566,7 @@ object WidgetUpdater {
         views.setInt(R.id.panel_last7, "setBackgroundResource", palette.innerPanelBg)
         views.setTextColor(R.id.tv_last7_title, palette.textSecondary)
 
-        val nextGroup = if (settings.groupCheckInEnabled && !todaySummary.isDayOff) {
+        val nextGroup = if (settings.groupCheckInEnabled && activeToday.size > 2 && !todaySummary.isDayOff) {
             repo.getNextPendingTimeBlock(today)
         } else {
             null
@@ -700,13 +712,16 @@ object WidgetUpdater {
             views.setInt(DAY_DOT_IDS[index], "setBackgroundResource", bgRes)
             views.setTextViewText(DAY_DOT_IDS[index], symbol)
             views.setTextColor(DAY_DOT_IDS[index], symbolColor)
+            views.setOnClickPendingIntent(
+                DAY_COL_IDS[index],
+                buildOpenDayDetailsIntent(context, day.date, 500 + index)
+            )
         }
 
         val openApp = buildOpenAppIntent(context, 103)
         views.setOnClickPendingIntent(R.id.widget_header, openApp)
         views.setOnClickPendingIntent(R.id.tv_last7_title, openApp)
         views.setOnClickPendingIntent(R.id.tv_last7_summary, openApp)
-        views.setOnClickPendingIntent(R.id.row_last7_dots, openApp)
 
         appWidgetManager.updateAppWidget(appWidgetId, views)
     }
@@ -852,13 +867,17 @@ object WidgetUpdater {
                             AppThemeMode.CHRISTMAS -> R.drawable.bg_fluid_card_christmas_done
                             else -> R.drawable.bg_card_done
                         }
+                        showDueGlow -> when (activeTheme) {
+                            AppThemeMode.LIGHT -> R.drawable.bg_card_due_light
+                            AppThemeMode.WINTER -> R.drawable.bg_fluid_card_winter_due
+                            else -> R.drawable.bg_fluid_card_dark_due
+                        }
                         isPartial -> when (activeTheme) {
                             AppThemeMode.LIGHT -> R.drawable.bg_card_partial_light
                             AppThemeMode.WINTER -> R.drawable.bg_fluid_card_winter_partial
                             AppThemeMode.CHRISTMAS -> R.drawable.bg_fluid_card_christmas_pending
                             else -> R.drawable.bg_card_partial
                         }
-                        showDueGlow && activeTheme == AppThemeMode.WINTER -> R.drawable.bg_fluid_card_winter_due
                         else -> palette.cardPendingBg
                     }
                     views.setInt(slot.slotId, "setBackgroundResource", slotBg)
@@ -893,35 +912,37 @@ object WidgetUpdater {
         if (mode == AppThemeMode.LIGHT) {
             return when {
                 isDone -> R.drawable.bg_card_done_light
-                isPartial -> R.drawable.bg_card_partial_light
                 isDue -> R.drawable.bg_card_due_light
+                isPartial -> R.drawable.bg_card_partial_light
                 else -> R.drawable.bg_card_pending_light
             }
         }
         if (mode == AppThemeMode.MATERIAL_YOU) {
             return when {
                 isDone -> R.drawable.bg_card_done
+                isDue -> R.drawable.bg_fluid_card_dark_due
                 isPartial -> R.drawable.bg_card_partial
-                isDue -> R.drawable.bg_card_due_dynamic
                 else -> R.drawable.bg_card_pending_dynamic
             }
         }
         if (mode == AppThemeMode.WINTER) {
             return when {
                 isDone -> R.drawable.bg_fluid_card_winter_done
-                isPartial -> R.drawable.bg_fluid_card_winter_partial
                 isDue -> R.drawable.bg_fluid_card_winter_due
+                isPartial -> R.drawable.bg_fluid_card_winter_partial
                 else -> R.drawable.bg_fluid_card_winter_pending
             }
         }
         if (mode == AppThemeMode.CHRISTMAS) {
             return when {
                 isDone -> R.drawable.bg_fluid_card_christmas_done
+                isDue -> R.drawable.bg_fluid_card_dark_due
                 else -> R.drawable.bg_fluid_card_christmas_pending
             }
         }
         return when {
             isDone -> R.drawable.bg_fluid_card_done
+            isDue -> R.drawable.bg_fluid_card_dark_due
             isPartial -> R.drawable.bg_fluid_card_partial
             else -> when (accent) {
                 AccentStyle.EMERALD -> R.drawable.bg_fluid_card_emerald
@@ -934,6 +955,24 @@ object WidgetUpdater {
 
     private fun buildOpenAppIntent(context: Context, requestCode: Int): PendingIntent {
         val intent = Intent(context, MainActivity::class.java)
+        return PendingIntent.getActivity(
+            context,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    private fun buildOpenDayDetailsIntent(
+        context: Context,
+        date: LocalDate,
+        requestCode: Int
+    ): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            action = ACTION_OPEN_DAY_DETAILS
+            putExtra(EXTRA_OPEN_DAY_DATE, date.format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE))
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        }
         return PendingIntent.getActivity(
             context,
             requestCode,

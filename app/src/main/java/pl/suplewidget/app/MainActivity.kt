@@ -84,6 +84,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnBottomAdd: AppCompatButton
 
     private var displayedMonth: YearMonth = YearMonth.now()
+    private val expandedBundleIds = mutableSetOf<String>()
     private var activeBarcodeCallback: ((String) -> Unit)? = null
 
     private val barcodeScannerLauncher = registerForActivityResult(ScanContract()) { result ->
@@ -168,6 +169,26 @@ class MainActivity : AppCompatActivity() {
             checkUpdatesOnStartupIfNeeded()
         } else {
             refreshVersionBadge()
+        }
+        handleLaunchIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleLaunchIntent(intent)
+    }
+
+    private fun handleLaunchIntent(launchIntent: Intent?) {
+        val rawDate = launchIntent?.getStringExtra(WidgetUpdater.EXTRA_OPEN_DAY_DATE) ?: return
+        launchIntent.removeExtra(WidgetUpdater.EXTRA_OPEN_DAY_DATE)
+        val parsed = try {
+            LocalDate.parse(rawDate)
+        } catch (_: Exception) {
+            null
+        } ?: return
+        appRootContainer.post {
+            showDayDetailsSheet(parsed)
         }
     }
 
@@ -288,6 +309,10 @@ class MainActivity : AppCompatActivity() {
             showInteractionsDialog()
         }
 
+        findViewById<ImageButton>(R.id.btn_bottom_tools).setOnClickListener {
+            showToolsSheet()
+        }
+
         findViewById<ImageButton>(R.id.btn_bottom_calendar).setOnClickListener {
             showMonthlyCalendarDialog()
         }
@@ -355,27 +380,15 @@ class MainActivity : AppCompatActivity() {
                 is UpdateCheckResult.NoReleaseOrPrivate -> {
                     latestAvailableUpdate = null
                     refreshVersionBadge()
-                    val msg = if (!result.hasToken) {
-                        "GitHub zwrócił brak publicznego wydania (HTTP 404).\n\n" +
-                            "1. Jeśli repozytorium jest prywatne (🔒), ustaw token GitHub poniżej lub przełącz repo na Public.\n" +
-                            "2. Upewnij się, że workflow publikuje gotowy plik APK do zakładki Releases."
-                    } else {
-                        "Połączono z GitHubem, ale w zakładce Releases nie ma jeszcze żadnego pliku APK do pobrania."
-                    }
+                    val msg = "Nie znaleziono jeszcze opublikowanego wydania APK w GitHub Releases (HTTP 404). Sprawdź zakładkę Releases lub poczekaj na zakończenie budowania w GitHub Actions."
                     SupleSheetUi.showInfoSheet(
                         context = this,
                         title = "Brak wydania do pobrania",
                         subtitle = "GitHub Releases • HTTP 404",
                         message = msg,
                         actions = listOf(
-                            SheetAction("🔑 Token GitHub", SheetActionStyle.PRIMARY) {
-                                showGithubTokenDialog()
-                            },
-                            SheetAction("Otwórz Actions", SheetActionStyle.SECONDARY) {
-                                try {
-                                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AppUpdateChecker.ACTIONS_URL)))
-                                } catch (_: Exception) {
-                                }
+                            SheetAction("Otwórz Actions", SheetActionStyle.PRIMARY) {
+                                openExternalUrl(AppUpdateChecker.ACTIONS_URL)
                             },
                             SheetAction("Zamknij", SheetActionStyle.SECONDARY)
                         )
@@ -386,11 +399,11 @@ class MainActivity : AppCompatActivity() {
                     SupleSheetUi.showInfoSheet(
                         context = this,
                         title = "Brak dostępu do GitHub",
-                        subtitle = "Wymagana autoryzacja",
+                        subtitle = "Błąd połączenia",
                         message = result.message,
                         actions = listOf(
-                            SheetAction("🔑 Ustaw token", SheetActionStyle.PRIMARY) {
-                                showGithubTokenDialog()
+                            SheetAction("Otwórz Releases", SheetActionStyle.PRIMARY) {
+                                openExternalUrl(AppUpdateChecker.RELEASES_URL)
                             },
                             SheetAction("Zamknij", SheetActionStyle.SECONDARY)
                         )
@@ -1253,52 +1266,230 @@ class MainActivity : AppCompatActivity() {
             ellipsize = TextUtils.TruncateAt.END
         })
 
-        val cycleChipInfo = item.cyclePhaseOn(today)
-        if (cycleChipInfo.isEnabled && activeToday) {
-            card.addView(TextView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = (3 * d).toInt() }
-                text = cycleChipInfo.shortBadge
-                textSize = 9.5f
-                setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor("#7DD3FC"))
-                setBackgroundResource(R.drawable.bg_pill_neutral)
-                setPadding((6 * d).toInt(), (2 * d).toInt(), (6 * d).toInt(), (2 * d).toInt())
-            })
-        }
-
-        // Podpis dawki lub lista podpietych suplementow z dawkami
+        // Podpis dawki lub rozwijana lista podpietych suplementow z indywidualnym odhaczaniem / pomijaniem
         if (item.hasBundle()) {
-            val previewSubs = item.bundledItems.take(3)
-            val linesText = buildString {
-                val cycleInfo = item.cyclePhaseOn(today)
-                if (!activeToday) {
-                    append(if (!cycleInfo.isOnPhase) cycleInfo.shortBadge else "Dzień wolny")
+            val cycleInfo = item.cyclePhaseOn(today)
+            if (!activeToday) {
+                card.addView(TextView(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { topMargin = (4 * d).toInt() }
+                    text = if (!cycleInfo.isOnPhase) cycleInfo.shortBadge else "Dzień wolny"
+                    textSize = 11f
+                    setTextColor(Color.parseColor("#CBD5E1"))
+                })
+            } else {
+                val subStatuses = repo.getBundledSubStatuses(item, today)
+                val isExpanded = expandedBundleIds.contains(item.id)
+                val resolvedCount = subStatuses.values.count { it == BundledSubStatus.TAKEN || it == BundledSubStatus.SKIPPED }
+
+                if (!isExpanded) {
+                    val previewSubs = item.bundledItems.take(3)
+                    val linesText = buildString {
+                        previewSubs.forEachIndexed { idx, sub ->
+                            if (idx > 0) append("\n")
+                            val mark = when (subStatuses[sub.id]) {
+                                BundledSubStatus.TAKEN -> "✓ "
+                                BundledSubStatus.SKIPPED -> "⊘ "
+                                else -> "• "
+                            }
+                            val skipTag = if (subStatuses[sub.id] == BundledSubStatus.SKIPPED) " (pominięto)" else ""
+                            append("$mark${sub.name} — ${sub.displayDose()}$skipTag")
+                        }
+                        val extraCount = item.bundledItems.size - previewSubs.size
+                        if (extraCount > 0) {
+                            append("\n+$extraCount kolejne")
+                        }
+                    }
+                    card.addView(TextView(this).apply {
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { topMargin = (4 * d).toInt() }
+                        text = linesText
+                        textSize = 11f
+                        setTextColor(if (isDone) Color.parseColor("#A7F3D0") else Color.parseColor("#CBD5E1"))
+                        maxLines = 4
+                        ellipsize = TextUtils.TruncateAt.END
+                    })
                 } else {
-                    previewSubs.forEachIndexed { idx, sub ->
-                        if (idx > 0) append("\n")
-                        val checkMark = if (isDone) "✓ " else "• "
-                        append("$checkMark${sub.name} — ${sub.displayDose()}")
+                    val expandBox = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { topMargin = (6 * d).toInt() }
                     }
-                    val extraCount = item.bundledItems.size - previewSubs.size
-                    if (extraCount > 0) {
-                        append("\n+$extraCount kolejne (dotknij 📦)")
+                    item.bundledItems.forEachIndexed { sIdx, sub ->
+                        val st = subStatuses[sub.id] ?: BundledSubStatus.PENDING
+                        val subRow = LinearLayout(this).apply {
+                            orientation = LinearLayout.HORIZONTAL
+                            gravity = Gravity.CENTER_VERTICAL
+                            setBackgroundResource(
+                                when (st) {
+                                    BundledSubStatus.TAKEN -> R.drawable.bg_group_chip_done
+                                    BundledSubStatus.SKIPPED -> R.drawable.bg_pill_neutral
+                                    BundledSubStatus.PENDING -> R.drawable.bg_group_chip_pending
+                                }
+                            )
+                            setPadding((7 * d).toInt(), (5 * d).toInt(), (6 * d).toInt(), (5 * d).toInt())
+                            layoutParams = LinearLayout.LayoutParams(
+                                LinearLayout.LayoutParams.MATCH_PARENT,
+                                LinearLayout.LayoutParams.WRAP_CONTENT
+                            ).apply {
+                                if (sIdx > 0) topMargin = (5 * d).toInt()
+                            }
+                        }
+
+                        val subTextCol = LinearLayout(this).apply {
+                            orientation = LinearLayout.VERTICAL
+                            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                                marginEnd = (4 * d).toInt()
+                            }
+                        }
+                        subTextCol.addView(TextView(this).apply {
+                            val prefix = when (st) {
+                                BundledSubStatus.TAKEN -> "✓ "
+                                BundledSubStatus.SKIPPED -> "⊘ "
+                                BundledSubStatus.PENDING -> "○ "
+                            }
+                            text = "$prefix${sub.name}"
+                            textSize = 11f
+                            setTypeface(null, Typeface.BOLD)
+                            setTextColor(
+                                when (st) {
+                                    BundledSubStatus.TAKEN -> Color.parseColor("#A7F3D0")
+                                    BundledSubStatus.SKIPPED -> Color.parseColor("#94A3B8")
+                                    BundledSubStatus.PENDING -> Color.parseColor("#F8FAFC")
+                                }
+                            )
+                            maxLines = 1
+                            ellipsize = TextUtils.TruncateAt.END
+                        })
+                        val lowSubTag = if (sub.isLowStock(item.targetPerDay, item.lowStockDays)) {
+                            " • ⚠ ${sub.stockRemaining}"
+                        } else {
+                            ""
+                        }
+                        subTextCol.addView(TextView(this).apply {
+                            text = if (st == BundledSubStatus.SKIPPED) {
+                                "Pominięto dziś$lowSubTag"
+                            } else {
+                                "${sub.displayDose()}$lowSubTag"
+                            }
+                            textSize = 9.5f
+                            setTextColor(if (lowSubTag.isNotEmpty()) Color.parseColor("#FBBF24") else Color.parseColor("#94A3B8"))
+                            maxLines = 1
+                            ellipsize = TextUtils.TruncateAt.END
+                        })
+                        subRow.addView(subTextCol)
+
+                        // Przycisk pojedynczego odhaczenia
+                        subRow.addView(TextView(this).apply {
+                            layoutParams = LinearLayout.LayoutParams((26 * d).toInt(), (24 * d).toInt()).apply {
+                                marginEnd = (4 * d).toInt()
+                            }
+                            gravity = Gravity.CENTER
+                            text = if (st == BundledSubStatus.TAKEN) "✓" else "○"
+                            textSize = 11.5f
+                            setTypeface(null, Typeface.BOLD)
+                            setTextColor(if (st == BundledSubStatus.TAKEN) Color.parseColor("#34D399") else Color.parseColor("#CBD5E1"))
+                            setBackgroundResource(R.drawable.bg_circle_btn)
+                            setOnClickListener {
+                                val nextSt = if (st == BundledSubStatus.TAKEN) BundledSubStatus.PENDING else BundledSubStatus.TAKEN
+                                repo.setBundledSubStatus(item.id, sub.id, nextSt, today)
+                                HapticHelper.triggerClick(this@MainActivity)
+                                if (repo.getCount(item.id, today) >= target) {
+                                    NotificationHelper.cancelAllForSupplement(this@MainActivity, item.id)
+                                }
+                                AlarmScheduler.scheduleAll(this@MainActivity)
+                                refreshAll()
+                            }
+                        })
+
+                        // Przycisk pominiecia pojedynczego skladnika (np. gdy sie skonczyl)
+                        subRow.addView(TextView(this).apply {
+                            layoutParams = LinearLayout.LayoutParams(
+                                LinearLayout.LayoutParams.WRAP_CONTENT,
+                                (24 * d).toInt()
+                            )
+                            gravity = Gravity.CENTER
+                            text = if (st == BundledSubStatus.SKIPPED) "Cofnij" else "Pomiń"
+                            textSize = 9.5f
+                            setTypeface(null, Typeface.BOLD)
+                            setTextColor(if (st == BundledSubStatus.SKIPPED) Color.parseColor("#FDE68A") else Color.parseColor("#94A3B8"))
+                            setBackgroundResource(R.drawable.bg_pill_neutral)
+                            setPadding((6 * d).toInt(), 0, (6 * d).toInt(), 0)
+                            setOnClickListener {
+                                val nextSt = if (st == BundledSubStatus.SKIPPED) BundledSubStatus.PENDING else BundledSubStatus.SKIPPED
+                                repo.setBundledSubStatus(item.id, sub.id, nextSt, today)
+                                HapticHelper.triggerClick(this@MainActivity)
+                                if (repo.getCount(item.id, today) >= target) {
+                                    NotificationHelper.cancelAllForSupplement(this@MainActivity, item.id)
+                                }
+                                AlarmScheduler.scheduleAll(this@MainActivity)
+                                refreshAll()
+                            }
+                        })
+
+                        expandBox.addView(subRow)
                     }
+
+                    // Przycisk 1 klik = caly zestaw / cofnij zestaw
+                    expandBox.addView(TextView(this).apply {
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { topMargin = (6 * d).toInt() }
+                        gravity = Gravity.CENTER
+                        text = if (isDone) "↶ Cofnij cały zestaw" else "✓ Zalicz cały zestaw"
+                        textSize = 10.5f
+                        setTypeface(null, Typeface.BOLD)
+                        setTextColor(if (isDone) Color.parseColor("#CBD5E1") else Color.parseColor("#042F2E"))
+                        setBackgroundResource(if (isDone) R.drawable.bg_pill_neutral else R.drawable.bg_day_full)
+                        setPadding((8 * d).toInt(), (5 * d).toInt(), (8 * d).toInt(), (5 * d).toInt())
+                        setOnClickListener {
+                            val nextVal = if (isDone) 0 else target
+                            repo.setCount(item.id, nextVal, today)
+                            HapticHelper.triggerClick(this@MainActivity)
+                            if (nextVal >= target) {
+                                NotificationHelper.cancelAllForSupplement(this@MainActivity, item.id)
+                            }
+                            AlarmScheduler.scheduleAll(this@MainActivity)
+                            refreshAll()
+                        }
+                    })
+                    card.addView(expandBox)
                 }
+
+                // Przelacznik rozwiniecia / zwiniecia listy skladnikow zestawu
+                card.addView(TextView(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { topMargin = (6 * d).toInt() }
+                    text = if (isExpanded) {
+                        "▴ Zwiń składniki"
+                    } else {
+                        "▾ Rozwiń ($resolvedCount/${item.bundledItems.size})"
+                    }
+                    textSize = 10f
+                    setTypeface(null, Typeface.BOLD)
+                    setTextColor(Color.parseColor("#7DD3FC"))
+                    setBackgroundResource(R.drawable.bg_pill_neutral)
+                    setPadding((8 * d).toInt(), (3 * d).toInt(), (8 * d).toInt(), (3 * d).toInt())
+                    setOnClickListener {
+                        if (expandedBundleIds.contains(item.id)) {
+                            expandedBundleIds.remove(item.id)
+                        } else {
+                            expandedBundleIds.add(item.id)
+                        }
+                        HapticHelper.triggerClick(this@MainActivity)
+                        renderBentoSupplements(today)
+                    }
+                })
             }
-            card.addView(TextView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = (4 * d).toInt() }
-                text = linesText
-                textSize = 11f
-                setTextColor(if (isDone) Color.parseColor("#A7F3D0") else Color.parseColor("#CBD5E1"))
-                maxLines = 4
-                ellipsize = TextUtils.TruncateAt.END
-            })
         } else {
             val cycleInfo = item.cyclePhaseOn(today)
             val subLine1 = when {
@@ -1317,6 +1508,55 @@ class MainActivity : AppCompatActivity() {
                 setTextColor(Color.parseColor("#CBD5E1"))
                 maxLines = 2
                 ellipsize = TextUtils.TruncateAt.END
+            })
+        }
+
+        // Dyskretny znacznik konczacego sie zapasu z szybkim uzupelnieniem (+ nowe opakowanie)
+        val lowBadgeText = item.lowStockBadgeText()
+        if (lowBadgeText != null) {
+            val lowSub = item.lowStockBundledItem()
+            val quickEntry = if (lowSub != null) {
+                StockDisplayEntry(
+                    parentItem = item,
+                    bundledSubId = lowSub.id,
+                    label = "${lowSub.name} (${item.name})",
+                    icon = BarcodeProductLookup.inferIcon("${lowSub.name} ${lowSub.ingredientsNote}", lowSub.stockUnit),
+                    remaining = lowSub.stockRemaining,
+                    capacity = maxOf(lowSub.stockCapacity, lowSub.stockRemaining, 1),
+                    unit = lowSub.stockUnit,
+                    isLow = true,
+                    percent = lowSub.stockPercent()
+                )
+            } else {
+                StockDisplayEntry(
+                    parentItem = item,
+                    bundledSubId = null,
+                    label = item.name,
+                    icon = item.icon,
+                    remaining = item.stockRemaining,
+                    capacity = maxOf(item.stockCapacity, item.stockRemaining, 1),
+                    unit = item.stockUnit,
+                    isLow = true,
+                    percent = item.stockPercent()
+                )
+            }
+
+            card.addView(TextView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = (6 * d).toInt() }
+                text = "⚠ $lowBadgeText • + Nowe"
+                textSize = 10f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(Color.parseColor("#FDE68A"))
+                setBackgroundResource(R.drawable.bg_pill_amber)
+                setPadding((8 * d).toInt(), (3 * d).toInt(), (8 * d).toInt(), (3 * d).toInt())
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+                setOnClickListener {
+                    showQuickStockRefillDialog(quickEntry)
+                }
             })
         }
 
@@ -1807,6 +2047,13 @@ class MainActivity : AppCompatActivity() {
     // =========================================================================
 
     private fun renderInteractionPanel() {
+        // Analiza skladnikow / limitow EFSA / interakcji przeniesiona do okna „Narzedzia”
+        panelInteractions.visibility = View.GONE
+        return
+    }
+
+    @Suppress("UNUSED")
+    private fun unusedLegacyRenderInteractionPanel() {
         val settings = repo.getSettings()
         if (!settings.interactionHintsEnabled) {
             panelInteractions.visibility = View.GONE
@@ -2101,23 +2348,6 @@ class MainActivity : AppCompatActivity() {
             })
         }
 
-        val disclaimerBox = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundResource(R.drawable.bg_fluid_glass_panel)
-            setPadding((11 * d).toInt(), (9 * d).toInt(), (11 * d).toInt(), (9 * d).toInt())
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = (12 * d).toInt() }
-        }
-        disclaimerBox.addView(TextView(this).apply {
-            text = "ℹ Aplikacja ma charakter wyłącznie informacyjny i organizacyjny — nie stanowi porady medycznej ani dietetycznej. Limity dzienne (UL wg EFSA) i wykryte interakcje mają charakter orientacyjny — w razie wątpliwości lub przyjmowania leków skonsultuj dawkowanie z lekarzem."
-            textSize = 10.5f
-            setLineSpacing(2 * d, 1.0f)
-            setTextColor(Color.parseColor("#94A3B8"))
-        })
-        root.addView(disclaimerBox)
-
         val fixableConflicts = report.conflicts.filter { it.secondaryItemId != null && it.suggestedMoveBlock != null }
         val sheetActions = mutableListOf<SheetAction>()
         if (fixableConflicts.isNotEmpty()) {
@@ -2173,7 +2403,7 @@ class MainActivity : AppCompatActivity() {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                setOnClickListener { showEditDayDialog(day.date, fmt.format(day.date)) }
+                setOnClickListener { showDayDetailsSheet(day.date) }
             }
 
             val tvDay = TextView(this).apply {
@@ -2419,8 +2649,12 @@ class MainActivity : AppCompatActivity() {
     private fun showBundleContentsDialog(item: SupplementItem) {
         val d = resources.displayMetrics.density
         val today = LocalDate.now()
-        val count = repo.getCount(item.id, today)
-        val isDone = count >= item.targetPerDay
+        val freshItem = repo.getSupplementById(item.id) ?: item
+        val count = repo.getCount(freshItem.id, today)
+        val target = repo.getTargetForDate(freshItem, today)
+        val isDone = count >= target
+        val subStatuses = repo.getBundledSubStatuses(freshItem, today)
+        var dialogRef: BottomSheetDialog? = null
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -2429,18 +2663,25 @@ class MainActivity : AppCompatActivity() {
 
         root.addView(TextView(this).apply {
             text = if (isDone) {
-                "✓ Wszystkie ${item.bundledItems.size} suplementy z tego zestawu są dziś zaliczone."
+                "✓ Zestaw „${freshItem.name}” jest dziś zaliczony. Możesz poniżej zmienić status pojedynczego składnika."
             } else {
-                "1 kliknięcie kafelka „${item.name}” odhacza naraz wszystkie ${item.bundledItems.size} podpięte suplementy i automatycznie odejmuje ich zapas:"
+                "Zalicz cały zestaw 1 kliknięciem albo odhacz / pomiń wybrane pozycje (np. gdy konkretny składnik się skończył):"
             }
             textSize = 11.5f
             setTextColor(if (isDone) Color.parseColor("#34D399") else Color.parseColor("#CBD5E1"))
         })
 
-        item.bundledItems.forEach { sub ->
+        freshItem.bundledItems.forEach { sub ->
+            val st = subStatuses[sub.id] ?: BundledSubStatus.PENDING
             val subCard = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setBackgroundResource(R.drawable.bg_fluid_glass_panel)
+                setBackgroundResource(
+                    when (st) {
+                        BundledSubStatus.TAKEN -> R.drawable.bg_group_chip_done
+                        BundledSubStatus.SKIPPED -> R.drawable.bg_fluid_glass_panel
+                        BundledSubStatus.PENDING -> R.drawable.bg_fluid_glass_panel
+                    }
+                )
                 setPadding((11 * d).toInt(), (8 * d).toInt(), (11 * d).toInt(), (8 * d).toInt())
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
@@ -2459,18 +2700,34 @@ class MainActivity : AppCompatActivity() {
                 setImageResource(SupplementIcons.drawableForIcon(subIconKey))
             })
             subHeaderRow.addView(TextView(this).apply {
-                text = "${sub.name} (${SupplementIcons.labelForIcon(subIconKey)})"
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                val statusPrefix = when (st) {
+                    BundledSubStatus.TAKEN -> "✓ "
+                    BundledSubStatus.SKIPPED -> "⊘ "
+                    BundledSubStatus.PENDING -> ""
+                }
+                text = "$statusPrefix${sub.name}"
                 textSize = 13f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor("#F8FAFC"))
+                setTextColor(
+                    when (st) {
+                        BundledSubStatus.TAKEN -> Color.parseColor("#A7F3D0")
+                        BundledSubStatus.SKIPPED -> Color.parseColor("#94A3B8")
+                        BundledSubStatus.PENDING -> Color.parseColor("#F8FAFC")
+                    }
+                )
             })
             subCard.addView(subHeaderRow)
             subCard.addView(TextView(this).apply {
                 val unitNote = if (sub.effectiveUnitsPerIntake() > 1) " (−${sub.effectiveUnitsPerIntake()} z zapasu)" else ""
-                text = "💊 Dawka do przyjęcia: ${sub.displayDose()}$unitNote"
+                text = if (st == BundledSubStatus.SKIPPED) {
+                    "Pominięto dziś (zapas bez zmian)"
+                } else {
+                    "💊 Dawka: ${sub.displayDose()}$unitNote"
+                }
                 textSize = 11.5f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor("#7DD3FC"))
+                setTextColor(if (st == BundledSubStatus.SKIPPED) Color.parseColor("#FDE68A") else Color.parseColor("#7DD3FC"))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
@@ -2479,8 +2736,8 @@ class MainActivity : AppCompatActivity() {
             val details = mutableListOf<String>()
             if (sub.stockEnabled) {
                 val cap = maxOf(sub.stockCapacity, sub.stockRemaining, 1)
-                val lowFlag = if (sub.isLowStock(item.targetPerDay, item.lowStockDays)) "⚠ " else "📦 "
-                details.add("${lowFlag}Zapas: ${sub.stockRemaining}/$cap ${sub.stockUnit}")
+                val lowFlag = if (sub.isLowStock(freshItem.targetPerDay, freshItem.lowStockDays)) "⚠ Kończy się: " else "📦 Zapas: "
+                details.add("$lowFlag${sub.stockRemaining}/$cap ${sub.stockUnit}")
             }
             val tags = SupplementInteractionEngine.detectTagsForSubItem(sub)
             if (tags.isNotEmpty()) {
@@ -2490,13 +2747,75 @@ class MainActivity : AppCompatActivity() {
                 subCard.addView(TextView(this).apply {
                     text = details.joinToString(" • ")
                     textSize = 11f
-                    setTextColor(Color.parseColor("#94A3B8"))
+                    setTextColor(
+                        if (sub.isLowStock(freshItem.targetPerDay, freshItem.lowStockDays)) {
+                            Color.parseColor("#FBBF24")
+                        } else {
+                            Color.parseColor("#94A3B8")
+                        }
+                    )
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
                     ).apply { topMargin = (3 * d).toInt() }
                 })
             }
+
+            // Przyciski pojedynczej pozycji: Wziete / Pomin
+            val subActRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = (7 * d).toInt() }
+            }
+            subActRow.addView(AppCompatButton(this).apply {
+                layoutParams = LinearLayout.LayoutParams(0, (32 * d).toInt(), 1f).apply {
+                    marginEnd = (5 * d).toInt()
+                }
+                text = if (st == BundledSubStatus.TAKEN) "✓ Wzięte" else "○ Odhacz"
+                textSize = 11f
+                isAllCaps = false
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(if (st == BundledSubStatus.TAKEN) Color.parseColor("#041614") else Color.parseColor("#E2E8F0"))
+                setBackgroundResource(if (st == BundledSubStatus.TAKEN) R.drawable.bg_sheet_btn_primary else R.drawable.bg_sheet_btn_secondary)
+                setOnClickListener {
+                    val nextSt = if (st == BundledSubStatus.TAKEN) BundledSubStatus.PENDING else BundledSubStatus.TAKEN
+                    repo.setBundledSubStatus(freshItem.id, sub.id, nextSt, today)
+                    HapticHelper.triggerClick(this@MainActivity)
+                    if (repo.getCount(freshItem.id, today) >= target) {
+                        NotificationHelper.cancelAllForSupplement(this@MainActivity, freshItem.id)
+                    }
+                    AlarmScheduler.scheduleAll(this@MainActivity)
+                    refreshAll()
+                    dialogRef?.dismiss()
+                    showBundleContentsDialog(freshItem)
+                }
+            })
+            subActRow.addView(AppCompatButton(this).apply {
+                layoutParams = LinearLayout.LayoutParams(0, (32 * d).toInt(), 1f).apply {
+                    marginStart = (5 * d).toInt()
+                }
+                text = if (st == BundledSubStatus.SKIPPED) "↶ Przywróć" else "⊘ Pomiń dziś"
+                textSize = 11f
+                isAllCaps = false
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(if (st == BundledSubStatus.SKIPPED) Color.parseColor("#FDE68A") else Color.parseColor("#CBD5E1"))
+                setBackgroundResource(R.drawable.bg_sheet_btn_secondary)
+                setOnClickListener {
+                    val nextSt = if (st == BundledSubStatus.SKIPPED) BundledSubStatus.PENDING else BundledSubStatus.SKIPPED
+                    repo.setBundledSubStatus(freshItem.id, sub.id, nextSt, today)
+                    HapticHelper.triggerClick(this@MainActivity)
+                    if (repo.getCount(freshItem.id, today) >= target) {
+                        NotificationHelper.cancelAllForSupplement(this@MainActivity, freshItem.id)
+                    }
+                    AlarmScheduler.scheduleAll(this@MainActivity)
+                    refreshAll()
+                    dialogRef?.dismiss()
+                    showBundleContentsDialog(freshItem)
+                }
+            })
+            subCard.addView(subActRow)
             root.addView(subCard)
         }
 
@@ -2504,9 +2823,9 @@ class MainActivity : AppCompatActivity() {
         if (!isDone) {
             sheetActions.add(
                 SheetAction("✓ Zalicz cały zestaw", SheetActionStyle.PRIMARY) {
-                    repo.setCount(item.id, count + 1, today)
+                    repo.setCount(freshItem.id, target, today)
                     HapticHelper.triggerClick(this)
-                    NotificationHelper.cancelAllForSupplement(this, item.id)
+                    NotificationHelper.cancelAllForSupplement(this, freshItem.id)
                     AlarmScheduler.scheduleAll(this)
                     refreshAll()
                 }
@@ -2514,18 +2833,20 @@ class MainActivity : AppCompatActivity() {
         }
         sheetActions.add(
             SheetAction("✎ Edytuj zestaw", if (isDone) SheetActionStyle.PRIMARY else SheetActionStyle.SECONDARY) {
-                showSupplementEditorDialog(item)
+                showSupplementEditorDialog(freshItem)
             }
         )
         sheetActions.add(SheetAction("Zamknij", SheetActionStyle.SECONDARY))
 
-        SupleSheetUi.createSheet(
+        val dialog = SupleSheetUi.createSheet(
             context = this,
-            title = "📦 Zestaw: ${item.name}",
-            subtitle = "${item.bundledItems.size} składników • 1 klik zalicza wszystkie",
+            title = "📦 Zestaw: ${freshItem.name}",
+            subtitle = "${freshItem.bundledItems.size} składników • zestaw lub pojedynczo",
             bodyView = root,
             actions = sheetActions
-        ).show()
+        )
+        dialogRef = dialog
+        dialog.show()
     }
 
     // =========================================================================
@@ -2719,9 +3040,6 @@ class MainActivity : AppCompatActivity() {
         lateinit var tvOpacityVal: TextView
         var tvUpdateSub: TextView? = null
         var tvUpdatePill: TextView? = null
-        lateinit var tvHabitsSub: TextView
-        lateinit var tvReminderModeSub: TextView
-        lateinit var tvReminderModePill: TextView
 
         fun themeEmoji(mode: AppThemeMode): String = when (mode) {
             AppThemeMode.DARK -> "🌙"
@@ -2758,30 +3076,6 @@ class MainActivity : AppCompatActivity() {
                     tvUpdatePill?.setBackgroundResource(R.drawable.bg_version_badge)
                 }
             }
-
-            val enabledFeatures = mutableListOf<String>()
-            if (currentSettings.waterTrackerEnabled) enabledFeatures.add("Woda")
-            if (currentSettings.groupCheckInEnabled) enabledFeatures.add("Pory dnia")
-            if (currentSettings.interactionHintsEnabled) enabledFeatures.add("Interakcje")
-            if (currentSettings.hapticsEnabled) enabledFeatures.add("Haptyka")
-            tvHabitsSub.text = if (enabledFeatures.isEmpty()) {
-                "Wszystkie dodatki wyłączone"
-            } else {
-                enabledFeatures.joinToString(" • ")
-            }
-
-            val remMode = currentSettings.reminderDeliveryMode
-            val timingSuffix = if (currentSettings.visualDueOnlyKnownTimeEnabled) "tylko znana godzina" else "też wg pory dnia"
-            tvReminderModeSub.text = when (remMode) {
-                ReminderDeliveryMode.PUSH_AND_GLOW -> "Push + ✨ ($timingSuffix)"
-                ReminderDeliveryMode.GLOW_ONLY -> "Tylko ✨ ($timingSuffix, bez push)"
-                ReminderDeliveryMode.PUSH_ONLY -> "Tylko powiadomienia push na pasku"
-                ReminderDeliveryMode.OFF -> "Przypomnienia i podświetlenie wyłączone"
-            }
-            tvReminderModePill.text = remMode.shortBadge
-            val pillActive = remMode != ReminderDeliveryMode.OFF
-            tvReminderModePill.setTextColor(if (pillActive) Color.parseColor("#34D399") else Color.parseColor("#94A3B8"))
-            tvReminderModePill.setBackgroundResource(if (pillActive) R.drawable.bg_version_badge else R.drawable.bg_pill_neutral)
         }
 
         val bentoRow1 = LinearLayout(this).apply {
@@ -3042,85 +3336,80 @@ class MainActivity : AppCompatActivity() {
         bentoRow2.addView(cardReport)
         root.addView(bentoRow2)
 
-        val notifGroup = SupleSheetUi.createGroupCard(this, "Powiadomienia i funkcje").apply {
+        val notifGroup = SupleSheetUi.createGroupCard(this, "Powiadomienia i widoczność").apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = (14 * d).toInt() }
         }
 
-        val reminderModeRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, (9 * d).toInt(), 0, (9 * d).toInt())
-        }
-        reminderModeRow.addView(TextView(this).apply {
-            layoutParams = LinearLayout.LayoutParams((34 * d).toInt(), (34 * d).toInt()).apply {
-                marginEnd = (12 * d).toInt()
-            }
-            gravity = Gravity.CENTER
-            text = "🔔"
-            textSize = 15f
-            setBackgroundResource(R.drawable.bg_bento_icon_badge)
-        })
-        val remCol = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginEnd = (8 * d).toInt()
-            }
-        }
-        remCol.addView(TextView(this).apply {
-            text = "Tryb przypomnień"
-            textSize = 13.5f
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#F8FAFC"))
-        })
-        tvReminderModeSub = TextView(this).apply {
-            textSize = 11f
-            setTextColor(Color.parseColor("#94A3B8"))
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = (1 * d).toInt() }
-        }
-        remCol.addView(tvReminderModeSub)
-        reminderModeRow.addView(remCol)
-        tvReminderModePill = TextView(this).apply {
-            textSize = 10.5f
-            setTypeface(null, Typeface.BOLD)
-            setPadding((8 * d).toInt(), (3 * d).toInt(), (8 * d).toInt(), (3 * d).toInt())
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { marginEnd = (8 * d).toInt() }
-        }
-        reminderModeRow.addView(tvReminderModePill)
-        reminderModeRow.addView(TextView(this).apply {
-            text = "›"
-            textSize = 19f
-            setTextColor(Color.parseColor("#64748B"))
-        })
-        reminderModeRow.setOnClickListener {
-            showReminderModeSheet { refreshBentoDashboard() }
-        }
-        notifGroup.addView(reminderModeRow)
-        notifGroup.addView(SupleSheetUi.createDivider(this))
-
-        val (rowSmart, _) = SupleSheetUi.createToggleRow(
+        val (rowNotif, _) = SupleSheetUi.createToggleRow(
             context = this,
-            iconText = "🧠",
-            title = "Smart alerty (uczenie pór)",
-            subtitle = "Osobno Pn–Pt i So–Nd, alert 15 min po porze",
-            checked = currentSettings.smartRemindersEnabled
+            iconText = "🔔",
+            title = "Powiadomienia przypominające",
+            subtitle = "Przypomnienia z akcjami ✓ Wzięte / Za 30 min",
+            checked = currentSettings.notificationsEnabled
         ) { checked ->
-            currentSettings = repo.getSettings().copy(smartRemindersEnabled = checked)
+            currentSettings = repo.getSettings().copy(
+                notificationsEnabled = checked,
+                smartRemindersEnabled = true
+            )
             repo.saveSettings(currentSettings)
-            if (checked && currentSettings.notificationsEnabled) ensureNotificationPermissionIfNeeded()
+            if (checked) ensureNotificationPermissionIfNeeded()
             HapticHelper.triggerClick(this@MainActivity)
             AlarmScheduler.scheduleAll(this@MainActivity)
             refreshAll()
         }
-        notifGroup.addView(rowSmart)
+        notifGroup.addView(rowNotif)
+        notifGroup.addView(SupleSheetUi.createDivider(this))
+
+        val (rowHighlightDue, _) = SupleSheetUi.createToggleRow(
+            context = this,
+            iconText = "✨",
+            title = "Podświetlaj bieżącą porę",
+            subtitle = "Bursztynowa ramka i pigułka ● TERAZ na kafelku w jego porze",
+            checked = currentSettings.visualDueHighlightEnabled
+        ) { checked ->
+            currentSettings = repo.getSettings().copy(
+                visualDueHighlightEnabled = checked,
+                smartRemindersEnabled = true
+            )
+            repo.saveSettings(currentSettings)
+            HapticHelper.triggerClick(this@MainActivity)
+            AlarmScheduler.scheduleAll(this@MainActivity)
+            refreshAll()
+        }
+        notifGroup.addView(rowHighlightDue)
+        notifGroup.addView(SupleSheetUi.createDivider(this))
+
+        val (rowShowWater, _) = SupleSheetUi.createToggleRow(
+            context = this,
+            iconText = "💧",
+            title = "Pokaż licznik wody",
+            subtitle = "Karta wody w aplikacji oraz pigułka na widgecie",
+            checked = currentSettings.waterTrackerEnabled
+        ) { checked ->
+            currentSettings = repo.getSettings().copy(waterTrackerEnabled = checked)
+            repo.saveSettings(currentSettings)
+            HapticHelper.triggerClick(this@MainActivity)
+            refreshAll()
+        }
+        notifGroup.addView(rowShowWater)
+        notifGroup.addView(SupleSheetUi.createDivider(this))
+
+        val (rowWidgetGroupBtn, _) = SupleSheetUi.createToggleRow(
+            context = this,
+            iconText = "☀️",
+            title = "Pokaż zbiorczy przycisk pory dnia na widgecie",
+            subtitle = "Np. „✓ Zalicz Wieczór” (znika automatycznie przy ≤ 2 kafelkach)",
+            checked = currentSettings.groupCheckInEnabled
+        ) { checked ->
+            currentSettings = repo.getSettings().copy(groupCheckInEnabled = checked)
+            repo.saveSettings(currentSettings)
+            HapticHelper.triggerClick(this@MainActivity)
+            refreshAll()
+        }
+        notifGroup.addView(rowWidgetGroupBtn)
         notifGroup.addView(SupleSheetUi.createDivider(this))
 
         val (rowWeekly, _) = SupleSheetUi.createToggleRow(
@@ -3139,59 +3428,50 @@ class MainActivity : AppCompatActivity() {
         notifGroup.addView(rowWeekly)
         notifGroup.addView(SupleSheetUi.createDivider(this))
 
-        val habitsRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, (9 * d).toInt(), 0, (9 * d).toInt())
+        val (rowHaptics, _) = SupleSheetUi.createToggleRow(
+            context = this,
+            iconText = "📳",
+            title = "Wibracje (haptyka)",
+            subtitle = "Delikatny impuls przy odhaczaniu dawek",
+            checked = currentSettings.hapticsEnabled
+        ) { checked ->
+            currentSettings = repo.getSettings().copy(hapticsEnabled = checked)
+            repo.saveSettings(currentSettings)
+            if (checked) HapticHelper.triggerClick(this@MainActivity)
         }
-        habitsRow.addView(TextView(this).apply {
-            layoutParams = LinearLayout.LayoutParams((34 * d).toInt(), (34 * d).toInt()).apply {
-                marginEnd = (12 * d).toInt()
+        notifGroup.addView(rowHaptics)
+        notifGroup.addView(SupleSheetUi.createDivider(this))
+
+        notifGroup.addView(
+            SupleSheetUi.createChevronRow(
+                context = this,
+                iconText = "🥤",
+                title = "Cel nawodnienia",
+                subtitle = "Cel: ${currentSettings.waterDailyGoalMl} ml • krok +${currentSettings.waterStepMl} ml"
+            ) {
+                showWaterSettingsSheet { refreshBentoDashboard() }
             }
-            gravity = Gravity.CENTER
-            text = "⚡"
-            textSize = 15f
-            setBackgroundResource(R.drawable.bg_bento_icon_badge)
-        })
-        val habitsCol = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginEnd = (8 * d).toInt()
-            }
-        }
-        habitsCol.addView(TextView(this).apply {
-            text = "Woda, pory dnia i interakcje"
-            textSize = 13.5f
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#F8FAFC"))
-        })
-        tvHabitsSub = TextView(this).apply {
-            textSize = 11f
-            setTextColor(Color.parseColor("#94A3B8"))
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = (1 * d).toInt() }
-        }
-        habitsCol.addView(tvHabitsSub)
-        habitsRow.addView(habitsCol)
-        habitsRow.addView(TextView(this).apply {
-            text = "›"
-            textSize = 19f
-            setTextColor(Color.parseColor("#64748B"))
-        })
-        habitsRow.setOnClickListener {
-            showHabitsAndInteractionsSheet { refreshBentoDashboard() }
-        }
-        notifGroup.addView(habitsRow)
+        )
         root.addView(notifGroup)
 
-        val sysGroup = SupleSheetUi.createGroupCard(this, "System i dane").apply {
+        val sysGroup = SupleSheetUi.createGroupCard(this, "Narzędzia i system").apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = (12 * d).toInt() }
         }
+
+        sysGroup.addView(
+            SupleSheetUi.createChevronRow(
+                context = this,
+                iconText = "🧰",
+                title = "Narzędzia",
+                subtitle = "Analiza EFSA / interakcji i cyklowanie suplementów"
+            ) {
+                showToolsSheet()
+            }
+        )
+        sysGroup.addView(SupleSheetUi.createDivider(this))
 
         sysGroup.addView(
             SupleSheetUi.createChevronRow(
@@ -3669,8 +3949,26 @@ class MainActivity : AppCompatActivity() {
             return row
         }
 
+        fun makeThemeSectionLabel(title: String, topDp: Int): TextView {
+            return TextView(this).apply {
+                text = title
+                textSize = 11.5f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(Color.parseColor("#94A3B8"))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    topMargin = (topDp * d).toInt()
+                    bottomMargin = (6 * d).toInt()
+                }
+            }
+        }
+
+        root.addView(makeThemeSectionLabel("Codzienne", 0))
         root.addView(makeSwatchRow(listOf(AppThemeMode.DARK, AppThemeMode.LIGHT, AppThemeMode.MATERIAL_YOU), 0))
-        root.addView(makeSwatchRow(listOf(AppThemeMode.WINTER, AppThemeMode.CHRISTMAS), 8))
+        root.addView(makeThemeSectionLabel("Sezonowe", 14))
+        root.addView(makeSwatchRow(listOf(AppThemeMode.WINTER, AppThemeMode.CHRISTMAS), 0))
 
         val optGroup = SupleSheetUi.createGroupCard(this, "Automatyzacja i efekty").apply {
             layoutParams = LinearLayout.LayoutParams(
@@ -4064,7 +4362,6 @@ class MainActivity : AppCompatActivity() {
         val d = resources.displayMetrics.density
         val curVer = AppUpdateChecker.getCurrentVersionName(this)
         val pending = latestAvailableUpdate
-        val hasToken = AppUpdateChecker.getGithubToken(this).isNotBlank()
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -4093,26 +4390,12 @@ class MainActivity : AppCompatActivity() {
         })
         root.addView(heroCard)
 
-        var dialogRef: BottomSheetDialog? = null
         val optGroup = SupleSheetUi.createGroupCard(this, "Opcje").apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = (12 * d).toInt() }
         }
-        optGroup.addView(
-            SupleSheetUi.createChevronRow(
-                context = this,
-                iconText = "🔑",
-                title = "Token GitHub",
-                subtitle = if (hasToken) "Zapisany (dotknij, aby zmienić lub usunąć)" else "Opcjonalny — tylko dla prywatnego repozytorium",
-                trailingPill = if (hasToken) "Aktywny" else null
-            ) {
-                dialogRef?.dismiss()
-                showGithubTokenDialog()
-            }
-        )
-        optGroup.addView(SupleSheetUi.createDivider(this))
         optGroup.addView(
             SupleSheetUi.createChevronRow(
                 context = this,
@@ -4126,7 +4409,7 @@ class MainActivity : AppCompatActivity() {
         root.addView(optGroup)
 
         val primaryLabel = if (pending != null) "⬇ Zainstaluj v${pending.versionName}" else "🔍 Sprawdź aktualizację teraz"
-        val dialog = SupleSheetUi.createSheet(
+        SupleSheetUi.createSheet(
             context = this,
             title = "↻ Aktualizacja",
             subtitle = "GitHub Releases • wersja v$curVer",
@@ -4142,9 +4425,7 @@ class MainActivity : AppCompatActivity() {
                 },
                 SheetAction("Zamknij", SheetActionStyle.SECONDARY)
             )
-        )
-        dialogRef = dialog
-        dialog.show()
+        ).show()
     }
 
     private fun openExternalUrl(url: String) {
@@ -4262,6 +4543,670 @@ class MainActivity : AppCompatActivity() {
             subtitle = "Informacje, prywatność i licencje",
             bodyView = root,
             actions = listOf(SheetAction("Zamknij", SheetActionStyle.PRIMARY))
+        ).show()
+    }
+
+    // =========================================================================
+    // NARZEDZIA (ANALIZA EFSA / INTERAKCJI + CYKLOWANIE + RAPORTY)
+    // =========================================================================
+
+    private fun showToolsSheet() {
+        val d = resources.displayMetrics.density
+        val today = LocalDate.now()
+        val items = repo.getSupplements()
+        val report = SupplementInteractionEngine.analyzeStack(items)
+        val activeCyclesCount = items.count { it.cycleMode != CycleMode.NONE }
+
+        val interactionPill = when {
+            report.hasConflicts && report.hasLimitWarnings -> "⚠ ${report.conflicts.size + report.limitWarnings.size}"
+            report.hasLimitWarnings -> "⚠ ${report.limitWarnings.size} limit"
+            report.hasConflicts -> "⚠ ${report.conflicts.size} konfl."
+            report.duplicatedNutrients.isNotEmpty() -> "${report.duplicatedNutrients.size} dupl."
+            else -> "✓ OK"
+        }
+        val interactionSub = when {
+            report.hasLimitWarnings -> "Przekroczony orientacyjny limit EFSA — dotknij po szczegóły"
+            report.hasConflicts -> "Wykryto konflikt wchłaniania — rozdziel pory 1 kliknięciem"
+            else -> "Sumowanie składników, limity EFSA (UL), konflikty i synergie"
+        }
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((16 * d).toInt(), (2 * d).toInt(), (16 * d).toInt(), (8 * d).toInt())
+        }
+
+        var dialogRef: BottomSheetDialog? = null
+        val mainToolsGroup = SupleSheetUi.createGroupCard(this, "Analiza i harmonogramy")
+        mainToolsGroup.addView(
+            SupleSheetUi.createChevronRow(
+                context = this,
+                iconText = "🧪",
+                title = "Limity EFSA i interakcje",
+                subtitle = interactionSub,
+                trailingPill = interactionPill
+            ) {
+                dialogRef?.dismiss()
+                showInteractionsDialog()
+            }
+        )
+        mainToolsGroup.addView(SupleSheetUi.createDivider(this))
+        mainToolsGroup.addView(
+            SupleSheetUi.createChevronRow(
+                context = this,
+                iconText = "🔄",
+                title = "Cyklowanie (ON/OFF i sezonowe)",
+                subtitle = "Planuj przerwy np. 8 tyg. ON / 2 tyg. OFF lub sezon D3",
+                trailingPill = if (activeCyclesCount > 0) "$activeCyclesCount akt." else "Brak"
+            ) {
+                dialogRef?.dismiss()
+                showCyclesManagerSheet()
+            }
+        )
+        root.addView(mainToolsGroup)
+
+        val extraToolsGroup = SupleSheetUi.createGroupCard(this, "Statystyki i dane").apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (12 * d).toInt() }
+        }
+        val weekly = repo.getWeeklySummaryReport(today)
+        extraToolsGroup.addView(
+            SupleSheetUi.createChevronRow(
+                context = this,
+                iconText = "📊",
+                title = "Raport regularności (7 dni)",
+                subtitle = "Pełne dni: ${weekly.fullDaysCount}/${weekly.activeDaysCount} • passa ${PolishDateLabels.formatDays(weekly.currentStreak)}",
+                trailingPill = "${weekly.regularityPercent}%"
+            ) {
+                dialogRef?.dismiss()
+                showWeeklySummaryDialog()
+            }
+        )
+        extraToolsGroup.addView(SupleSheetUi.createDivider(this))
+        extraToolsGroup.addView(
+            SupleSheetUi.createChevronRow(
+                context = this,
+                iconText = "💾",
+                title = "Kopia zapasowa JSON",
+                subtitle = "Eksport i import suplementów, historii oraz ustawień"
+            ) {
+                dialogRef?.dismiss()
+                showBackupSheet()
+            }
+        )
+        root.addView(extraToolsGroup)
+
+        val dialog = SupleSheetUi.createSheet(
+            context = this,
+            title = "🧰 Narzędzia",
+            subtitle = "Analiza składników, cykle i raporty",
+            bodyView = root,
+            actions = listOf(SheetAction("Zamknij", SheetActionStyle.PRIMARY))
+        )
+        dialogRef = dialog
+        dialog.show()
+    }
+
+    private fun showCyclesManagerSheet() {
+        val d = resources.displayMetrics.density
+        val today = LocalDate.now()
+        val items = repo.getSupplements()
+        var dialogRef: BottomSheetDialog? = null
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((16 * d).toInt(), (2 * d).toInt(), (16 * d).toInt(), (8 * d).toInt())
+        }
+
+        val group = SupleSheetUi.createGroupCard(this, "Wybierz suplement do konfiguracji cyklu")
+        items.forEachIndexed { idx, item ->
+            if (idx > 0) group.addView(SupleSheetUi.createDivider(this))
+            val info = item.cyclePhaseOn(today)
+            val pill = when {
+                !info.isEnabled -> "Stale"
+                !info.isOnPhase -> "⏸ Przerwa"
+                else -> info.shortBadge
+            }
+            group.addView(
+                SupleSheetUi.createChevronRow(
+                    context = this,
+                    iconText = SupplementIcons.shortEmojiForIcon(item.icon),
+                    title = item.name,
+                    subtitle = info.detailText,
+                    trailingPill = pill
+                ) {
+                    dialogRef?.dismiss()
+                    showCycleEditorSheet(item) {
+                        showCyclesManagerSheet()
+                    }
+                }
+            )
+        }
+        root.addView(group)
+
+        val dialog = SupleSheetUi.createSheet(
+            context = this,
+            title = "🔄 Cyklowanie suplementów",
+            subtitle = "Podczas przerwy suplement znika z widgetu i nie przerywa passy",
+            bodyView = root,
+            actions = listOf(SheetAction("Gotowe", SheetActionStyle.PRIMARY))
+        )
+        dialogRef = dialog
+        dialog.show()
+    }
+
+    private fun showCycleEditorSheet(item: SupplementItem, onSaved: () -> Unit = {}) {
+        val d = resources.displayMetrics.density
+        var draftCycleMode = item.cycleMode
+        var draftCycleOnWeeks = item.cycleOnWeeks.coerceIn(1, 52)
+        var draftCycleOffWeeks = item.cycleOffWeeks.coerceIn(1, 26)
+        var draftCycleStartDate = item.cycleStartDate.ifBlank { LocalDate.now().toString() }
+        var draftSeasonStartMonth = item.cycleSeasonStartMonth.coerceIn(1, 12)
+        var draftSeasonEndMonth = item.cycleSeasonEndMonth.coerceIn(1, 12)
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((16 * d).toInt(), (2 * d).toInt(), (16 * d).toInt(), (8 * d).toInt())
+        }
+
+        val cycleCard = SupleSheetUi.createGroupCard(this, "Tryb cyklu")
+        val cycleSegTrack = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setBackgroundResource(R.drawable.bg_segmented_track)
+            setPadding((3 * d).toInt(), (3 * d).toInt(), (3 * d).toInt(), (3 * d).toInt())
+        }
+        val cycleModeBtns = mutableMapOf<CycleMode, AppCompatButton>()
+
+        val cycleWeeksBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (8 * d).toInt() }
+        }
+        val cycleSeasonBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (8 * d).toInt() }
+        }
+        val tvCyclePreview = TextView(this).apply {
+            textSize = 11.5f
+            setTextColor(Color.parseColor("#7DD3FC"))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (8 * d).toInt() }
+        }
+
+        lateinit var tvOnWeeksVal: TextView
+        lateinit var tvOffWeeksVal: TextView
+        lateinit var tvStartMonthVal: TextView
+        lateinit var tvEndMonthVal: TextView
+
+        fun refreshCycleUi() {
+            cycleModeBtns.forEach { (cm, btn) ->
+                val sel = draftCycleMode == cm
+                if (sel) {
+                    btn.setBackgroundResource(R.drawable.bg_segmented_active)
+                    btn.setTextColor(Color.parseColor("#041614"))
+                } else {
+                    btn.setBackgroundColor(Color.TRANSPARENT)
+                    btn.setTextColor(Color.parseColor("#94A3B8"))
+                }
+            }
+            cycleWeeksBox.visibility = if (draftCycleMode == CycleMode.WEEKS_ON_OFF) View.VISIBLE else View.GONE
+            cycleSeasonBox.visibility = if (draftCycleMode == CycleMode.SEASONAL) View.VISIBLE else View.GONE
+            tvOnWeeksVal.text = "$draftCycleOnWeeks tyg."
+            tvOffWeeksVal.text = "$draftCycleOffWeeks tyg."
+            tvStartMonthVal.text = PolishDateLabels.monthShort(draftSeasonStartMonth)
+            tvEndMonthVal.text = PolishDateLabels.monthShort(draftSeasonEndMonth)
+
+            val preview = item.copy(
+                cycleMode = draftCycleMode,
+                cycleOnWeeks = draftCycleOnWeeks,
+                cycleOffWeeks = draftCycleOffWeeks,
+                cycleStartDate = if (draftCycleMode == CycleMode.WEEKS_ON_OFF) draftCycleStartDate else "",
+                cycleSeasonStartMonth = draftSeasonStartMonth,
+                cycleSeasonEndMonth = draftSeasonEndMonth
+            ).cyclePhaseOn(LocalDate.now())
+            tvCyclePreview.text = if (draftCycleMode == CycleMode.NONE) {
+                "Suplement aktywny stale według wybranych dni tygodnia."
+            } else {
+                "Dziś: ${preview.detailText}."
+            }
+        }
+
+        CycleMode.entries.forEach { cm ->
+            val btn = AppCompatButton(this).apply {
+                layoutParams = LinearLayout.LayoutParams(0, (36 * d).toInt(), 1f)
+                text = cm.label
+                textSize = 11.5f
+                isAllCaps = false
+                setTypeface(null, Typeface.BOLD)
+                setOnClickListener {
+                    draftCycleMode = cm
+                    if (cm == CycleMode.WEEKS_ON_OFF && draftCycleStartDate.isBlank()) {
+                        draftCycleStartDate = LocalDate.now().toString()
+                    }
+                    HapticHelper.triggerClick(this@MainActivity)
+                    refreshCycleUi()
+                }
+            }
+            cycleModeBtns[cm] = btn
+            cycleSegTrack.addView(btn)
+        }
+        cycleCard.addView(cycleSegTrack)
+
+        fun makeStepper(title: String, onDec: () -> Unit, onInc: () -> Unit): Pair<LinearLayout, TextView> {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = (6 * d).toInt() }
+            }
+            row.addView(TextView(this).apply {
+                text = title
+                textSize = 12f
+                setTextColor(Color.parseColor("#CBD5E1"))
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            })
+            val tvVal = TextView(this).apply {
+                textSize = 12.5f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(Color.parseColor("#38BDF8"))
+                gravity = Gravity.CENTER
+                minWidth = (58 * d).toInt()
+            }
+            row.addView(AppCompatButton(this).apply {
+                layoutParams = LinearLayout.LayoutParams((34 * d).toInt(), (32 * d).toInt())
+                text = "−"
+                setTextColor(Color.parseColor("#F8FAFC"))
+                setBackgroundResource(R.drawable.bg_sheet_btn_secondary)
+                setOnClickListener { onDec(); refreshCycleUi() }
+            })
+            row.addView(tvVal)
+            row.addView(AppCompatButton(this).apply {
+                layoutParams = LinearLayout.LayoutParams((34 * d).toInt(), (32 * d).toInt())
+                text = "+"
+                setTextColor(Color.parseColor("#041614"))
+                setBackgroundResource(R.drawable.bg_sheet_btn_primary)
+                setOnClickListener { onInc(); refreshCycleUi() }
+            })
+            return Pair(row, tvVal)
+        }
+
+        val wkPresetRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf(Triple("8 ON / 2 OFF", 8, 2), Triple("4 ON / 1 OFF", 4, 1), Triple("12 ON / 4 OFF", 12, 4)).forEachIndexed { i, (lbl, onW, offW) ->
+            wkPresetRow.addView(AppCompatButton(this).apply {
+                layoutParams = LinearLayout.LayoutParams(0, (32 * d).toInt(), 1f).apply {
+                    if (i > 0) marginStart = (4 * d).toInt()
+                }
+                text = lbl
+                textSize = 10.5f
+                isAllCaps = false
+                setTextColor(Color.parseColor("#CBD5E1"))
+                setBackgroundResource(R.drawable.bg_sheet_btn_secondary)
+                setOnClickListener {
+                    draftCycleOnWeeks = onW
+                    draftCycleOffWeeks = offW
+                    refreshCycleUi()
+                }
+            })
+        }
+        cycleWeeksBox.addView(wkPresetRow)
+        val (rOn, tOn) = makeStepper("Branie (faza ON)", { draftCycleOnWeeks = (draftCycleOnWeeks - 1).coerceAtLeast(1) }, { draftCycleOnWeeks = (draftCycleOnWeeks + 1).coerceAtMost(52) })
+        tvOnWeeksVal = tOn
+        cycleWeeksBox.addView(rOn)
+        val (rOff, tOff) = makeStepper("Przerwa (faza OFF)", { draftCycleOffWeeks = (draftCycleOffWeeks - 1).coerceAtLeast(1) }, { draftCycleOffWeeks = (draftCycleOffWeeks + 1).coerceAtMost(26) })
+        tvOffWeeksVal = tOff
+        cycleWeeksBox.addView(rOff)
+        cycleWeeksBox.addView(AppCompatButton(this).apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (32 * d).toInt()).apply { topMargin = (6 * d).toInt() }
+            text = "↻ Zacznij cykl od dziś"
+            textSize = 11f
+            isAllCaps = false
+            setTextColor(Color.parseColor("#BAE6FD"))
+            setBackgroundResource(R.drawable.bg_sheet_btn_secondary)
+            setPadding((10 * d).toInt(), 0, (10 * d).toInt(), 0)
+            setOnClickListener {
+                draftCycleStartDate = LocalDate.now().toString()
+                HapticHelper.triggerClick(this@MainActivity)
+                refreshCycleUi()
+            }
+        })
+        cycleCard.addView(cycleWeeksBox)
+
+        val seasPresetRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf(Triple("Zima Paź–Kwi", 10, 4), Triple("Wrz–Mar", 9, 3), Triple("Lato Maj–Wrz", 5, 9)).forEachIndexed { i, (lbl, sM, eM) ->
+            seasPresetRow.addView(AppCompatButton(this).apply {
+                layoutParams = LinearLayout.LayoutParams(0, (32 * d).toInt(), 1f).apply {
+                    if (i > 0) marginStart = (4 * d).toInt()
+                }
+                text = lbl
+                textSize = 10.5f
+                isAllCaps = false
+                setTextColor(Color.parseColor("#CBD5E1"))
+                setBackgroundResource(R.drawable.bg_sheet_btn_secondary)
+                setOnClickListener {
+                    draftSeasonStartMonth = sM
+                    draftSeasonEndMonth = eM
+                    refreshCycleUi()
+                }
+            })
+        }
+        cycleSeasonBox.addView(seasPresetRow)
+        val (rSM, tSM) = makeStepper("Miesiąc startu", { draftSeasonStartMonth = if (draftSeasonStartMonth <= 1) 12 else draftSeasonStartMonth - 1 }, { draftSeasonStartMonth = if (draftSeasonStartMonth >= 12) 1 else draftSeasonStartMonth + 1 })
+        tvStartMonthVal = tSM
+        cycleSeasonBox.addView(rSM)
+        val (rEM, tEM) = makeStepper("Miesiąc końca", { draftSeasonEndMonth = if (draftSeasonEndMonth <= 1) 12 else draftSeasonEndMonth - 1 }, { draftSeasonEndMonth = if (draftSeasonEndMonth >= 12) 1 else draftSeasonEndMonth + 1 })
+        tvEndMonthVal = tEM
+        cycleSeasonBox.addView(rEM)
+        cycleCard.addView(cycleSeasonBox)
+
+        cycleCard.addView(tvCyclePreview)
+        root.addView(cycleCard)
+        refreshCycleUi()
+
+        SupleSheetUi.createSheet(
+            context = this,
+            title = "🔄 Cykl: ${item.name}",
+            subtitle = "ON/OFF tygodniowy lub aktywność sezonowa",
+            bodyView = root,
+            actions = listOf(
+                SheetAction("✓ Zapisz cykl", SheetActionStyle.PRIMARY) {
+                    val fresh = repo.getSupplementById(item.id) ?: item
+                    repo.upsertSupplement(
+                        fresh.copy(
+                            cycleMode = draftCycleMode,
+                            cycleOnWeeks = draftCycleOnWeeks,
+                            cycleOffWeeks = draftCycleOffWeeks,
+                            cycleStartDate = if (draftCycleMode == CycleMode.WEEKS_ON_OFF) draftCycleStartDate else "",
+                            cycleSeasonStartMonth = draftSeasonStartMonth,
+                            cycleSeasonEndMonth = draftSeasonEndMonth
+                        )
+                    )
+                    HapticHelper.triggerClick(this)
+                    AlarmScheduler.scheduleAll(this)
+                    refreshAll()
+                    Toast.makeText(this, "Zapisano cykl dla ${fresh.name} ✓", Toast.LENGTH_SHORT).show()
+                    onSaved()
+                },
+                SheetAction("Anuluj", SheetActionStyle.SECONDARY)
+            )
+        ).show()
+    }
+
+    // =========================================================================
+    // SZCZEGOLY DNIA (PO KLIKNIECIU KOLKA Z PASKA 7 DNI W APLIKACJI / WIDGECIE)
+    // =========================================================================
+
+    private fun showDayDetailsSheet(date: LocalDate) {
+        val d = resources.displayMetrics.density
+        val today = LocalDate.now()
+        val summary = repo.getDaySummary(date, today)
+        val supplements = repo.getSupplements()
+        val dateFmt = DateTimeFormatter.ofPattern("dd.MM.yyyy")
+        val formattedDate = dateFmt.format(date)
+        val dayFullName = when (date.dayOfWeek) {
+            java.time.DayOfWeek.MONDAY -> "Poniedziałek"
+            java.time.DayOfWeek.TUESDAY -> "Wtorek"
+            java.time.DayOfWeek.WEDNESDAY -> "Środa"
+            java.time.DayOfWeek.THURSDAY -> "Czwartek"
+            java.time.DayOfWeek.FRIDAY -> "Piątek"
+            java.time.DayOfWeek.SATURDAY -> "Sobota"
+            java.time.DayOfWeek.SUNDAY -> "Niedziela"
+        }
+        val dayTitlePrefix = when (date) {
+            today -> "Dziś"
+            today.minusDays(1) -> "Wczoraj"
+            else -> dayFullName
+        }
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((16 * d).toInt(), (2 * d).toInt(), (16 * d).toInt(), (8 * d).toInt())
+        }
+
+        // Status zamrozenia i podsumowanie dnia
+        val statusBadge = when {
+            summary.isFrozen -> "❄️ Zamrożony"
+            summary.isFull -> "✓ Komplet"
+            summary.isDayOff -> "Dzień wolny"
+            summary.isPartial -> "½ ${summary.completedDoses}/${summary.requiredDoses}"
+            else -> "0/${summary.requiredDoses}"
+        }
+
+        if (summary.isFrozen) {
+            val frozenCard = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundResource(R.drawable.bg_btn_freeze_active)
+                setPadding((12 * d).toInt(), (10 * d).toInt(), (12 * d).toInt(), (10 * d).toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = (10 * d).toInt() }
+            }
+            val viaTravel = !repo.isExplicitlyFrozen(date) && repo.isTravelModeEnabled()
+            frozenCard.addView(TextView(this).apply {
+                text = if (viaTravel) {
+                    "✈️ Dzień zamrożony (Tryb wyjazdu)"
+                } else {
+                    "❄️ Ten dzień był zamrożony"
+                }
+                textSize = 13f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(Color.parseColor("#E0F2FE"))
+            })
+            frozenCard.addView(TextView(this).apply {
+                text = "Seria dni została zachowana mimo niepełnych dawek."
+                textSize = 11.5f
+                setTextColor(Color.parseColor("#BAE6FD"))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = (2 * d).toInt() }
+            })
+            root.addView(frozenCard)
+        }
+
+        data class TakenRowData(
+            val item: SupplementItem,
+            val count: Int,
+            val target: Int,
+            val times: List<String>,
+            val skippedNames: List<String>
+        )
+        data class MissedRowData(
+            val item: SupplementItem,
+            val count: Int,
+            val target: Int
+        )
+
+        val takenList = mutableListOf<TakenRowData>()
+        val missedList = mutableListOf<MissedRowData>()
+
+        supplements.forEach { item ->
+            val activeOnDate = item.isActiveOn(date)
+            val target = repo.getTargetForDate(item, date)
+            val count = repo.getCount(item.id, date)
+            val times = repo.getDoseTimeLabelsForDate(item.id, date)
+            val skippedSubs = if (item.hasBundle()) {
+                val stMap = repo.getBundledSubStatuses(item, date)
+                item.bundledItems.filter { stMap[it.id] == BundledSubStatus.SKIPPED }.map { it.name }
+            } else {
+                emptyList()
+            }
+
+            if (count > 0) {
+                takenList.add(TakenRowData(item, count, target, times, skippedSubs))
+            }
+            if (activeOnDate && count < target) {
+                missedList.add(MissedRowData(item, count, target))
+            }
+        }
+
+        // Sekcja 1: Przyjete suplementy z godzinami
+        val takenGroup = SupleSheetUi.createGroupCard(this, "✓ Przyjęte suplementy (${takenList.size})")
+        if (takenList.isEmpty()) {
+            takenGroup.addView(TextView(this).apply {
+                text = "Brak odhaczonych suplementów w tym dniu."
+                textSize = 12f
+                setTextColor(Color.parseColor("#94A3B8"))
+            })
+        } else {
+            takenList.forEachIndexed { idx, entry ->
+                if (idx > 0) takenGroup.addView(SupleSheetUi.createDivider(this))
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(0, (6 * d).toInt(), 0, (6 * d).toInt())
+                }
+                row.addView(ImageView(this).apply {
+                    layoutParams = LinearLayout.LayoutParams((24 * d).toInt(), (24 * d).toInt()).apply {
+                        marginEnd = (10 * d).toInt()
+                    }
+                    setImageResource(SupplementIcons.drawableForIcon(entry.item.icon))
+                })
+                val col = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                        marginEnd = (8 * d).toInt()
+                    }
+                }
+                col.addView(TextView(this).apply {
+                    text = entry.item.name
+                    textSize = 13.5f
+                    setTypeface(null, Typeface.BOLD)
+                    setTextColor(Color.parseColor("#F8FAFC"))
+                })
+                val detailParts = mutableListOf<String>()
+                if (entry.times.isNotEmpty()) {
+                    detailParts.add("🕒 ${entry.times.joinToString(", ")}")
+                } else {
+                    detailParts.add("Zaliczone")
+                }
+                if (entry.skippedNames.isNotEmpty()) {
+                    detailParts.add("pominięto: ${entry.skippedNames.joinToString(", ")}")
+                }
+                col.addView(TextView(this).apply {
+                    text = detailParts.joinToString(" • ")
+                    textSize = 11f
+                    setTextColor(Color.parseColor("#A7F3D0"))
+                })
+                row.addView(col)
+                row.addView(TextView(this).apply {
+                    text = "${entry.count}/${entry.target}"
+                    textSize = 11.5f
+                    setTypeface(null, Typeface.BOLD)
+                    setTextColor(if (entry.count >= entry.target) Color.parseColor("#34D399") else Color.parseColor("#FBBF24"))
+                    setBackgroundResource(if (entry.count >= entry.target) R.drawable.bg_pill_done else R.drawable.bg_pill_amber)
+                    setPadding((8 * d).toInt(), (3 * d).toInt(), (8 * d).toInt(), (3 * d).toInt())
+                })
+                takenGroup.addView(row)
+            }
+        }
+        root.addView(takenGroup)
+
+        // Sekcja 2: Czego zabraklo
+        val missedGroup = SupleSheetUi.createGroupCard(this, "○ Czego zabrakło (${missedList.size})").apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (12 * d).toInt() }
+        }
+        if (summary.isDayOff) {
+            missedGroup.addView(TextView(this).apply {
+                text = "Dzień wolny — brak zaplanowanych dawek."
+                textSize = 12f
+                setTextColor(Color.parseColor("#94A3B8"))
+            })
+        } else if (missedList.isEmpty()) {
+            missedGroup.addView(TextView(this).apply {
+                text = "✓ Komplet — niczego nie zabrakło!"
+                textSize = 12.5f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(Color.parseColor("#34D399"))
+            })
+        } else {
+            missedList.forEachIndexed { idx, entry ->
+                if (idx > 0) missedGroup.addView(SupleSheetUi.createDivider(this))
+                val missing = (entry.target - entry.count).coerceAtLeast(1)
+                val blocksLabel = entry.item.orderedTimeBlocks().joinToString(", ") { it.label }
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(0, (6 * d).toInt(), 0, (6 * d).toInt())
+                }
+                row.addView(ImageView(this).apply {
+                    layoutParams = LinearLayout.LayoutParams((24 * d).toInt(), (24 * d).toInt()).apply {
+                        marginEnd = (10 * d).toInt()
+                    }
+                    setImageResource(SupplementIcons.drawableForIcon(entry.item.icon))
+                })
+                val col = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                        marginEnd = (8 * d).toInt()
+                    }
+                }
+                col.addView(TextView(this).apply {
+                    text = entry.item.name
+                    textSize = 13.5f
+                    setTypeface(null, Typeface.BOLD)
+                    setTextColor(Color.parseColor("#E2E8F0"))
+                })
+                col.addView(TextView(this).apply {
+                    val missWord = if (missing == 1) "brakuje 1 dawki" else "brakuje $missing dawek"
+                    text = "$blocksLabel • $missWord"
+                    textSize = 11f
+                    setTextColor(Color.parseColor("#94A3B8"))
+                })
+                row.addView(col)
+                row.addView(TextView(this).apply {
+                    text = "${entry.count}/${entry.target}"
+                    textSize = 11.5f
+                    setTypeface(null, Typeface.BOLD)
+                    setTextColor(Color.parseColor("#FCA5A5"))
+                    setBackgroundResource(R.drawable.bg_pill_danger)
+                    setPadding((8 * d).toInt(), (3 * d).toInt(), (8 * d).toInt(), (3 * d).toInt())
+                })
+                missedGroup.addView(row)
+            }
+        }
+        root.addView(missedGroup)
+
+        val waterMl = repo.getWaterIntakeMl(date)
+        if (repo.getSettings().waterTrackerEnabled && waterMl > 0) {
+            val goal = repo.getSettings().waterDailyGoalMl
+            root.addView(TextView(this).apply {
+                text = "💧 Nawodnienie tego dnia: $waterMl / $goal ml"
+                textSize = 11.5f
+                setTextColor(Color.parseColor("#7DD3FC"))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = (10 * d).toInt() }
+            })
+        }
+
+        val frozenMeta = if (summary.isFrozen) "❄️ Zamrożony" else "Niezamrożony"
+        SupleSheetUi.createSheet(
+            context = this,
+            title = "$dayTitlePrefix • $formattedDate",
+            badgeText = statusBadge,
+            subtitle = "Dawki: ${summary.completedDoses}/${summary.requiredDoses} • $frozenMeta",
+            bodyView = root,
+            actions = listOf(
+                SheetAction("Zamknij", SheetActionStyle.PRIMARY),
+                SheetAction("✎ Edytuj ten dzień", SheetActionStyle.SECONDARY) {
+                    showEditDayDialog(date, formattedDate)
+                }
+            )
         ).show()
     }
 
@@ -5495,232 +6440,34 @@ class MainActivity : AppCompatActivity() {
         refreshDayButtons()
         root.addView(daysRow)
 
-        // =====================================================================
-        // CYKLOWANIE SUPLEMENTU (ON/OFF TYGODNIE LUB SEZON)
-        // =====================================================================
-        val cycleCard = SupleSheetUi.createGroupCard(this, "🔄 Cyklowanie (ON/OFF lub Sezon)").apply {
+        // Cyklowanie przeniesione do „Narzedzia -> Cyklowanie” (tutaj tylko zwarty podglad)
+        val curCyclePreview = SupplementItem(
+            id = existing?.id ?: "__cycle_preview__",
+            name = "preview",
+            icon = selectedIcon,
+            cycleMode = draftCycleMode,
+            cycleOnWeeks = draftCycleOnWeeks,
+            cycleOffWeeks = draftCycleOffWeeks,
+            cycleStartDate = draftCycleStartDate,
+            cycleSeasonStartMonth = draftSeasonStartMonth,
+            cycleSeasonEndMonth = draftSeasonEndMonth
+        ).cyclePhaseOn(LocalDate.now())
+        val cycleLinkCard = SupleSheetUi.createGroupCard(this, "Cyklowanie").apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = (12 * d).toInt() }
         }
-
-        val cycleSegTrack = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setBackgroundResource(R.drawable.bg_segmented_track)
-            setPadding((3 * d).toInt(), (3 * d).toInt(), (3 * d).toInt(), (3 * d).toInt())
-        }
-        val cycleModeBtns = mutableMapOf<CycleMode, AppCompatButton>()
-
-        val cycleWeeksBox = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = (8 * d).toInt() }
-        }
-
-        val cycleSeasonBox = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = (8 * d).toInt() }
-        }
-
-        val tvCyclePreview = TextView(this).apply {
-            textSize = 11f
-            setTextColor(Color.parseColor("#7DD3FC"))
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = (6 * d).toInt() }
-        }
-
-        lateinit var tvOnWeeksVal: TextView
-        lateinit var tvOffWeeksVal: TextView
-        lateinit var tvStartMonthVal: TextView
-        lateinit var tvEndMonthVal: TextView
-
-        fun refreshCycleUi() {
-            cycleModeBtns.forEach { (cm, btn) ->
-                val sel = draftCycleMode == cm
-                if (sel) {
-                    btn.setBackgroundResource(R.drawable.bg_segmented_active)
-                    btn.setTextColor(Color.parseColor("#041614"))
-                } else {
-                    btn.setBackgroundColor(Color.TRANSPARENT)
-                    btn.setTextColor(Color.parseColor("#94A3B8"))
-                }
-            }
-            cycleWeeksBox.visibility = if (draftCycleMode == CycleMode.WEEKS_ON_OFF) View.VISIBLE else View.GONE
-            cycleSeasonBox.visibility = if (draftCycleMode == CycleMode.SEASONAL) View.VISIBLE else View.GONE
-
-            tvOnWeeksVal.text = "$draftCycleOnWeeks tyg."
-            tvOffWeeksVal.text = "$draftCycleOffWeeks tyg."
-            tvStartMonthVal.text = PolishDateLabels.monthShort(draftSeasonStartMonth)
-            tvEndMonthVal.text = PolishDateLabels.monthShort(draftSeasonEndMonth)
-
-            val previewSample = SupplementItem(
-                id = "__cycle_preview__",
-                name = "preview",
-                icon = selectedIcon,
-                cycleMode = draftCycleMode,
-                cycleOnWeeks = draftCycleOnWeeks,
-                cycleOffWeeks = draftCycleOffWeeks,
-                cycleStartDate = draftCycleStartDate,
-                cycleSeasonStartMonth = draftSeasonStartMonth,
-                cycleSeasonEndMonth = draftSeasonEndMonth
-            )
-            val info = previewSample.cyclePhaseOn(LocalDate.now())
-            tvCyclePreview.text = if (draftCycleMode == CycleMode.NONE) {
-                "Suplement aktywny stale według wybranych dni tygodnia."
+        cycleLinkCard.addView(TextView(this).apply {
+            text = if (curCyclePreview.isEnabled) {
+                "🔄 ${curCyclePreview.detailText} • Konfiguracja w 🧰 Narzędzia → Cyklowanie."
             } else {
-                "Dziś: ${info.detailText}. Podczas przerwy kafelek znika z widgetu i nie przerywa passy."
+                "🔄 Aktywny stale. Cykle ON/OFF i sezonowe ustawisz w 🧰 Narzędzia → Cyklowanie."
             }
-        }
-
-        CycleMode.entries.forEach { cm ->
-            val btn = AppCompatButton(this).apply {
-                layoutParams = LinearLayout.LayoutParams(0, (36 * d).toInt(), 1f)
-                text = cm.label
-                textSize = 11.5f
-                isAllCaps = false
-                setTypeface(null, Typeface.BOLD)
-                setOnClickListener {
-                    draftCycleMode = cm
-                    if (cm == CycleMode.WEEKS_ON_OFF && draftCycleStartDate.isBlank()) {
-                        draftCycleStartDate = LocalDate.now().toString()
-                    }
-                    HapticHelper.triggerClick(this@MainActivity)
-                    refreshCycleUi()
-                }
-            }
-            cycleModeBtns[cm] = btn
-            cycleSegTrack.addView(btn)
-        }
-        cycleCard.addView(cycleSegTrack)
-
-        val wkPresetRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        listOf(Triple("8 ON / 2 OFF", 8, 2), Triple("4 ON / 1 OFF", 4, 1), Triple("12 ON / 4 OFF", 12, 4)).forEachIndexed { i, (lbl, onW, offW) ->
-            wkPresetRow.addView(AppCompatButton(this).apply {
-                layoutParams = LinearLayout.LayoutParams(0, (32 * d).toInt(), 1f).apply {
-                    if (i > 0) marginStart = (4 * d).toInt()
-                }
-                text = lbl
-                textSize = 10.5f
-                isAllCaps = false
-                setTextColor(Color.parseColor("#CBD5E1"))
-                setBackgroundResource(R.drawable.bg_sheet_btn_secondary)
-                setOnClickListener {
-                    draftCycleOnWeeks = onW
-                    draftCycleOffWeeks = offW
-                    refreshCycleUi()
-                }
-            })
-        }
-        cycleWeeksBox.addView(wkPresetRow)
-
-        fun makeMiniStepper(title: String, onDec: () -> Unit, onInc: () -> Unit): Pair<LinearLayout, TextView> {
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = (6 * d).toInt() }
-            }
-            row.addView(TextView(this).apply {
-                text = title
-                textSize = 12f
-                setTextColor(Color.parseColor("#CBD5E1"))
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            })
-            val tvVal = TextView(this).apply {
-                textSize = 12.5f
-                setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor("#38BDF8"))
-                gravity = Gravity.CENTER
-                minWidth = (58 * d).toInt()
-            }
-            row.addView(AppCompatButton(this).apply {
-                layoutParams = LinearLayout.LayoutParams((34 * d).toInt(), (32 * d).toInt())
-                text = "−"
-                setTextColor(Color.parseColor("#F8FAFC"))
-                setBackgroundResource(R.drawable.bg_sheet_btn_secondary)
-                setOnClickListener { onDec(); refreshCycleUi() }
-            })
-            row.addView(tvVal)
-            row.addView(AppCompatButton(this).apply {
-                layoutParams = LinearLayout.LayoutParams((34 * d).toInt(), (32 * d).toInt())
-                text = "+"
-                setTextColor(Color.parseColor("#041614"))
-                setBackgroundResource(R.drawable.bg_sheet_btn_primary)
-                setOnClickListener { onInc(); refreshCycleUi() }
-            })
-            return Pair(row, tvVal)
-        }
-
-        val (rowOnWk, tvOnWk) = makeMiniStepper("Branie (faza ON)", { draftCycleOnWeeks = (draftCycleOnWeeks - 1).coerceAtLeast(1) }, { draftCycleOnWeeks = (draftCycleOnWeeks + 1).coerceAtMost(52) })
-        tvOnWeeksVal = tvOnWk
-        cycleWeeksBox.addView(rowOnWk)
-
-        val (rowOffWk, tvOffWk) = makeMiniStepper("Przerwa (faza OFF)", { draftCycleOffWeeks = (draftCycleOffWeeks - 1).coerceAtLeast(1) }, { draftCycleOffWeeks = (draftCycleOffWeeks + 1).coerceAtMost(26) })
-        tvOffWeeksVal = tvOffWk
-        cycleWeeksBox.addView(rowOffWk)
-
-        cycleWeeksBox.addView(AppCompatButton(this).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                (32 * d).toInt()
-            ).apply { topMargin = (6 * d).toInt() }
-            text = "↻ Zacznij cykl od dziś"
-            textSize = 11f
-            isAllCaps = false
-            setTextColor(Color.parseColor("#BAE6FD"))
-            setBackgroundResource(R.drawable.bg_sheet_btn_secondary)
-            setPadding((10 * d).toInt(), 0, (10 * d).toInt(), 0)
-            setOnClickListener {
-                draftCycleStartDate = LocalDate.now().toString()
-                HapticHelper.triggerClick(this@MainActivity)
-                refreshCycleUi()
-                Toast.makeText(this@MainActivity, "Start cyklu ustawiony na dziś ✓", Toast.LENGTH_SHORT).show()
-            }
+            textSize = 11.5f
+            setTextColor(Color.parseColor("#94A3B8"))
         })
-        cycleCard.addView(cycleWeeksBox)
-
-        val seasPresetRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        listOf(Triple("Zima Paź–Kwi", 10, 4), Triple("Jesień–Zima Wrz–Mar", 9, 3), Triple("Lato Maj–Wrz", 5, 9)).forEachIndexed { i, (lbl, sM, eM) ->
-            seasPresetRow.addView(AppCompatButton(this).apply {
-                layoutParams = LinearLayout.LayoutParams(0, (32 * d).toInt(), 1f).apply {
-                    if (i > 0) marginStart = (4 * d).toInt()
-                }
-                text = lbl
-                textSize = 10f
-                isAllCaps = false
-                setTextColor(Color.parseColor("#CBD5E1"))
-                setBackgroundResource(R.drawable.bg_sheet_btn_secondary)
-                setOnClickListener {
-                    draftSeasonStartMonth = sM
-                    draftSeasonEndMonth = eM
-                    refreshCycleUi()
-                }
-            })
-        }
-        cycleSeasonBox.addView(seasPresetRow)
-
-        val (rowSM, tvSM) = makeMiniStepper("Miesiąc startu", { draftSeasonStartMonth = if (draftSeasonStartMonth <= 1) 12 else draftSeasonStartMonth - 1 }, { draftSeasonStartMonth = if (draftSeasonStartMonth >= 12) 1 else draftSeasonStartMonth + 1 })
-        tvStartMonthVal = tvSM
-        cycleSeasonBox.addView(rowSM)
-
-        val (rowEM, tvEM) = makeMiniStepper("Miesiąc końca", { draftSeasonEndMonth = if (draftSeasonEndMonth <= 1) 12 else draftSeasonEndMonth - 1 }, { draftSeasonEndMonth = if (draftSeasonEndMonth >= 12) 1 else draftSeasonEndMonth + 1 })
-        tvEndMonthVal = tvEM
-        cycleSeasonBox.addView(rowEM)
-
-        cycleCard.addView(cycleSeasonBox)
-        cycleCard.addView(tvCyclePreview)
-        refreshCycleUi()
-        root.addView(cycleCard)
+        root.addView(cycleLinkCard)
 
         // Sekcja zapasu pojedynczego (ukrywana automatycznie, gdy kafelek ma podpiete suplementy)
         val singleStockContainer = LinearLayout(this).apply {

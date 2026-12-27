@@ -1,6 +1,12 @@
-# SupleWidget 7.2 — Przygotowanie pod Google Play (AAB) i Ochrona Prywatności
+# SupleWidget 7.3 — Porządki w Ustawieniach, Narzędzia, Zestawy i Szczegóły Dnia
 
 Nowoczesna aplikacja do śledzenia suplementacji z inteligentnie skalowanymi widgetami (4×2 i 4×1), cyklowaniem, sumowaniem składników, szybkim licznikiem wody i podświetlaniem krawędziowym (*OLED Edge Lighting*).
+
+## Co nowego w v7.3
+- **Uproszczone Ustawienia i sekcja „Narzędzia”:** usunięto pole tokena GitHub i zawiłe pod-przełączniki uczenia godzin (zastąpione jednym przełącznikiem „Podświetlaj bieżącą porę”), dodano proste przełączniki „Pokaż licznik wody” oraz „Pokaż zbiorczy przycisk pory dnia na widgecie” (z automatycznym chowaniem przy ≤ 2 kafelkach), rozdzielono motywy na rzędy „Codzienne” i „Sezonowe”, a zastrzeżenie niemedyczne i linki prawne zostawiono wyłącznie w oknie „O aplikacji”. Analizę EFSA/interakcji i konfigurację cyklowania przeniesiono do nowego okna **Narzędzia**.
+- **Lepszy widget 4×2 i 4×1:** odchudzono górną belkę (obecna passa po lewej, procent dnia po prawej; rekord tylko gdy jest ściśle wyższy od bieżącej passy), dodano wyraźną ciepłą bursztynową poświatę i ramkę dla aktywnych kafelków `● TERAZ` we wszystkich ciemnych/zimowych motywach oraz praktyczną drugą linijkę z licznikiem, porcją i porą dnia (np. `0/1 • 5 g • Po treningu`).
+- **Szybkie zapasy i rozwijane zestawy:** na karcie suplementu pojawia się dyskretny znacznik `⚠ Kończy się (X) • + Nowe` z szybkim uzupełnianiem opakowania, a zgrupowane zestawy można rozwinąć w aplikacji, aby zaliczyć cały zestaw albo odhaczyć/pominąć pojedynczy składnik.
+- **Klikalne kółka ostatnich 7 dni i dopracowane powiadomienia:** stuknięcie wybranego dnia w aplikacji lub na widgecie otwiera Bottom Sheet ze szczegółami tego dnia (przyjęte suplementy z godzinami, czego zabrakło i status zamrożenia), a powiadomienia mają akcje `✓ Wzięte` i `Za 30 min` z automatycznym anulowaniem drzemki po odhaczeniu.
 
 ## Co nowego w v7.2
 - **Dwa warianty dystrybucji (`direct` i `play`) + Android 16 (SDK 36):** dodano product flavors zachowujące wspólne `applicationId = "pl.suplewidget.app"`. Wariant `direct` w 100% zachowuje auto-aktualizacje z GitHub Releases, natomiast wariant `play` (budowany jako podpisany `.aab`) wyłącza self-updater i usuwa uprawnienie `REQUEST_INSTALL_PACKAGES` z manifestu.

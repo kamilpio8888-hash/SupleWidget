@@ -400,6 +400,9 @@ class SupplementRepository(context: Context) {
             }
         }
 
+        val hadExplicitBundleState = item.hasBundle() && prefs.contains(bundleSubKey(supplementId, date))
+        val prevBundleStatuses = if (hadExplicitBundleState) getBundledSubStatuses(item, date) else emptyMap()
+
         if (adjustStock && delta != 0) {
             val hasParentStock = item.stockEnabled
             val hasBundleStock = item.bundledItems.any { it.stockEnabled }
@@ -412,7 +415,16 @@ class SupplementRepository(context: Context) {
                 val updatedBundled = if (hasBundleStock) {
                     item.bundledItems.map { sub ->
                         if (sub.stockEnabled) {
-                            val stepDelta = delta * sub.effectiveUnitsPerIntake()
+                            val subStatus = prevBundleStatuses[sub.id]
+                            val effectiveDelta = when {
+                                !hadExplicitBundleState -> delta
+                                delta > 0 && subStatus == BundledSubStatus.PENDING -> delta
+                                delta > 0 -> 0 // juz TAKEN lub SKIPPED — nie odejmuj ponownie
+                                delta < 0 && subStatus == BundledSubStatus.TAKEN -> delta
+                                delta < 0 -> 0 // bylo PENDING lub SKIPPED — nie dodawaj nadmiarowo
+                                else -> 0
+                            }
+                            val stepDelta = effectiveDelta * sub.effectiveUnitsPerIntake()
                             sub.copy(stockRemaining = (sub.stockRemaining - stepDelta).coerceAtLeast(0))
                         } else {
                             sub
@@ -430,11 +442,161 @@ class SupplementRepository(context: Context) {
             }
         }
 
+        if (adjustStock && item.hasBundle() && delta != 0) {
+            if (clamped == 0) {
+                clearBundledSubStatuses(supplementId, date)
+            } else if (hadExplicitBundleState && delta > 0) {
+                val promoted = item.bundledItems.associate { sub ->
+                    val cur = prevBundleStatuses[sub.id] ?: BundledSubStatus.PENDING
+                    sub.id to if (cur == BundledSubStatus.SKIPPED) BundledSubStatus.SKIPPED else BundledSubStatus.TAKEN
+                }
+                if (promoted.values.any { it == BundledSubStatus.SKIPPED }) {
+                    saveBundledSubStatuses(supplementId, date, promoted)
+                } else {
+                    clearBundledSubStatuses(supplementId, date)
+                }
+            }
+        }
+
         val currentStreak = getCurrentStreak()
         if (currentStreak > getBestStreakRaw()) {
             prefs.edit().putInt(KEY_BEST_STREAK, currentStreak).apply()
         }
         return clamped
+    }
+
+    fun getBundledSubStatuses(
+        item: SupplementItem,
+        date: LocalDate = LocalDate.now()
+    ): Map<String, BundledSubStatus> {
+        if (!item.hasBundle()) return emptyMap()
+        val raw = prefs.getString(bundleSubKey(item.id, date), null)
+        if (raw.isNullOrBlank()) {
+            val isParentDone = getCount(item.id, date) >= getTargetForDate(item, date)
+            val fallback = if (isParentDone) BundledSubStatus.TAKEN else BundledSubStatus.PENDING
+            return item.bundledItems.associate { it.id to fallback }
+        }
+        return try {
+            val obj = JSONObject(raw)
+            val takenSet = mutableSetOf<String>()
+            val skippedSet = mutableSetOf<String>()
+            val tArr = obj.optJSONArray("taken")
+            if (tArr != null) {
+                for (i in 0 until tArr.length()) takenSet.add(tArr.optString(i))
+            }
+            val sArr = obj.optJSONArray("skipped")
+            if (sArr != null) {
+                for (i in 0 until sArr.length()) skippedSet.add(sArr.optString(i))
+            }
+            item.bundledItems.associate { sub ->
+                val st = when {
+                    skippedSet.contains(sub.id) -> BundledSubStatus.SKIPPED
+                    takenSet.contains(sub.id) -> BundledSubStatus.TAKEN
+                    else -> BundledSubStatus.PENDING
+                }
+                sub.id to st
+            }
+        } catch (_: Exception) {
+            item.bundledItems.associate { it.id to BundledSubStatus.PENDING }
+        }
+    }
+
+    fun setBundledSubStatus(
+        supplementId: String,
+        subId: String,
+        newStatus: BundledSubStatus,
+        date: LocalDate = LocalDate.now(),
+        adjustStock: Boolean = true
+    ): Boolean {
+        val item = getSupplementById(supplementId) ?: return false
+        val sub = item.bundledItems.firstOrNull { it.id == subId } ?: return false
+        val statuses = getBundledSubStatuses(item, date).toMutableMap()
+        val oldStatus = statuses[subId] ?: BundledSubStatus.PENDING
+        if (oldStatus == newStatus) return false
+
+        statuses[subId] = newStatus
+
+        // Korekta zapasu wylacznie dla tej pojedynczej pozycji w zestawie
+        if (adjustStock && sub.stockEnabled) {
+            val wasTaken = oldStatus == BundledSubStatus.TAKEN
+            val nowTaken = newStatus == BundledSubStatus.TAKEN
+            if (wasTaken != nowTaken) {
+                val units = sub.effectiveUnitsPerIntake()
+                val updatedSubs = item.bundledItems.map { candidate ->
+                    if (candidate.id == subId) {
+                        val nextRem = if (nowTaken) {
+                            (candidate.stockRemaining - units).coerceAtLeast(0)
+                        } else {
+                            candidate.stockRemaining + units
+                        }
+                        candidate.copy(stockRemaining = nextRem)
+                    } else {
+                        candidate
+                    }
+                }
+                upsertSupplement(item.copy(bundledItems = updatedSubs))
+            }
+        }
+
+        val allPending = statuses.values.all { it == BundledSubStatus.PENDING }
+        val allTaken = statuses.values.all { it == BundledSubStatus.TAKEN }
+        val allResolved = statuses.values.all { it == BundledSubStatus.TAKEN || it == BundledSubStatus.SKIPPED }
+        val anyTaken = statuses.values.any { it == BundledSubStatus.TAKEN }
+
+        if (allPending) {
+            clearBundledSubStatuses(supplementId, date)
+        } else {
+            saveBundledSubStatuses(supplementId, date, statuses)
+        }
+
+        val target = getTargetForDate(item, date)
+        val oldCount = getCount(supplementId, date)
+        if (allResolved && anyTaken && oldCount < target) {
+            setCount(
+                supplementId = supplementId,
+                newCount = target,
+                date = date,
+                adjustStock = false,
+                recordLearningTime = (date == LocalDate.now())
+            )
+            if (allTaken) {
+                clearBundledSubStatuses(supplementId, date)
+            }
+        } else if ((!allResolved || !anyTaken) && oldCount >= target) {
+            setCount(
+                supplementId = supplementId,
+                newCount = 0,
+                date = date,
+                adjustStock = false,
+                recordLearningTime = false
+            )
+        }
+        return true
+    }
+
+    private fun saveBundledSubStatuses(
+        supplementId: String,
+        date: LocalDate,
+        statuses: Map<String, BundledSubStatus>
+    ) {
+        val takenArr = JSONArray()
+        val skippedArr = JSONArray()
+        statuses.forEach { (id, st) ->
+            when (st) {
+                BundledSubStatus.TAKEN -> takenArr.put(id)
+                BundledSubStatus.SKIPPED -> skippedArr.put(id)
+                BundledSubStatus.PENDING -> Unit
+            }
+        }
+        val obj = JSONObject().apply {
+            put("taken", takenArr)
+            put("skipped", skippedArr)
+        }
+        prefs.edit().putString(bundleSubKey(supplementId, date), obj.toString()).apply()
+    }
+
+    private fun clearBundledSubStatuses(supplementId: String, date: LocalDate) {
+        prefs.edit().remove(bundleSubKey(supplementId, date)).apply()
     }
 
     fun cycleDose(supplementId: String, date: LocalDate = LocalDate.now()): Int {
@@ -1220,15 +1382,21 @@ class SupplementRepository(context: Context) {
 
         val historyObj = JSONObject()
         val learnedObj = JSONObject()
+        val doseMetaObj = JSONObject()
         prefs.all.forEach { (k, v) ->
             if ((k.startsWith("dose_") || k.startsWith("tgt_") || k.startsWith("water_")) && v is Int) {
                 historyObj.put(k, v)
             } else if (k.startsWith(KEY_LEARN_PREFIX) && v is String) {
                 learnedObj.put(k, v)
+            } else if ((k.startsWith("dtime_") || k.startsWith("bsub_")) && v is String) {
+                doseMetaObj.put(k, v)
             }
         }
         root.put("history", historyObj)
         root.put("learnedTimes", learnedObj)
+        if (doseMetaObj.length() > 0) {
+            root.put("doseMeta", doseMetaObj)
+        }
         val rawBarcodeCache = prefs.getString(KEY_BARCODE_CACHE, null)
         if (!rawBarcodeCache.isNullOrBlank()) {
             try {
@@ -1255,7 +1423,7 @@ class SupplementRepository(context: Context) {
 
             val editor = prefs.edit()
             prefs.all.keys.filter {
-                it.startsWith("dose_") || it.startsWith("tgt_") || it.startsWith("water_") || it.startsWith("dtime_") || it.startsWith(KEY_LEARN_PREFIX)
+                it.startsWith("dose_") || it.startsWith("tgt_") || it.startsWith("water_") || it.startsWith("dtime_") || it.startsWith("bsub_") || it.startsWith(KEY_LEARN_PREFIX)
             }.forEach { editor.remove(it) }
             editor.remove(KEY_WIDGET_PENDING_RESET)
             editor.remove(KEY_WIDGET_UNDO_SNAPSHOT)
@@ -1303,6 +1471,20 @@ class SupplementRepository(context: Context) {
                     val key = keys.next()
                     if (key.startsWith(KEY_LEARN_PREFIX)) {
                         val value = lt.optString(key, "")
+                        if (value.isNotBlank()) {
+                            editor.putString(key, value)
+                        }
+                    }
+                }
+            }
+
+            if (root.has("doseMeta")) {
+                val dm = root.getJSONObject("doseMeta")
+                val keys = dm.keys()
+                while (keys.hasNext()) {
+                    val key = keys.next()
+                    if (key.startsWith("dtime_") || key.startsWith("bsub_")) {
+                        val value = dm.optString(key, "")
                         if (value.isNotBlank()) {
                             editor.putString(key, value)
                         }
@@ -1800,10 +1982,21 @@ class SupplementRepository(context: Context) {
         return null
     }
 
+    fun getDoseTimeLabelsForDate(
+        supplementId: String,
+        date: LocalDate = LocalDate.now()
+    ): List<String> {
+        val count = getCount(supplementId, date)
+        if (count <= 0) return emptyList()
+        return (0 until count).mapNotNull { idx -> getDoseTimeLabel(supplementId, idx, date) }
+    }
+
     private fun doseKey(id: String, date: LocalDate) = "dose_${id}_${date.format(dateFormatter)}"
     private fun targetKey(id: String, date: LocalDate) = "tgt_${id}_${date.format(dateFormatter)}"
     private fun doseTimeKey(id: String, date: LocalDate, doseIndex: Int) =
         "dtime_${id}_${date.format(dateFormatter)}_$doseIndex"
+    private fun bundleSubKey(id: String, date: LocalDate) =
+        "bsub_${id}_${date.format(dateFormatter)}"
 
     companion object {
         private const val PREFS_NAME = "suple_widget_prefs"

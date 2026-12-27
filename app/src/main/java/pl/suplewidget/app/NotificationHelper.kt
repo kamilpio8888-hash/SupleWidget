@@ -135,7 +135,7 @@ object NotificationHelper {
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setAutoCancel(true)
             .setContentIntent(openAppPending)
-            .addAction(0, "Wzięte ✓", takenPending)
+            .addAction(0, "✓ Wzięte", takenPending)
             .addAction(0, "Za 30 min", snoozePending)
 
         try {

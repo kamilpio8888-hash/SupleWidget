@@ -227,6 +227,12 @@ object SupplementIcons {
     }
 }
 
+enum class BundledSubStatus {
+    PENDING,
+    TAKEN,
+    SKIPPED
+}
+
 data class BundledSupplement(
     val id: String,
     val name: String,
@@ -342,6 +348,22 @@ data class SupplementItem(
         val dailyNeed = targetPerDay.coerceAtLeast(1)
         if (stockEnabled && stockRemaining <= dailyNeed * lowStockDays) {
             return "⚠ Zapas: $stockRemaining $stockUnit"
+        }
+        return null
+    }
+
+    fun lowStockBadgeText(): String? {
+        val lowSub = lowStockBundledItem()
+        if (lowSub != null) {
+            return if (bundledItems.size <= 1) {
+                "Kończy się (${lowSub.stockRemaining})"
+            } else {
+                "Kończy się: ${lowSub.name} (${lowSub.stockRemaining})"
+            }
+        }
+        val dailyNeed = targetPerDay.coerceAtLeast(1)
+        if (stockEnabled && stockRemaining <= dailyNeed * lowStockDays) {
+            return "Kończy się ($stockRemaining)"
         }
         return null
     }
@@ -528,6 +550,59 @@ data class SupplementItem(
             labels.size == 1 -> "Dawka ${count + 1}/$target • ${labels[0]}"
             else -> "Dawka ${count + 1} z $target"
         }
+    }
+
+    /**
+     * Zwarta druga linijka na kafelku widgetu: licznik dawek, porcja i pora dnia
+     * (np. "0/1 • 5 g • Po treningu"), bez ucietych dlugich nazw marek/produktow.
+     */
+    fun getWidgetWorkingSubtitle(count: Int, target: Int = targetPerDay): String {
+        val safeTarget = target.coerceAtLeast(1)
+        val safeCount = count.coerceIn(0, safeTarget)
+        val countPart = if (safeCount >= safeTarget) "$safeCount/$safeTarget ✓" else "$safeCount/$safeTarget"
+        val blocks = orderedTimeBlocks()
+        val blockIdx = if (safeCount >= safeTarget) blocks.lastIndex else safeCount.coerceAtMost(blocks.lastIndex)
+        val block = blocks[blockIdx]
+
+        val dosePart = extractConciseDosePortion(safeCount, safeTarget)
+        val fullParts = listOfNotNull(countPart, dosePart, block.label)
+        val fullText = fullParts.joinToString(" • ")
+        if (fullText.length <= 28) return fullText
+
+        return listOfNotNull(countPart, dosePart, block.shortLabel).joinToString(" • ")
+    }
+
+    private fun extractConciseDosePortion(count: Int, target: Int): String? {
+        if (bundledItems.isNotEmpty()) {
+            return if (bundledItems.size == 1) {
+                val sub = bundledItems.first()
+                val cleanDose = sub.doseHint.trim().ifBlank { sub.displayDose() }
+                cleanDose.takeIf { it.isNotBlank() && it.length <= 14 } ?: "${sub.effectiveUnitsPerIntake()} ${sub.stockUnit}"
+            } else {
+                "${bundledItems.size} skł."
+            }
+        }
+
+        val rawHints = hints.split(",")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+        if (rawHints.isEmpty()) return null
+
+        val idx = count.coerceAtMost((target - 1).coerceAtLeast(0)).coerceAtMost(rawHints.lastIndex)
+        val rawForDose = rawHints[idx]
+        val timeWords = setOf(
+            "rano", "śniadanie", "sniadanie", "do śniadania", "do sniadania",
+            "po treningu", "po tren.", "po tren", "trening",
+            "wieczór", "wieczor", "wieczorem", "na noc", "przed snem",
+            "dziennie", "porcja"
+        )
+        val tokens = rawForDose.split("•", "|", "/")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !timeWords.contains(it.lowercase()) }
+        val candidate = tokens.firstOrNull { it.any(Char::isDigit) && it.length <= 16 }
+            ?: tokens.firstOrNull { it.length <= 14 }
+            ?: return null
+        return candidate
     }
 
     fun getDoseLabelForIndex(doseIndex: Int): String {

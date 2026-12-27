@@ -321,18 +321,21 @@ object AlarmScheduler {
     fun cancelSupplementReminders(context: Context, supplementId: String) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         for (idx in 0 until SupplementRepository.MAX_TARGET) {
-            val intent = Intent(context, ReminderReceiver::class.java).apply {
-                action = ReminderReceiver.ACTION_REMINDER
-            }
-            val pending = PendingIntent.getBroadcast(
-                context,
-                reminderRequestCode(supplementId, idx),
-                intent,
-                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
-            )
-            if (pending != null) {
-                alarmManager.cancel(pending)
-                pending.cancel()
+            val baseCode = reminderRequestCode(supplementId, idx)
+            for (reqCode in listOf(baseCode, baseCode + 50000)) {
+                val intent = Intent(context, ReminderReceiver::class.java).apply {
+                    action = ReminderReceiver.ACTION_REMINDER
+                }
+                val pending = PendingIntent.getBroadcast(
+                    context,
+                    reqCode,
+                    intent,
+                    PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+                )
+                if (pending != null) {
+                    alarmManager.cancel(pending)
+                    pending.cancel()
+                }
             }
         }
     }
