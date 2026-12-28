@@ -2,6 +2,7 @@ package pl.suplewidget.app
 
 import android.Manifest
 import android.appwidget.AppWidgetManager
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ComponentName
 import android.content.Intent
@@ -42,7 +43,6 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.ImageViewCompat
-import java.io.File
 import java.time.LocalDate
 import java.time.YearMonth
 import com.journeyapps.barcodescanner.ScanContract
@@ -95,7 +95,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvHeroRegularity: TextView
     private lateinit var btnStreakFreeze: AppCompatButton
     private var latestAvailableUpdate: ReleaseUpdateInfo? = null
-    private var pendingInstallApkFile: File? = null
 
     private lateinit var panelGroupCheckIn: LinearLayout
     private lateinit var groupCheckInButtonsContainer: LinearLayout
@@ -234,15 +233,6 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         refreshAll()
-        if (BuildConfig.ENABLE_SELF_UPDATE) {
-            val pendingFile = pendingInstallApkFile
-            if (pendingFile != null && pendingFile.exists() && AppUpdateChecker.canRequestPackageInstalls(this)) {
-                pendingInstallApkFile = null
-                if (!AppUpdateChecker.installDownloadedApk(this, pendingFile)) {
-                    Toast.makeText(this, "Nie udało się uruchomić instalatora APK", Toast.LENGTH_LONG).show()
-                }
-            }
-        }
     }
 
     private fun setupBackNavigation() {
@@ -536,10 +526,10 @@ class MainActivity : AppCompatActivity() {
                         message = "Korzystasz z najnowszej opublikowanej wersji SupleWidget z GitHub Releases."
                     )
                 }
-                is UpdateCheckResult.NoReleaseOrPrivate -> {
+                is UpdateCheckResult.NoReleaseAvailable -> {
                     latestAvailableUpdate = null
                     refreshVersionBadge()
-                    val msg = "Nie znaleziono jeszcze opublikowanego wydania APK w GitHub Releases (HTTP 404). Sprawdź zakładkę Releases lub poczekaj na zakończenie budowania w GitHub Actions."
+                    val msg = "Nie znaleziono jeszcze opublikowanego wydania w GitHub Releases (HTTP 404). Sprawdź zakładkę Releases lub poczekaj na zakończenie budowania w GitHub Actions."
                     SupleSheetUi.showInfoSheet(
                         context = this,
                         title = "Brak wydania do pobrania",
@@ -553,7 +543,7 @@ class MainActivity : AppCompatActivity() {
                         )
                     )
                 }
-                is UpdateCheckResult.AuthError -> {
+                is UpdateCheckResult.AccessError -> {
                     refreshVersionBadge()
                     SupleSheetUi.showInfoSheet(
                         context = this,
@@ -576,59 +566,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun showGithubTokenDialog() {
-        if (!BuildConfig.ENABLE_SELF_UPDATE) return
-        val d = resources.displayMetrics.density
-        val existingToken = AppUpdateChecker.getGithubToken(this)
-        val input = EditText(this).apply {
-            hint = "github_pat_... lub ghp_..."
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
-            setText(existingToken)
-            setSingleLine(true)
-            setTextColor(Color.parseColor("#F8FAFC"))
-            setHintTextColor(Color.parseColor("#64748B"))
-            setBackgroundResource(R.drawable.bg_input)
-            setPadding((14 * d).toInt(), (11 * d).toInt(), (14 * d).toInt(), (11 * d).toInt())
-        }
-        val wrap = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding((18 * d).toInt(), (4 * d).toInt(), (18 * d).toInt(), (6 * d).toInt())
-            val card = SupleSheetUi.createGroupCard(this@MainActivity, "Prywatne repozytorium")
-            card.addView(TextView(this@MainActivity).apply {
-                text = "Opcjonalne — potrzebne TYLKO jeśli Twoje repozytorium SupleWidget jest prywatne (🔒). Token zapisuje się wyłącznie lokalnie na telefonie."
-                textSize = 12f
-                setTextColor(Color.parseColor("#CBD5E1"))
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = (10 * d).toInt() }
-            })
-            card.addView(input, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ))
-            addView(card)
-        }
-        SupleSheetUi.createSheet(
-            context = this,
-            title = "🔑 Token GitHub",
-            subtitle = "Autoryzacja aktualizacji z prywatnego repo",
-            bodyView = wrap,
-            actions = listOf(
-                SheetAction("Zapisz i sprawdź", SheetActionStyle.PRIMARY) {
-                    AppUpdateChecker.saveGithubToken(this, input.text.toString().trim())
-                    HapticHelper.triggerClick(this)
-                    checkForUpdatesInteractive()
-                },
-                SheetAction("Wyczyść", SheetActionStyle.DANGER) {
-                    AppUpdateChecker.saveGithubToken(this, "")
-                    Toast.makeText(this, "Usunięto token GitHub", Toast.LENGTH_SHORT).show()
-                },
-                SheetAction("Anuluj", SheetActionStyle.SECONDARY)
-            )
-        ).show()
-    }
-
     private fun showUpdateAvailableDialog(info: ReleaseUpdateInfo) {
         if (!BuildConfig.ENABLE_SELF_UPDATE) return
         val currentVer = AppUpdateChecker.getCurrentVersionName(this)
@@ -637,7 +574,9 @@ class MainActivity : AppCompatActivity() {
         } else {
             ""
         }
-        val notes = info.releaseNotes.take(400).ifBlank { "Nowa wersja gotowa do instalacji na wierzch bez utraty danych." }
+        val notes = info.releaseNotes.take(400).ifBlank {
+            "Nowa wersja jest gotowa do pobrania w przeglądarce i aktualizacji bez utraty danych."
+        }
         val sub = "v$currentVer → v${info.versionName}" + (if (sizeMb.isNotBlank()) " • $sizeMb" else "")
 
         SupleSheetUi.showInfoSheet(
@@ -646,90 +585,14 @@ class MainActivity : AppCompatActivity() {
             subtitle = sub,
             message = notes,
             actions = listOf(
-                SheetAction("⬇ Pobierz i zainstaluj", SheetActionStyle.PRIMARY) {
-                    startApkDownloadAndInstall(info)
+                SheetAction("🌐 Pobierz w przeglądarce", SheetActionStyle.PRIMARY) {
+                    openExternalUrl(AppUpdateChecker.resolveDownloadUrl(info))
                 },
-                SheetAction("GitHub", SheetActionStyle.SECONDARY) {
-                    try {
-                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(info.htmlUrl)))
-                    } catch (_: Exception) {
-                    }
+                SheetAction("Strona wydania", SheetActionStyle.SECONDARY) {
+                    openExternalUrl(AppUpdateChecker.resolveReleasePageUrl(info))
                 },
                 SheetAction("Później", SheetActionStyle.SECONDARY)
             )
-        )
-    }
-
-    private fun startApkDownloadAndInstall(info: ReleaseUpdateInfo) {
-        if (!BuildConfig.ENABLE_SELF_UPDATE) return
-        val d = resources.displayMetrics.density
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding((18 * d).toInt(), (4 * d).toInt(), (18 * d).toInt(), (10 * d).toInt())
-        }
-        val card = SupleSheetUi.createGroupCard(this, "Postęp pobierania")
-        val tvProg = TextView(this).apply {
-            text = "Pobieranie SupleWidget v${info.versionName}... 0%"
-            textSize = 13.5f
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#F8FAFC"))
-        }
-        val bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                (10 * d).toInt()
-            ).apply { topMargin = (10 * d).toInt() }
-            max = 100
-            progress = 0
-            progressDrawable = ContextCompat.getDrawable(this@MainActivity, R.drawable.progress_fluid_emerald)
-        }
-        card.addView(tvProg)
-        card.addView(bar)
-        box.addView(card)
-
-        val progressDialog = SupleSheetUi.createSheet(
-            context = this,
-            title = "⬇ Aktualizacja aplikacji",
-            subtitle = "Instalacja na wierzch bez utraty danych",
-            bodyView = box,
-            cancelable = false,
-            wrapInScroll = false,
-            showCloseButton = false
-        )
-        progressDialog.show()
-
-        AppUpdateChecker.downloadApkAsync(
-            context = this,
-            info = info,
-            onProgress = { pct ->
-                bar.progress = pct
-                tvProg.text = "Pobieranie SupleWidget v${info.versionName}... $pct%"
-            },
-            onFinished = { file, err ->
-                progressDialog.dismiss()
-                if (file == null) {
-                    Toast.makeText(this, err ?: "Błąd pobierania APK", Toast.LENGTH_LONG).show()
-                } else if (!AppUpdateChecker.canRequestPackageInstalls(this)) {
-                    pendingInstallApkFile = file
-                    SupleSheetUi.showInfoSheet(
-                        context = this,
-                        title = "Zezwól na aktualizacje",
-                        subtitle = "Jednorazowa zgoda Androida",
-                        message = "Plik APK jest już pobrany! Włącz jednorazowo zgodę „Zezwalaj z tego źródła” dla SupleWidget i wróć do aplikacji — instalacja uruchomi się automatycznie.",
-                        actions = listOf(
-                            SheetAction("Otwórz ustawienie", SheetActionStyle.PRIMARY) {
-                                try {
-                                    startActivity(AppUpdateChecker.buildInstallPermissionIntent(this))
-                                } catch (_: Exception) {
-                                }
-                            },
-                            SheetAction("Anuluj", SheetActionStyle.SECONDARY)
-                        )
-                    )
-                } else if (!AppUpdateChecker.installDownloadedApk(this, file)) {
-                    Toast.makeText(this, "Nie udało się uruchomić instalatora APK", Toast.LENGTH_LONG).show()
-                }
-            }
         )
     }
 
@@ -4855,7 +4718,7 @@ class MainActivity : AppCompatActivity() {
             setTextColor(Color.parseColor("#F8FAFC"))
         })
         heroCard.addView(TextView(this).apply {
-            text = "Aplikacja automatycznie sprawdza nowe wydania w GitHub Releases i instaluje aktualizację na wierzch bez utraty danych."
+            text = "Aplikacja sprawdza nowe wydania w GitHub Releases i pozwala pobrać aktualizację w przeglądarce bez utraty danych."
             textSize = 12f
             setTextColor(Color.parseColor("#CBD5E1"))
             layoutParams = LinearLayout.LayoutParams(
@@ -4883,7 +4746,7 @@ class MainActivity : AppCompatActivity() {
         )
         root.addView(optGroup)
 
-        val primaryLabel = if (pending != null) "⬇ Zainstaluj v${pending.versionName}" else "🔍 Sprawdź aktualizację teraz"
+        val primaryLabel = if (pending != null) "🌐 Pobierz v${pending.versionName}" else "🔍 Sprawdź aktualizację teraz"
         SupleSheetUi.createSheet(
             context = this,
             title = "↻ Aktualizacja",
@@ -4906,8 +4769,10 @@ class MainActivity : AppCompatActivity() {
     private fun openExternalUrl(url: String) {
         try {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-        } catch (_: Exception) {
+        } catch (_: ActivityNotFoundException) {
             Toast.makeText(this, "Nie znaleziono przeglądarki internetowej", Toast.LENGTH_SHORT).show()
+        } catch (_: Exception) {
+            Toast.makeText(this, "Nie udało się otworzyć linku w przeglądarce", Toast.LENGTH_SHORT).show()
         }
     }
 

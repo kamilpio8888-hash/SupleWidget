@@ -1,6 +1,10 @@
-# SupleWidget 8.1 — Realny Kalendarz Miesięczny, Odznaki Zamrożenia i Rekord z Historii
+# SupleWidget 8.2 — Aktualizacje przez Przeglądarkę (bez REQUEST_INSTALL_PACKAGES)
 
 Nowoczesna aplikacja do śledzenia suplementacji z inteligentnie skalowanymi widgetami (4×2 i 4×1), cyklowaniem, sumowaniem składników, szybkim licznikiem wody i podświetlaniem krawędziowym (*OLED Edge Lighting*).
+
+## Co nowego w v8.2
+- **Usunięcie uprawnienia `REQUEST_INSTALL_PACKAGES` i wbudowanego instalatora APK:** całkowicie usunięto z całego projektu (w wariantach `direct` i `play`) uprawnienie `REQUEST_INSTALL_PACKAGES`, nieużywany `FileProvider` pod cache `.apk`, pobieranie plików APK w tle oraz uruchamianie systemowego instalatora pakietów — w celu ograniczenia fałszywych alertów Google Play Protect.
+- **Aktualizacje przez przeglądarkę w wariancie `direct`:** zachowano sprawdzanie nowych wydań w GitHub Releases, plakietkę wersji (`v8.2 ✓` / `⬆ v8.3`) oraz wiersz „Aktualizacja” w Ustawieniach (wyłącznie w `direct`; wariant `play` pozostaje w pełni czysty pod Google Play). Po wykryciu nowszej wersji okno aktualizacji wyświetla numer wersji i opis zmian z przyciskami „Pobierz w przeglądarce” i „Strona wydania” otwierającymi bezpiecznie link przez `Intent.ACTION_VIEW` (z obsługą `ActivityNotFoundException`).
 
 ## Co nowego w v8.1
 - **Wygaszone dni sprzed startu aplikacji i realny procent miesiąca:** wyznaczono datę startu historii użytkownika (`firstActiveDate` — najwcześniejszy dzień z przyjętą dawką lub zamrożeniem; przy pustej historii — dziś). Dni wcześniejsze niż start w kalendarzu miesięcznym wyświetlają się neutralnie i przygaszone (jak dni przyszłe, bez czerwonych segmentów, przy zachowaniu możliwości kliknięcia i uzupełnienia wstecz), a procent miesiąca (w kalendarzu oraz na Pulpicie) jest liczony wyłącznie od `max(1. dzień miesiąca, firstActiveDate)` do `min(ostatni dzień miesiąca, dziś)` z wyłączeniem dni zamrożonych.
