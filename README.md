@@ -1,6 +1,10 @@
-# SupleWidget 8.4 — Motyw Noworoczny „Nocne Fajerwerki” i Wybór Motywu Sezonowego
+# SupleWidget 8.5 — Wyraziste 4-Warstwowe Fajerwerki na Widgetach i Animowane Fajerwerki w Aplikacji
 
 Nowoczesna aplikacja do śledzenia suplementacji z inteligentnie skalowanymi widgetami (4×2 i 4×1), cyklowaniem, sumowaniem składników, szybkim licznikiem wody i podświetlaniem krawędziowym (*OLED Edge Lighting*).
+
+## Co nowego w v8.5
+- **Wyrazisty renderer fajerwerków na widgetach 4×2 i 4×1 (`NewYearWidgetOverlayRenderer`):** generowany na Canvasie (Bitmap z `RadialGradient` i `BlurMaskFilter`) z 4-warstwowymi rozbłyskami (świetlista aureola 35–45%, 16–22 gradientowych promieni z łukowym opadaniem grawitacyjnym, jasne iskry na końcach + pył bokeh, rozbłysk w centrum) w narożnikach i górnym pasie oraz wierzchnią 2-warstwową świecącą ramką szampańsko-złotą (`#FFF3B0 → #F5C542 → #C88A20`) z mikro-iskrami na krawędziach i ciemnym podbiciem pigułek `✨ X dni` / `XX%`.
+- **Prawdziwa animacja fajerwerków w tle aplikacji (`NewYearFireworksView`):** w warstwie tła pod kartami co 1.5–2.5 s wznosi się świetlisty ślad rakiety rozbłyskujący w pierścienie złotych, szampańskich i turkusowych iskier z opadaniem grawitacyjnym i migoczącymi mikro-iskierkami, z automatycznym zatrzymywaniem animacji w `onPause` / tle dla oszczędności baterii.
 
 ## Co nowego w v8.4
 - **Sezonowy motyw noworoczny „Nocne fajerwerki” na widgetach 4×2 / 4×1 i w aplikacji:** dodano dedykowane nakładki `overlay_new_year_full.png` i `overlay_new_year_compact.png` z cienką szampańsko-złotą ramką (`#FDE68A → #D4AF37 → #B48A3E`) i dyskretnymi, półprzezroczystymi rozbłyskami fajerwerków (złoto `#F5D07A` + turkus `#2DD4BF`) wyłącznie w narożnikach w warstwie pod kartami (środek w 100% przezroczysty), ciemniejsze podbicie pigułek górnej belki (`✨ X dni`, `🏆 Xd • YY%`), delikatne migoczące złote mikro-iskierki w tle aplikacji oraz subtelne szampańskie obramowanie górnej karty podsumowania na Pulpicie.

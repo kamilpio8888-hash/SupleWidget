@@ -5,6 +5,13 @@
     android:layout_height="match_parent"
     android:background="@drawable/bg_app_root">
 
+    <!-- Warstwa animowanych fajerwerkow w tle pod kartami (tryb Nowy Rok) -->
+    <pl.suplewidget.app.NewYearFireworksView
+        android:id="@+id/new_year_fireworks_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+
     <FrameLayout
         android:id="@+id/app_content_column"
         android:layout_width="match_parent"
@@ -72,7 +79,7 @@
                         android:paddingTop="4dp"
                         android:paddingRight="10dp"
                         android:paddingBottom="4dp"
-                        android:text="v8.4 ✓"
+                        android:text="v8.5 ✓"
                         android:textColor="#34D399"
                         android:textSize="11sp"
                         android:textStyle="bold" />

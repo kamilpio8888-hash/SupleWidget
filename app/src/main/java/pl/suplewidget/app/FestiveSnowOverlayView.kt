@@ -68,6 +68,7 @@ class FestiveSnowOverlayView @JvmOverloads constructor(
     private val confetti = mutableListOf<ConfettiPiece>()
 
     private var snowEnabled = false
+    private var paused = false
     private var overlayStyle: OverlayStyle = OverlayStyle.WINTER_SNOW
     private var lastFrameMs = 0L
 
@@ -88,7 +89,26 @@ class FestiveSnowOverlayView @JvmOverloads constructor(
         if (snowEnabled && (flakes.isEmpty() || changed) && width > 0 && height > 0) {
             seedFlakes(width, height)
         }
-        if (changed) {
+        if (changed && !paused) {
+            lastFrameMs = 0L
+            postInvalidateOnAnimation()
+        }
+    }
+
+    fun setPaused(isPaused: Boolean) {
+        if (paused == isPaused) return
+        paused = isPaused
+        if (!paused && (snowEnabled || confetti.isNotEmpty()) && visibility == VISIBLE) {
+            lastFrameMs = 0L
+            postInvalidateOnAnimation()
+        }
+    }
+
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        if (visibility != VISIBLE) {
+            lastFrameMs = 0L
+        } else if (!paused && (snowEnabled || confetti.isNotEmpty()) && this.visibility == VISIBLE) {
             lastFrameMs = 0L
             postInvalidateOnAnimation()
         }
@@ -318,7 +338,7 @@ class FestiveSnowOverlayView @JvmOverloads constructor(
             }
         }
 
-        if (snowEnabled || confetti.isNotEmpty()) {
+        if (!paused && (snowEnabled || confetti.isNotEmpty())) {
             postInvalidateOnAnimation()
         }
     }

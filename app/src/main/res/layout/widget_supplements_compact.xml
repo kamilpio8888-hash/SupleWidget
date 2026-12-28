@@ -56,7 +56,6 @@
         android:layout_height="match_parent"
         android:contentDescription="@null"
         android:scaleType="fitXY"
-        android:src="@drawable/overlay_new_year_compact"
         android:visibility="gone" />
 
     <ProgressBar
@@ -462,4 +461,12 @@
             android:textStyle="bold" />
 
     </LinearLayout>
+
+    <ImageView
+        android:id="@+id/c_iv_new_year_fg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="fitXY"
+        android:visibility="gone" />
 </FrameLayout>

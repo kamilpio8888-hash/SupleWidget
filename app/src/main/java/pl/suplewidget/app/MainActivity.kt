@@ -86,6 +86,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var heroProgressCard: LinearLayout
     private lateinit var heroStreakBlock: LinearLayout
+    private lateinit var newYearFireworksBg: NewYearFireworksView
     private lateinit var festiveSnowOverlay: FestiveSnowOverlayView
     private lateinit var tvVersionBadge: TextView
     private lateinit var ringDailyProgress: DailyProgressRingView
@@ -232,7 +233,15 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        newYearFireworksBg.setPaused(false)
+        festiveSnowOverlay.setPaused(false)
         refreshAll()
+    }
+
+    override fun onPause() {
+        newYearFireworksBg.setPaused(true)
+        festiveSnowOverlay.setPaused(true)
+        super.onPause()
     }
 
     private fun setupBackNavigation() {
@@ -319,6 +328,7 @@ class MainActivity : AppCompatActivity() {
 
         heroProgressCard = findViewById(R.id.hero_progress_card)
         heroStreakBlock = findViewById(R.id.hero_streak_block)
+        newYearFireworksBg = findViewById(R.id.new_year_fireworks_bg)
         festiveSnowOverlay = findViewById(R.id.festive_snow_overlay)
         tvVersionBadge = findViewById(R.id.tv_version_badge)
         ringDailyProgress = findViewById(R.id.ring_daily_progress)
@@ -937,14 +947,18 @@ class MainActivity : AppCompatActivity() {
         )
         bottomNavScrimSolid.setBackgroundColor(bottomSolidColor)
 
-        val enableOverlay = activeTheme.isFestive && s.festiveAnimationsEnabled
+        val isNewYear = activeTheme == AppThemeMode.NEW_YEAR
+        val animEnabled = s.festiveAnimationsEnabled
+        newYearFireworksBg.setActive(isNewYear && animEnabled)
+
+        val enableForegroundSnow = (activeTheme == AppThemeMode.WINTER || activeTheme == AppThemeMode.CHRISTMAS) && animEnabled
         val overlayStyle = when (activeTheme) {
             AppThemeMode.NEW_YEAR -> FestiveSnowOverlayView.OverlayStyle.NEW_YEAR_SPARKLES
             AppThemeMode.CHRISTMAS -> FestiveSnowOverlayView.OverlayStyle.CHRISTMAS_LIGHTS
             else -> FestiveSnowOverlayView.OverlayStyle.WINTER_SNOW
         }
         festiveSnowOverlay.configureFestiveMode(
-            enabled = enableOverlay,
+            enabled = enableForegroundSnow,
             style = overlayStyle
         )
     }

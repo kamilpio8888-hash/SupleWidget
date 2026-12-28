@@ -253,7 +253,27 @@ object WidgetUpdater {
         views.setViewVisibility(R.id.pb_widget_winter_snow, if (isWinter && animOn) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.pb_widget_christmas_snow, if (isChristmas && animOn) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.iv_widget_snow_cap, if (isWinter) View.VISIBLE else View.GONE)
-        views.setViewVisibility(R.id.iv_widget_new_year_overlay, if (isNewYear) View.VISIBLE else View.GONE)
+        if (isNewYear) {
+            val nyBg = NewYearWidgetOverlayRenderer.renderBackgroundBitmap(
+                context = context,
+                widthDp = widgetWidthDp,
+                heightDp = widgetHeightDp,
+                isCompact = false
+            )
+            val nyFg = NewYearWidgetOverlayRenderer.renderForegroundBitmap(
+                context = context,
+                widthDp = widgetWidthDp,
+                heightDp = widgetHeightDp,
+                isCompact = false
+            )
+            views.setImageViewBitmap(R.id.iv_widget_new_year_overlay, nyBg)
+            views.setImageViewBitmap(R.id.iv_widget_new_year_fg, nyFg)
+            views.setViewVisibility(R.id.iv_widget_new_year_overlay, View.VISIBLE)
+            views.setViewVisibility(R.id.iv_widget_new_year_fg, View.VISIBLE)
+        } else {
+            views.setViewVisibility(R.id.iv_widget_new_year_overlay, View.GONE)
+            views.setViewVisibility(R.id.iv_widget_new_year_fg, View.GONE)
+        }
         views.setViewVisibility(R.id.pb_widget_christmas_lights, if (isChristmas && animOn) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.iv_widget_lights_static, if (isChristmas && !animOn) View.VISIBLE else View.GONE)
         val activeToday = repo.getWidgetSupplements(today)
@@ -751,6 +771,7 @@ object WidgetUpdater {
 
         val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
         val widgetWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 280)
+        val widgetHeightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 72)
 
         views.setImageViewResource(R.id.c_bg_layer, palette.widgetBgDrawable)
         views.setInt(R.id.c_bg_layer, "setImageAlpha", opacityToAlpha(settings.opacityPercent))
@@ -762,7 +783,27 @@ object WidgetUpdater {
         views.setViewVisibility(R.id.pb_c_winter_snow, if (isWinter && animOn) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.pb_c_christmas_snow, if (isChristmas && animOn) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.c_iv_snow_cap, if (isWinter) View.VISIBLE else View.GONE)
-        views.setViewVisibility(R.id.c_iv_new_year_overlay, if (isNewYear) View.VISIBLE else View.GONE)
+        if (isNewYear) {
+            val nyBg = NewYearWidgetOverlayRenderer.renderBackgroundBitmap(
+                context = context,
+                widthDp = widgetWidthDp,
+                heightDp = widgetHeightDp,
+                isCompact = true
+            )
+            val nyFg = NewYearWidgetOverlayRenderer.renderForegroundBitmap(
+                context = context,
+                widthDp = widgetWidthDp,
+                heightDp = widgetHeightDp,
+                isCompact = true
+            )
+            views.setImageViewBitmap(R.id.c_iv_new_year_overlay, nyBg)
+            views.setImageViewBitmap(R.id.c_iv_new_year_fg, nyFg)
+            views.setViewVisibility(R.id.c_iv_new_year_overlay, View.VISIBLE)
+            views.setViewVisibility(R.id.c_iv_new_year_fg, View.VISIBLE)
+        } else {
+            views.setViewVisibility(R.id.c_iv_new_year_overlay, View.GONE)
+            views.setViewVisibility(R.id.c_iv_new_year_fg, View.GONE)
+        }
         views.setViewVisibility(R.id.pb_c_christmas_lights, if (isChristmas && animOn) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.c_iv_lights_static, if (isChristmas && !animOn) View.VISIBLE else View.GONE)
 

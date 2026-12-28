@@ -232,7 +232,7 @@ object BarcodeProductLookup {
                 instanceFollowRedirects = true
                 connectTimeout = 7000
                 readTimeout = 7000
-                setRequestProperty("User-Agent", "SupleWidget/8.4 (Android; supplement tracker)")
+                setRequestProperty("User-Agent", "SupleWidget/8.5 (Android; supplement tracker)")
                 setRequestProperty("Accept", "application/json")
             }
 
@@ -298,7 +298,7 @@ object BarcodeProductLookup {
                     instanceFollowRedirects = true
                     connectTimeout = 7000
                     readTimeout = 7000
-                    setRequestProperty("User-Agent", "SupleWidget/8.4 (Android)")
+                    setRequestProperty("User-Agent", "SupleWidget/8.5 (Android)")
                     setRequestProperty("Accept", "application/json")
                 }
 

@@ -53,14 +53,13 @@
         android:src="@drawable/overlay_winter_frost_full"
         android:visibility="gone" />
 
-    <!-- Szampansko-zlota ramka i dyskretne narozne fajerwerki (NEW_YEAR, pod kartami) -->
+    <!-- Szampansko-zlote fajerwerki 4-warstwowe (NEW_YEAR, warstwa tla pod kartami) -->
     <ImageView
         android:id="@+id/iv_widget_new_year_overlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:contentDescription="@null"
         android:scaleType="fitXY"
-        android:src="@drawable/overlay_new_year_full"
         android:visibility="gone" />
 
     <!-- Plynnie pulsujaca girlanda lampek choinkowych (Opcja 3: Cieple Lampki) -->
@@ -1179,4 +1178,13 @@
         </LinearLayout>
 
     </LinearLayout>
+
+    <!-- Wierzchnia swiecaca ramka szampansko-zlota + mikro-iskry na krawedziach (NEW_YEAR) -->
+    <ImageView
+        android:id="@+id/iv_widget_new_year_fg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="fitXY"
+        android:visibility="gone" />
 </FrameLayout>

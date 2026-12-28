@@ -145,4 +145,15 @@ class SeasonalThemeModeTest {
         assertEquals(SeasonalThemeMode.NEW_YEAR, reloaded.seasonalThemeMode)
         assertEquals(AppThemeMode.NEW_YEAR, reloaded.effectiveThemeMode(LocalDate.of(2027, 5, 15)))
     }
+
+    @Test
+    fun `NewYearWidgetOverlayRenderer keeps bitmap dimensions scaled and within safe RemoteViews memory bounds`() {
+        val (fullW, fullH) = NewYearWidgetOverlayRenderer.computeBitmapSizePx(340, 210, density = 3.0f, isCompact = false)
+        assertEquals(384, fullW)
+        assertEquals(237, fullH)
+
+        val (compW, compH) = NewYearWidgetOverlayRenderer.computeBitmapSizePx(320, 72, density = 3.0f, isCompact = true)
+        assertEquals(440, compW)
+        assertEquals(99, compH)
+    }
 }
