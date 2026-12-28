@@ -1,6 +1,12 @@
-# SupleWidget 8.6 — Animowane Fajerwerki ViewFlipper na Widgetach, Celebracja po Kliknięciu i Duże Dwupierścieniowe Fajerwerki w Aplikacji
+# SupleWidget 8.7 — Sekwencyjna 6-Klatkowa Choreografia Fajerwerków na Widgetach i Dopieszczony Tryb Nowy Rok
 
 Nowoczesna aplikacja do śledzenia suplementacji z inteligentnie skalowanymi widgetami (4×2 i 4×1), cyklowaniem, sumowaniem składników, szybkim licznikiem wody i podświetlaniem krawędziowym (*OLED Edge Lighting*).
+
+## Co nowego w v8.7
+- **Sekwencyjna 6-klatkowa choreografia fajerwerków na widgetach 4×2 i 4×1 (`NewYearWidgetOverlayRenderer`):** zamiast równoczesnego pulsowania każdy z 4 narożników (A: prawy górny złoto-szampański, B: lewy górny turkusowo-złoty z dala od `Ter.:`/`Nast.:`, C: prawy dolny bursztynowy, D: lewy dolny szampańsko-turkusowy) przechodzi teraz pełny cykl `Zalążek → Pełny rozbłysk (18–24 promienie, 2 pierścienie) → Opadające iskry wierzby → 3 klatki ciszy`, z przesunięciem fazowym, zmiennymi mikro-iskierkami na górnej/dolnej krawędzi, przyspieszonym rytmem `flipInterval="550"` oraz własnymi animacjami przejścia (`new_year_fade_in.xml` / `new_year_fade_out.xml`, `260 ms`).
+- **Twardy limit pamięci Binder / One UI:** rozmiar pojedynczej klatki ograniczono do `≤ 220×110 px` (4×2, łącznie `≤ 580 KB` dla 6 klatek) i `≤ 220×55 px` (4×1, `≤ 290 KB`), a zewnętrzna szampańsko-złota ramka pozostaje statyczna poza `ViewFlipperem`.
+- **Dynamiczna celebracja po odhaczeniu dawki i ostrość górnej belki:** przyspieszono 4-klatkową sekwencję celebracyjną na widgecie (`~280 ms` na krok, łącznie `~1,1 s` przez `goAsync()`: zapłon → podwójny rozbłysk w obu górnych rogach → deszcz iskier wierzby → powrót do `ViewFlippera`, ze złoto-szmaragdowym akcentem przy 100% dnia) i dodano subtelne ciemne podbicie pod napisem `Ter.:` / `Nast.:` (`bg_header_status_pill_new_year.xml`).
+- **Spójna ekspozycja fajerwerków w aplikacji:** półprzezroczyste ciemne szkło kart w trybie Nowy Rok obejmuje teraz Pulpit, Historię i Narzędzia, eksponując dwupierścieniowe wierzbowe fajerwerki w tle bez pogarszania czytelności tekstu i z automatycznym zatrzymywaniem w `onPause` / `onStop`.
 
 ## Co nowego w v8.6
 - **Animowane fajerwerki `ViewFlipper` na widgetach 4×2 i 4×1 (tryb Nowy Rok):** dodano 4-klatkową, płynnie przenikającą się pętlę `<ViewFlipper>` (`flipInterval="750"`, `fade_in`/`fade_out`) w warstwie tła z naprzemiennymi rozbłyskami w narożnikach i stałą, niemigoczącą ramką szampańsko-złotą w XML (`fg_widget_new_year_frame.xml`). Każda klatka ma bezpiecznie ograniczoną rozdzielczość (`≤ 300×152 px` dla 4×2 i `≤ 340×88 px` dla 4×1) dla pełnej stabilności `RemoteViews` / One UI, a lewy górny turkusowy rozbłysk został przesunięty wyżej w sam narożnik z dala od etykiety `Ter.:` / `Nast.:`.

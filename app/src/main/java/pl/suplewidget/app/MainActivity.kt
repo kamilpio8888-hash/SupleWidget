@@ -949,11 +949,7 @@ class MainActivity : AppCompatActivity() {
                 R.drawable.bg_obsidian_panel
             }
         )
-        val secondaryPanelRes = if (isNewYearTheme) {
-            R.drawable.bg_obsidian_panel_new_year_glass
-        } else {
-            R.drawable.bg_obsidian_panel
-        }
+        val secondaryPanelRes = obsidianPanelBgRes(activeTheme)
         panelInteractions.setBackgroundResource(secondaryPanelRes)
         panelLast7Card.setBackgroundResource(secondaryPanelRes)
         panelStockCard.setBackgroundResource(secondaryPanelRes)
@@ -985,6 +981,14 @@ class MainActivity : AppCompatActivity() {
             enabled = enableForegroundSnow,
             style = overlayStyle
         )
+    }
+
+    private fun obsidianPanelBgRes(theme: AppThemeMode = repo.getSettings().effectiveThemeMode()): Int {
+        return if (theme == AppThemeMode.NEW_YEAR) {
+            R.drawable.bg_obsidian_panel_new_year_glass
+        } else {
+            R.drawable.bg_obsidian_panel
+        }
     }
 
     // =========================================================================
@@ -3151,10 +3155,11 @@ class MainActivity : AppCompatActivity() {
             ).apply { topMargin = (2 * d).toInt() }
         })
 
+        val historyPanelBg = obsidianPanelBgRes()
         // Karta 1: Kompaktowe podsumowanie 7 dni + segmentowany pasek Ostatnie 7 dni
         val reportCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundResource(R.drawable.bg_obsidian_panel)
+            setBackgroundResource(historyPanelBg)
             setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (14 * d).toInt())
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -3235,7 +3240,7 @@ class MainActivity : AppCompatActivity() {
         // Karta 2: Kalendarz miesieczny
         val calCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundResource(R.drawable.bg_obsidian_panel)
+            setBackgroundResource(historyPanelBg)
             setPadding((14 * d).toInt(), (14 * d).toInt(), (14 * d).toInt(), (14 * d).toInt())
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -5197,8 +5202,9 @@ class MainActivity : AppCompatActivity() {
             ).apply { topMargin = (2 * d).toInt() }
         })
 
+        val toolsPanelBg = obsidianPanelBgRes()
         val mainToolsGroup = SupleSheetUi.createGroupCard(this, "Analiza i harmonogramy").apply {
-            setBackgroundResource(R.drawable.bg_obsidian_panel)
+            setBackgroundResource(toolsPanelBg)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -5232,7 +5238,7 @@ class MainActivity : AppCompatActivity() {
         tabToolsContainer.addView(mainToolsGroup)
 
         val extraToolsGroup = SupleSheetUi.createGroupCard(this, "Dane").apply {
-            setBackgroundResource(R.drawable.bg_obsidian_panel)
+            setBackgroundResource(toolsPanelBg)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT

@@ -55,9 +55,9 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:autoStart="true"
-        android:flipInterval="750"
-        android:inAnimation="@android:anim/fade_in"
-        android:outAnimation="@android:anim/fade_out"
+        android:flipInterval="550"
+        android:inAnimation="@anim/new_year_fade_in"
+        android:outAnimation="@anim/new_year_fade_out"
         android:visibility="gone">
 
         <ImageView
@@ -83,6 +83,20 @@
 
         <ImageView
             android:id="@+id/iv_c_ny_frame_3"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@null"
+            android:scaleType="fitXY" />
+
+        <ImageView
+            android:id="@+id/iv_c_ny_frame_4"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@null"
+            android:scaleType="fitXY" />
+
+        <ImageView
+            android:id="@+id/iv_c_ny_frame_5"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:contentDescription="@null"

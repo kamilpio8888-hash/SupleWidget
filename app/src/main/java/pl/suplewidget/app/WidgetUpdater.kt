@@ -89,12 +89,16 @@ object WidgetUpdater {
     )
 
     private val FULL_NY_FRAME_IDS = intArrayOf(
-        R.id.iv_ny_frame_0, R.id.iv_ny_frame_1, R.id.iv_ny_frame_2, R.id.iv_ny_frame_3
+        R.id.iv_ny_frame_0, R.id.iv_ny_frame_1, R.id.iv_ny_frame_2,
+        R.id.iv_ny_frame_3, R.id.iv_ny_frame_4, R.id.iv_ny_frame_5
     )
 
     private val COMPACT_NY_FRAME_IDS = intArrayOf(
-        R.id.iv_c_ny_frame_0, R.id.iv_c_ny_frame_1, R.id.iv_c_ny_frame_2, R.id.iv_c_ny_frame_3
+        R.id.iv_c_ny_frame_0, R.id.iv_c_ny_frame_1, R.id.iv_c_ny_frame_2,
+        R.id.iv_c_ny_frame_3, R.id.iv_c_ny_frame_4, R.id.iv_c_ny_frame_5
     )
+
+    private val CELEBRATION_STEP_DELAYS_MS = longArrayOf(270L, 300L, 280L, 250L)
 
     private val celebrationSeqToken = AtomicLong(0L)
     private val celebrationExecutor by lazy { Executors.newCachedThreadPool() }
@@ -107,7 +111,7 @@ object WidgetUpdater {
     }
 
     /**
-     * Uruchamia 4-klatkowa sekwencje celebracyjna (~1.4 s, krok co 350 ms) na widgetach 4x2 i 4x1
+     * Uruchamia dynamiczna 4-klatkowa sekwencje celebracyjna (~1.1 s, krok co ~280 ms) na widgetach 4x2 i 4x1
      * w ramach BroadcastReceiver.goAsync(), z bezpiecznym anulowaniem przy szybkim ponownym kliknieciu.
      */
     fun playNewYearWidgetCelebration(
@@ -172,13 +176,13 @@ object WidgetUpdater {
                     }
 
                     try {
-                        Thread.sleep(350L)
+                        Thread.sleep(CELEBRATION_STEP_DELAYS_MS.getOrElse(step) { 280L })
                     } catch (_: InterruptedException) {
                         return@execute
                     }
                 }
 
-                // Powrot do standardowego zapetlonego ViewFlippera po zakonczeniu sekwencji (~1.4 s)
+                // Powrot do standardowego zapetlonego ViewFlippera po zakonczeniu sekwencji (~1.1 s)
                 if (celebrationSeqToken.get() == myToken) {
                     fullIds.forEach { id ->
                         val restore = RemoteViews(appCtx.packageName, R.layout.widget_supplements).apply {
@@ -406,7 +410,7 @@ object WidgetUpdater {
                     widthDp = widgetWidthDp,
                     heightDp = widgetHeightDp,
                     isCompact = false,
-                    frameIndex = 0
+                    frameIndex = 1
                 )
                 views.setViewVisibility(R.id.vf_widget_new_year, View.GONE)
                 views.setImageViewBitmap(R.id.iv_widget_new_year_burst, staticFrame)
@@ -459,6 +463,19 @@ object WidgetUpdater {
             }
         )
         views.setTextColor(R.id.tv_header_status, palette.textPrimary)
+        val density = context.resources.displayMetrics.density
+        views.setInt(
+            R.id.tv_header_status,
+            "setBackgroundResource",
+            if (isNewYear) R.drawable.bg_header_status_pill_new_year else 0
+        )
+        views.setViewPadding(
+            R.id.tv_header_status,
+            if (isNewYear) (7f * density).toInt() else 0,
+            if (isNewYear) (2f * density).toInt() else 0,
+            if (isNewYear) (7f * density).toInt() else 0,
+            if (isNewYear) (2f * density).toInt() else 0
+        )
         val rightHeaderStats = if (best > streak) {
             "🏆 ${best}d • ${dailyPct}%"
         } else {
@@ -946,7 +963,7 @@ object WidgetUpdater {
                     widthDp = widgetWidthDp,
                     heightDp = widgetHeightDp,
                     isCompact = true,
-                    frameIndex = 0
+                    frameIndex = 1
                 )
                 views.setViewVisibility(R.id.vf_c_widget_new_year, View.GONE)
                 views.setImageViewBitmap(R.id.c_iv_new_year_burst, staticFrame)
