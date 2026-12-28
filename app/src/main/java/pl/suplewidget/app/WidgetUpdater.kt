@@ -102,18 +102,19 @@ object WidgetUpdater {
     private val CELEBRATION_STEP_DELAYS_MS = longArrayOf(240L, 300L, 260L)
 
     /**
-     * Okolicznosciowy podpis na gornej belce widgetu przy 100% dawek w motywie Nowy Rok.
-     * - W grudniu wylicza rok = bieżący rok + 1; w styczniu (i innych miesiacach) bieżący rok.
-     * - 2-3 stycznia: „100% • Mocny start <ROK>!”
-     * - 30-31 grudnia, 1 stycznia oraz recznie wymuszony NEW_YEAR poza 2-3 stycznia: „100% • Szczęśliwego <ROK>!”
+     * Okolicznosciowy podpis na gornej belce widgetu przy 100% dawek w motywie Nowy Rok
+     * (prawa pigulka wyswietla juz „100%”, wiec srodkowy podpis jest zwiezly i zawsze miesci sie w calosci).
+     * - W grudniu wylicza rok = biezacy rok + 1; w styczniu (i innych miesiacach) biezacy rok.
+     * - 2-3 stycznia: „Mocny start <ROK>!”
+     * - 30-31 grudnia, 1 stycznia oraz recznie wymuszony NEW_YEAR poza 2-3 stycznia: „Szczęśliwego <ROK>!”
      */
     internal fun formatNewYearFullDayHeaderText(date: LocalDate): String {
         val celebrationYear = if (date.monthValue == 12) date.year + 1 else date.year
         val isJan2Or3 = date.monthValue == 1 && (date.dayOfMonth == 2 || date.dayOfMonth == 3)
         return if (isJan2Or3) {
-            "100% • Mocny start $celebrationYear!"
+            "Mocny start $celebrationYear!"
         } else {
-            "100% • Szczęśliwego $celebrationYear!"
+            "Szczęśliwego $celebrationYear!"
         }
     }
 

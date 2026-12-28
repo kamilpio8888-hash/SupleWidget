@@ -966,6 +966,46 @@ data class WidgetSettings(
         return seasonalThemeMode.resolveSeasonalCategory(date)
     }
 
+    fun formatThemeEntrySummary(date: LocalDate = LocalDate.now()): String {
+        val activeName = when (effectiveThemeMode(date)) {
+            AppThemeMode.WINTER -> "Zimowy mróz"
+            AppThemeMode.NEW_YEAR -> "Nowy Rok"
+            AppThemeMode.CHRISTMAS -> "Lampki"
+            AppThemeMode.DARK -> "Klasyczny"
+            AppThemeMode.LIGHT -> "Jasny"
+            AppThemeMode.MATERIAL_YOU -> "Material You"
+        }
+        return if (seasonalThemeMode == SeasonalThemeMode.AUTO) {
+            "Auto sezonowy • Teraz: $activeName"
+        } else {
+            "Ręczny • $activeName"
+        }
+    }
+
+    fun withAutoSeasonalEnabled(enabled: Boolean, date: LocalDate = LocalDate.now()): WidgetSettings {
+        if (enabled) {
+            return copy(
+                themeMode = baseNonFestiveTheme(),
+                seasonalThemeMode = SeasonalThemeMode.AUTO,
+                autoSeasonalThemeEnabled = true
+            )
+        }
+        return withManualThemeSelection(effectiveThemeMode(date))
+    }
+
+    fun withManualThemeSelection(mode: AppThemeMode): WidgetSettings {
+        val mappedSeasonal = when (mode) {
+            AppThemeMode.NEW_YEAR -> SeasonalThemeMode.NEW_YEAR
+            AppThemeMode.WINTER -> SeasonalThemeMode.WINTER_FROST
+            else -> SeasonalThemeMode.CLASSIC
+        }
+        return copy(
+            themeMode = mode,
+            seasonalThemeMode = mappedSeasonal,
+            autoSeasonalThemeEnabled = false
+        )
+    }
+
     fun seasonalPhaseDescription(date: LocalDate = LocalDate.now()): String {
         val active = effectiveThemeMode(date)
         return when (seasonalThemeMode) {

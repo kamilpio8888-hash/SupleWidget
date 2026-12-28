@@ -165,16 +165,62 @@ class SeasonalThemeModeTest {
     }
 
     @Test
-    fun `formatNewYearFullDayHeaderText returns dynamic year and holiday wording across dates`() {
-        assertEquals("100% • Szczęśliwego 2027!", WidgetUpdater.formatNewYearFullDayHeaderText(LocalDate.of(2026, 12, 30)))
-        assertEquals("100% • Szczęśliwego 2027!", WidgetUpdater.formatNewYearFullDayHeaderText(LocalDate.of(2026, 12, 31)))
-        assertEquals("100% • Szczęśliwego 2027!", WidgetUpdater.formatNewYearFullDayHeaderText(LocalDate.of(2027, 1, 1)))
-        assertEquals("100% • Mocny start 2027!", WidgetUpdater.formatNewYearFullDayHeaderText(LocalDate.of(2027, 1, 2)))
-        assertEquals("100% • Mocny start 2027!", WidgetUpdater.formatNewYearFullDayHeaderText(LocalDate.of(2027, 1, 3)))
+    fun `formatNewYearFullDayHeaderText returns compact dynamic year wording without redundant 100 percent prefix`() {
+        assertEquals("Szczęśliwego 2027!", WidgetUpdater.formatNewYearFullDayHeaderText(LocalDate.of(2026, 12, 30)))
+        assertEquals("Szczęśliwego 2027!", WidgetUpdater.formatNewYearFullDayHeaderText(LocalDate.of(2026, 12, 31)))
+        assertEquals("Szczęśliwego 2027!", WidgetUpdater.formatNewYearFullDayHeaderText(LocalDate.of(2027, 1, 1)))
+        assertEquals("Mocny start 2027!", WidgetUpdater.formatNewYearFullDayHeaderText(LocalDate.of(2027, 1, 2)))
+        assertEquals("Mocny start 2027!", WidgetUpdater.formatNewYearFullDayHeaderText(LocalDate.of(2027, 1, 3)))
         // Tryb NEW_YEAR wymuszony recznie poza 2-3 stycznia
-        assertEquals("100% • Szczęśliwego 2027!", WidgetUpdater.formatNewYearFullDayHeaderText(LocalDate.of(2026, 12, 28)))
-        assertEquals("100% • Szczęśliwego 2027!", WidgetUpdater.formatNewYearFullDayHeaderText(LocalDate.of(2027, 5, 15)))
-        assertEquals("100% • Szczęśliwego 2028!", WidgetUpdater.formatNewYearFullDayHeaderText(LocalDate.of(2027, 12, 31)))
+        assertEquals("Szczęśliwego 2027!", WidgetUpdater.formatNewYearFullDayHeaderText(LocalDate.of(2026, 12, 28)))
+        assertEquals("Szczęśliwego 2027!", WidgetUpdater.formatNewYearFullDayHeaderText(LocalDate.of(2027, 5, 15)))
+        assertEquals("Szczęśliwego 2028!", WidgetUpdater.formatNewYearFullDayHeaderText(LocalDate.of(2027, 12, 31)))
+    }
+
+    @Test
+    fun `flat theme picker toggles AUTO and manual themes cleanly while preserving Lampki mode`() {
+        val dec28 = LocalDate.of(2026, 12, 28)
+        val dec31 = LocalDate.of(2026, 12, 31)
+        val may15 = LocalDate.of(2027, 5, 15)
+
+        // Start w trybie AUTO (28.12 -> Zimowy mroz)
+        val autoSettings = WidgetSettings(
+            themeMode = AppThemeMode.DARK,
+            seasonalThemeMode = SeasonalThemeMode.AUTO,
+            autoSeasonalThemeEnabled = true
+        )
+        assertEquals("Auto sezonowy • Teraz: Zimowy mróz", autoSettings.formatThemeEntrySummary(dec28))
+        assertEquals("Auto sezonowy • Teraz: Nowy Rok", autoSettings.formatThemeEntrySummary(dec31))
+        assertEquals("Auto sezonowy • Teraz: Klasyczny", autoSettings.formatThemeEntrySummary(may15))
+
+        // Klikniecie kafelka Nowy Rok automatycznie wylacza AUTO
+        val manualNewYear = autoSettings.withManualThemeSelection(AppThemeMode.NEW_YEAR)
+        assertEquals(SeasonalThemeMode.NEW_YEAR, manualNewYear.seasonalThemeMode)
+        org.junit.Assert.assertFalse(manualNewYear.autoSeasonalThemeEnabled)
+        assertEquals(AppThemeMode.NEW_YEAR, manualNewYear.effectiveThemeMode(may15))
+        assertEquals("Ręczny • Nowy Rok", manualNewYear.formatThemeEntrySummary(may15))
+
+        // Klikniecie kafelka Lampki (CHRISTMAS) wylacza AUTO i zachowuje motyw CHRISTMAS niezaleznie od daty
+        val manualChristmas = autoSettings.withManualThemeSelection(AppThemeMode.CHRISTMAS)
+        assertEquals(AppThemeMode.CHRISTMAS, manualChristmas.themeMode)
+        assertEquals(SeasonalThemeMode.CLASSIC, manualChristmas.seasonalThemeMode)
+        org.junit.Assert.assertFalse(manualChristmas.autoSeasonalThemeEnabled)
+        assertEquals(AppThemeMode.CHRISTMAS, manualChristmas.effectiveThemeMode(dec31))
+        assertEquals(AppThemeMode.CHRISTMAS, manualChristmas.effectiveThemeMode(may15))
+        assertEquals("Ręczny • Lampki", manualChristmas.formatThemeEntrySummary(dec31))
+
+        // Ponowne wlaczenie przelacznika Auto sezonowy przywraca logike kalendarzowa
+        val backToAuto = manualChristmas.withAutoSeasonalEnabled(true, dec31)
+        assertEquals(SeasonalThemeMode.AUTO, backToAuto.seasonalThemeMode)
+        org.junit.Assert.assertTrue(backToAuto.autoSeasonalThemeEnabled)
+        assertEquals(AppThemeMode.NEW_YEAR, backToAuto.effectiveThemeMode(dec31))
+        assertEquals(AppThemeMode.WINTER, backToAuto.effectiveThemeMode(dec28))
+
+        // Wylaczenie przelacznika Auto sezonowy zamraza biezacy aktywny motyw jako reczny
+        val frozenFromAuto = backToAuto.withAutoSeasonalEnabled(false, dec31)
+        assertEquals(SeasonalThemeMode.NEW_YEAR, frozenFromAuto.seasonalThemeMode)
+        org.junit.Assert.assertFalse(frozenFromAuto.autoSeasonalThemeEnabled)
+        assertEquals(AppThemeMode.NEW_YEAR, frozenFromAuto.effectiveThemeMode(may15))
     }
 
     @Test
