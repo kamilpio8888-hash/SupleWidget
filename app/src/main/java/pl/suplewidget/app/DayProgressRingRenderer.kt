@@ -254,7 +254,7 @@ object DayProgressRingRenderer {
         val innerFillColor = when (spec.status) {
             DayRingStatus.FROZEN -> if (lightSurface) Color.parseColor("#E0F2FE") else Color.parseColor("#D9102A43")
             DayRingStatus.FULL -> if (lightSurface) Color.parseColor("#ECFDF5") else Color.parseColor("#E00A191A")
-            DayRingStatus.PAST_MISSED -> if (lightSurface) Color.parseColor("#FEF2F2") else Color.parseColor("#DB1A0E15")
+            DayRingStatus.PAST_MISSED -> if (lightSurface) Color.parseColor("#FEF2F2") else Color.parseColor("#DE170C14")
             DayRingStatus.FUTURE -> if (lightSurface) Color.parseColor("#80F1F5F9") else Color.parseColor("#590B131E")
             else -> if (lightSurface) Color.parseColor("#F1F5F9") else Color.parseColor("#D90B1422")
         }
@@ -267,8 +267,8 @@ object DayProgressRingRenderer {
             DayRingStatus.TODAY_IN_PROGRESS -> Color.parseColor("#3D2DD4BF")
             else -> Color.parseColor("#4010B981")
         }
-        val missedColor = if (lightSurface) Color.parseColor("#DC2626") else Color.parseColor("#F43F5E")
-        val missedGlowColor = Color.parseColor("#2EF43F5E")
+        val missedColor = if (lightSurface) Color.parseColor("#DC2626") else Color.parseColor("#FF4D6D")
+        val missedGlowColor = Color.parseColor("#59F43F5E")
         val pendingColor = if (lightSurface) Color.parseColor("#CBD5E1") else Color.parseColor("#475569")
         val frozenRingColor = if (lightSurface) Color.parseColor("#0284C7") else Color.parseColor("#38BDF8")
         val mutedRingColor = if (lightSurface) Color.parseColor("#CBD5E1") else Color.parseColor("#3B4D63")
@@ -402,7 +402,7 @@ object DayProgressRingRenderer {
                     DayRingStatus.FUTURE -> if (lightSurface) Color.parseColor("#94A3B8") else Color.parseColor("#64748B")
                     DayRingStatus.DAY_OFF -> Color.parseColor("#94A3B8")
                     DayRingStatus.FULL -> if (lightSurface) Color.parseColor("#059669") else Color.parseColor("#34D399")
-                    DayRingStatus.PAST_MISSED -> if (lightSurface) Color.parseColor("#DC2626") else Color.parseColor("#FCA5A5")
+                    DayRingStatus.PAST_MISSED -> if (lightSurface) Color.parseColor("#DC2626") else Color.parseColor("#FECDD3")
                     else -> if (lightSurface) Color.parseColor("#0F172A") else Color.parseColor("#F8FAFC")
                 }
                 drawCenteredText(canvas, cx, cy, size, centerTextOverride!!, txtColor)
@@ -417,7 +417,7 @@ object DayProgressRingRenderer {
             spec.centerText.isNotEmpty() -> {
                 val txtColor = when (spec.status) {
                     DayRingStatus.DAY_OFF -> Color.parseColor("#94A3B8")
-                    DayRingStatus.PAST_MISSED -> if (lightSurface) Color.parseColor("#DC2626") else Color.parseColor("#FCA5A5")
+                    DayRingStatus.PAST_MISSED -> if (lightSurface) Color.parseColor("#DC2626") else Color.parseColor("#FECDD3")
                     else -> if (lightSurface) Color.parseColor("#0F172A") else Color.parseColor("#F8FAFC")
                 }
                 drawCenteredText(canvas, cx, cy, size, spec.centerText, txtColor)
@@ -477,6 +477,13 @@ object DayProgressRingRenderer {
                 val remSweep = (360f - takenSweep).coerceAtLeast(0f)
 
                 if (remSweep > 0.5f) {
+                    if (glowPaint != null && unfilledGlowColor != null) {
+                        val prevGlowCap = glowPaint.strokeCap
+                        glowPaint.strokeCap = Paint.Cap.BUTT
+                        glowPaint.color = unfilledGlowColor
+                        canvas.drawArc(oval, -90f + takenSweep, remSweep, false, glowPaint)
+                        glowPaint.strokeCap = prevGlowCap
+                    }
                     arcPaint.color = unfilledColor
                     canvas.drawArc(oval, -90f + takenSweep, remSweep, false, arcPaint)
                 }

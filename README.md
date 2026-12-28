@@ -1,6 +1,11 @@
-# SupleWidget 7.9 — Segmentowane Obręcze Postępu „Ostatnie 7 dni”
+# SupleWidget 8.0 — Dopracowane Karty, Etykiety „Ter./Nast.” i Kontrast Obręczy
 
 Nowoczesna aplikacja do śledzenia suplementacji z inteligentnie skalowanymi widgetami (4×2 i 4×1), cyklowaniem, sumowaniem składników, szybkim licznikiem wody i podświetlaniem krawędziowym (*OLED Edge Lighting*).
+
+## Co nowego w v8.0
+- **Czysty górny wiersz zaliczonych kart zestawów (Pulpit):** usunięto nadmiarowe zielone kółko `✓` obok ikony w górnym pasku karty po zaliczeniu 100% dawek, dzięki czemu plakietka zestawu (np. `4 w 1`) i przycisk edycji (ołówek) mają pełny margines i nigdy nie są przycinane.
+- **Rozróżnienie `Ter.:` i `Nast.:` na górnej belce widgetu:** etykieta kolejnego suplementu pokazuje `Ter.:` wyłącznie wtedy, gdy aktualna godzina mieści się w bieżącej porze dnia suplementu, w oknie `±60 min` od jego przewidywanej godziny lub dawka jest już aktywna/zaległa; w przypadku późniejszej pory dnia (np. wieczornej Kreatyny o `~20:12` oglądanej o `15:48`) wyświetla `Nast.:`.
+- **Wyraźniejszy kontrast czerwonych segmentów pominiętych dawek:** wzmocniono karmazynowy odcień (`#FF4D6D`), poświatę (`#59F43F5E`) oraz kontrast napisu w środku obręczy w `DayProgressRingRenderer` (również w trybie ciągłym dla > 8 dawek), zapewniając jednakową czytelność na Pulpicie, w Historii i na widgecie.
 
 ## Co nowego w v7.9
 - **Segmentowane obręcze postępu w „Ostatnie 7 dni” i „Historii”:** zastąpiono pełne kółka i pomarańczową pigułkę „½” wspólnym, antyaliasowanym rendererem obręczy (`DayProgressRingRenderer`) — identycznym na widgecie 4×2 (Bitmap w `RemoteViews`) oraz w aplikacji (Pulpit i zakładka Historia). Liczba segmentów odpowiada liczbie zaplanowanych dawek (1 = pełny okrąg, 2–8 = wyraźne równe segmenty z przerwami, > 8 = płynny pierścień dwukolorowy).

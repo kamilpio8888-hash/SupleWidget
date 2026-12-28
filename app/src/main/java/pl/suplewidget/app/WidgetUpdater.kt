@@ -12,7 +12,10 @@ import android.view.View
 import android.widget.RemoteViews
 import androidx.core.content.ContextCompat
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.YearMonth
+import java.time.temporal.ChronoUnit
+import kotlin.math.abs
 
 object WidgetUpdater {
 
@@ -297,6 +300,7 @@ object WidgetUpdater {
         views.setTextColor(R.id.tv_header_stats, if (isChristmas) Color.parseColor("#FEF3C7") else palette.textSecondary)
         views.setInt(R.id.tv_header_stats, "setBackgroundResource", palette.headerStatPillBg)
 
+        val nowTime = LocalTime.now()
         val nextPending = activeToday.firstOrNull { repo.getCount(it.id, today) < it.targetPerDay }
         val statusText = when {
             todaySummary.isFrozen -> "❄️ Passa zamrożona"
@@ -305,16 +309,14 @@ object WidgetUpdater {
             else -> {
                 val c = repo.getCount(nextPending.id, today)
                 val nextResolved = repo.getNextResolvedReminder(nextPending, c, today)
-                val nextTime = nextResolved?.let {
-                    if (it.isLearned) "~${it.formattedHabitTime()}" else it.formattedHabitTime()
-                }
-                if (nextTime != null) {
-                    "Ter.: ${nextPending.displayWidgetName()} ($nextTime)"
-                } else if (nextPending.targetPerDay > 1) {
-                    "Ter.: ${nextPending.displayWidgetName()} ($c/${nextPending.targetPerDay})"
-                } else {
-                    "Ter.: ${nextPending.displayWidgetName()}"
-                }
+                val isDueNow = repo.isDoseDueNow(nextPending, c, today, nowTime)
+                formatUpcomingHeaderStatus(
+                    item = nextPending,
+                    currentCount = c,
+                    nextResolved = nextResolved,
+                    now = nowTime,
+                    isDoseDueNow = isDueNow
+                )
             }
         }
         views.setTextViewText(R.id.tv_header_status, statusText)
@@ -1062,6 +1064,68 @@ object WidgetUpdater {
                 textSecondary = Color.parseColor("#94A3B8"),
                 textMuted = Color.parseColor("#94A3B8")
             )
+        }
+    }
+
+    internal const val UPCOMING_NEAR_WINDOW_MINUTES = 60L
+
+    internal fun isTimeInBlock(now: LocalTime, block: TimeOfDayBlock): Boolean {
+        val hour = now.hour
+        return when (block) {
+            TimeOfDayBlock.MORNING -> hour in 5..11
+            TimeOfDayBlock.POST_WORKOUT -> hour in 12..17
+            TimeOfDayBlock.EVENING -> hour in 18..23
+        }
+    }
+
+    internal fun resolveTargetBlockForDose(item: SupplementItem, currentCount: Int): TimeOfDayBlock? {
+        val orderedBlocks = item.orderedTimeBlocks()
+        if (orderedBlocks.isEmpty()) return null
+        val target = item.targetPerDay.coerceAtLeast(1)
+        return orderedBlocks.firstOrNull { block ->
+            item.expectedCountAfterBlock(block, target) > currentCount
+        } ?: orderedBlocks.lastOrNull()
+    }
+
+    internal fun resolveUpcomingHeaderPrefix(
+        item: SupplementItem,
+        currentCount: Int,
+        expectedTime: LocalTime?,
+        now: LocalTime,
+        isDoseDueNow: Boolean = false
+    ): String {
+        if (isDoseDueNow) return "Ter.:"
+        val targetBlock = resolveTargetBlockForDose(item, currentCount)
+        if (targetBlock != null && isTimeInBlock(now, targetBlock)) {
+            return "Ter.:"
+        }
+        if (expectedTime != null && abs(ChronoUnit.MINUTES.between(now, expectedTime)) <= UPCOMING_NEAR_WINDOW_MINUTES) {
+            return "Ter.:"
+        }
+        return "Nast.:"
+    }
+
+    internal fun formatUpcomingHeaderStatus(
+        item: SupplementItem,
+        currentCount: Int,
+        nextResolved: ResolvedReminder?,
+        now: LocalTime,
+        isDoseDueNow: Boolean = false
+    ): String {
+        val prefix = resolveUpcomingHeaderPrefix(
+            item = item,
+            currentCount = currentCount,
+            expectedTime = nextResolved?.habitTime,
+            now = now,
+            isDoseDueNow = isDoseDueNow
+        )
+        val nextTime = nextResolved?.let {
+            if (it.isLearned) "~${it.formattedHabitTime()}" else it.formattedHabitTime()
+        }
+        return when {
+            nextTime != null -> "$prefix ${item.displayWidgetName()} ($nextTime)"
+            item.targetPerDay > 1 -> "$prefix ${item.displayWidgetName()} ($currentCount/${item.targetPerDay})"
+            else -> "$prefix ${item.displayWidgetName()}"
         }
     }
 }

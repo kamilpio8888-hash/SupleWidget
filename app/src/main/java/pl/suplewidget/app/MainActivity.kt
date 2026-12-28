@@ -1559,20 +1559,6 @@ class MainActivity : AppCompatActivity() {
 
         topRow.addView(iconView)
         topRow.addView(spacer)
-        if (isDone) {
-            val doneCheck = TextView(this).apply {
-                layoutParams = LinearLayout.LayoutParams((26 * d).toInt(), (26 * d).toInt()).apply {
-                    marginEnd = (5 * d).toInt()
-                }
-                gravity = Gravity.CENTER
-                text = "✓"
-                textSize = 13f
-                setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor("#34D399"))
-                setBackgroundResource(R.drawable.bg_pill_done)
-            }
-            topRow.addView(doneCheck)
-        }
         if (showDueGlow) {
             val duePill = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
