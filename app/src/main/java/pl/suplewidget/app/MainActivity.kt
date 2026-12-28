@@ -3416,10 +3416,11 @@ class MainActivity : AppCompatActivity() {
                                 DayProgressRingRenderer.createDrawable(
                                     day = day,
                                     lightSurface = false,
-                                    centerTextOverride = if (day.isFrozen) null else day.date.dayOfMonth.toString()
+                                    centerTextOverride = day.date.dayOfMonth.toString(),
+                                    frozenCornerBadge = day.isFrozen
                                 )
                             )
-                            alpha = if (day.isFuture) 0.45f else 1f
+                            alpha = if (day.isFuture || day.isBeforeHistoryStart) 0.45f else 1f
                             if (!day.isFuture) {
                                 setOnClickListener {
                                     showEditDayDialog(day.date, fmt.format(day.date))

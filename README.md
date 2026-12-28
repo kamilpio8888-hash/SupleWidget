@@ -1,6 +1,11 @@
-# SupleWidget 8.0 — Dopracowane Karty, Etykiety „Ter./Nast.” i Kontrast Obręczy
+# SupleWidget 8.1 — Realny Kalendarz Miesięczny, Odznaki Zamrożenia i Rekord z Historii
 
 Nowoczesna aplikacja do śledzenia suplementacji z inteligentnie skalowanymi widgetami (4×2 i 4×1), cyklowaniem, sumowaniem składników, szybkim licznikiem wody i podświetlaniem krawędziowym (*OLED Edge Lighting*).
+
+## Co nowego w v8.1
+- **Wygaszone dni sprzed startu aplikacji i realny procent miesiąca:** wyznaczono datę startu historii użytkownika (`firstActiveDate` — najwcześniejszy dzień z przyjętą dawką lub zamrożeniem; przy pustej historii — dziś). Dni wcześniejsze niż start w kalendarzu miesięcznym wyświetlają się neutralnie i przygaszone (jak dni przyszłe, bez czerwonych segmentów, przy zachowaniu możliwości kliknięcia i uzupełnienia wstecz), a procent miesiąca (w kalendarzu oraz na Pulpicie) jest liczony wyłącznie od `max(1. dzień miesiąca, firstActiveDate)` do `min(ostatni dzień miesiąca, dziś)` z wyłączeniem dni zamrożonych.
+- **Widoczne numery dni na zamrożonych datach w kalendarzu miesięcznym:** w zakładce „Historia” zamrożone dni zachowują wyraźny numer dnia pośrodku niebieskiej mroźnej obręczy, a mały znaczek płatka śniegu (❄️) przeniesiono jako mini-odznakę w prawy górny narożnik kółka (w pasku „Ostatnie 7 dni” na Pulpicie, w Raporcie 7 dni i na widgecie 4×2 zachowano pełny płatek w środku).
+- **Spójny rekord passy wyliczany na bieżąco z historii:** `getBestStreak` oblicza najdłuższą serię bezpośrednio z zapisanej historii (z uwzględnieniem dni zamrożonych podtrzymujących passę), dzięki czemu cofnięcie dawki lub testy nie pozostawiają zawyżonego, nieaktualnego rekordu.
 
 ## Co nowego w v8.0
 - **Czysty górny wiersz zaliczonych kart zestawów (Pulpit):** usunięto nadmiarowe zielone kółko `✓` obok ikony w górnym pasku karty po zaliczeniu 100% dawek, dzięki czemu plakietka zestawu (np. `4 w 1`) i przycisk edycji (ołówek) mają pełny margines i nigdy nie są przycinane.

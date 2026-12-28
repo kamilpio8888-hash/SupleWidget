@@ -473,10 +473,6 @@ class SupplementRepository(context: Context) {
             }
         }
 
-        val currentStreak = getCurrentStreak()
-        if (currentStreak > getBestStreakRaw()) {
-            prefs.edit().putInt(KEY_BEST_STREAK, currentStreak).apply()
-        }
         return clamped
     }
 
@@ -1181,19 +1177,68 @@ class SupplementRepository(context: Context) {
         return streak
     }
 
-    private fun getBestStreakRaw(): Int = prefs.getInt(KEY_BEST_STREAK, 0)
+    /**
+     * Wyznacza najwczesniejsza date w zapisanej historii z jakakolwiek wzieta dawka
+     * lub dniem zamrozonym (nie pozniejsza niz today). Gdy historia jest pusta, zwraca today.
+     */
+    fun getFirstActiveDate(today: LocalDate = LocalDate.now()): LocalDate {
+        var earliest: LocalDate? = null
+
+        fun considerDate(rawDate: String) {
+            if (rawDate.length != 10) return
+            val parsed = try {
+                LocalDate.parse(rawDate, dateFormatter)
+            } catch (_: Exception) {
+                null
+            } ?: return
+            if (!parsed.isAfter(today)) {
+                if (earliest == null || parsed.isBefore(earliest)) {
+                    earliest = parsed
+                }
+            }
+        }
+
+        prefs.all.forEach { (key, value) ->
+            when {
+                key.startsWith("dose_") && key.length >= 16 && key[key.length - 11] == '_' -> {
+                    if ((value as? Int ?: 0) > 0) {
+                        considerDate(key.takeLast(10))
+                    }
+                }
+                (key.startsWith("vit_cnt_") || key.startsWith("cre_cnt_")) && key.length == 18 -> {
+                    if ((value as? Int ?: 0) > 0) {
+                        considerDate(key.takeLast(10))
+                    }
+                }
+                (key.startsWith("vit_") || key.startsWith("cre_")) && key.length == 14 -> {
+                    if (value == true) {
+                        considerDate(key.takeLast(10))
+                    }
+                }
+            }
+        }
+
+        getFrozenDateStrings().forEach { considerDate(it.trim()) }
+        getTravelModeStartDate()?.let { travelStart ->
+            if (!travelStart.isAfter(today) && (earliest == null || travelStart.isBefore(earliest))) {
+                earliest = travelStart
+            }
+        }
+
+        return earliest ?: today
+    }
 
     fun getBestStreak(today: LocalDate = LocalDate.now()): Int {
-        val storedBest = getBestStreakRaw()
-        val current = getCurrentStreak(today)
-
-        var maxRun = maxOf(storedBest, current)
+        val firstActive = getFirstActiveDate(today)
+        var maxRun = 0
         var run = 0
-        var cursor = today.minusDays(365)
+        var cursor = firstActive
         while (!cursor.isAfter(today)) {
             val summary = getDaySummary(cursor, today)
             when {
-                summary.isDayOff || summary.isFrozen -> { }
+                summary.isDayOff || summary.isFrozen -> {
+                    // Dni wolne i zamrozone podtrzymuja serie bez sztucznego zwiekszania licznika
+                }
                 summary.isFull -> {
                     run++
                     if (run > maxRun) maxRun = run
@@ -1202,32 +1247,35 @@ class SupplementRepository(context: Context) {
             }
             cursor = cursor.plusDays(1)
         }
-        if (maxRun > storedBest) {
+        val storedBest = prefs.getInt(KEY_BEST_STREAK, -1)
+        if (storedBest != maxRun) {
             prefs.edit().putInt(KEY_BEST_STREAK, maxRun).apply()
         }
         return maxRun
     }
 
     fun getMonthlyRegularityPercent(month: YearMonth, today: LocalDate = LocalDate.now()): Int {
-        val lastDay = if (month == YearMonth.from(today)) {
-            today.dayOfMonth
-        } else if (month.isAfter(YearMonth.from(today))) {
-            return 0
-        } else {
-            month.lengthOfMonth()
-        }
+        val firstOfMonth = month.atDay(1)
+        val lastOfMonth = month.atEndOfMonth()
+        val firstActive = getFirstActiveDate(today)
 
-        var activeDaysCount = 0
-        var fullDaysCount = 0
-        for (d in 1..lastDay) {
-            val summary = getDaySummary(month.atDay(d), today)
-            if (!summary.isDayOff && !summary.isFrozen) {
-                activeDaysCount++
-                if (summary.isFull) fullDaysCount++
+        val rangeStart = if (firstActive.isAfter(firstOfMonth)) firstActive else firstOfMonth
+        val rangeEnd = if (today.isBefore(lastOfMonth)) today else lastOfMonth
+        if (rangeStart.isAfter(rangeEnd)) return 0
+
+        var totalCompleted = 0
+        var totalRequired = 0
+        var cursor = rangeStart
+        while (!cursor.isAfter(rangeEnd)) {
+            val summary = getDaySummary(cursor, today)
+            if (!summary.isDayOff && !summary.isFrozen && summary.requiredDoses > 0) {
+                totalCompleted += summary.completedDoses
+                totalRequired += summary.requiredDoses
             }
+            cursor = cursor.plusDays(1)
         }
-        if (activeDaysCount == 0) return 100
-        return ((fullDaysCount * 100.0) / activeDaysCount).toInt().coerceIn(0, 100)
+        if (totalRequired <= 0) return 100
+        return ((totalCompleted * 100.0) / totalRequired).toInt().coerceIn(0, 100)
     }
 
     fun getLast7Days(today: LocalDate = LocalDate.now()): List<DaySummary> {
@@ -1294,8 +1342,15 @@ class SupplementRepository(context: Context) {
     }
 
     fun getMonthSummaries(month: YearMonth, today: LocalDate = LocalDate.now()): List<DaySummary> {
+        val firstActive = getFirstActiveDate(today)
         return (1..month.lengthOfMonth()).map { day ->
-            getDaySummary(month.atDay(day), today)
+            val date = month.atDay(day)
+            val summary = getDaySummary(date, today)
+            if (!summary.isFuture && date.isBefore(firstActive)) {
+                summary.copy(isBeforeHistoryStart = true)
+            } else {
+                summary
+            }
         }
     }
 

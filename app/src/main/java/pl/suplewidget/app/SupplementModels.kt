@@ -795,7 +795,8 @@ data class DaySummary(
     val isDayOff: Boolean,
     val isToday: Boolean,
     val isFuture: Boolean,
-    val isFrozen: Boolean = false
+    val isFrozen: Boolean = false,
+    val isBeforeHistoryStart: Boolean = false
 ) {
     val isFull: Boolean get() = !isDayOff && requiredDoses > 0 && completedDoses >= requiredDoses
     val isPartial: Boolean get() = !isDayOff && !isFrozen && completedDoses > 0 && completedDoses < requiredDoses

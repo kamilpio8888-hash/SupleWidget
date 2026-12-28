@@ -16,7 +16,8 @@ class DayProgressRingRendererTest {
         isToday: Boolean = false,
         isFrozen: Boolean = false,
         isDayOff: Boolean = false,
-        isFuture: Boolean = false
+        isFuture: Boolean = false,
+        isBeforeHistoryStart: Boolean = false
     ) = DaySummary(
         date = baseDate,
         dayShort = "Pn",
@@ -25,7 +26,8 @@ class DayProgressRingRendererTest {
         isDayOff = isDayOff,
         isToday = isToday,
         isFuture = isFuture,
-        isFrozen = isFrozen
+        isFrozen = isFrozen,
+        isBeforeHistoryStart = isBeforeHistoryStart
     )
 
     @Test
@@ -123,5 +125,14 @@ class DayProgressRingRendererTest {
 
         val future = DayProgressRingRenderer.resolveSpec(makeDay(completed = 0, required = 3, isFuture = true))
         assertEquals(DayRingStatus.FUTURE, future.status)
+
+        val preStart = DayProgressRingRenderer.resolveSpec(
+            makeDay(completed = 0, required = 3, isBeforeHistoryStart = true)
+        )
+        assertEquals(DayRingStatus.PRE_START, preStart.status)
+        assertEquals(0, preStart.missedDoses)
+        assertEquals(0, preStart.pendingDoses)
+        assertFalse(preStart.showCheckmark)
+        assertFalse(preStart.showSnowflake)
     }
 }

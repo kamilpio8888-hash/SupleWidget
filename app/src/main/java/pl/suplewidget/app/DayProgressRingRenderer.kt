@@ -18,6 +18,7 @@ import kotlin.math.sin
 enum class DayRingStatus {
     FROZEN,
     FUTURE,
+    PRE_START,
     DAY_OFF,
     FULL,
     TODAY_IN_PROGRESS,
@@ -87,6 +88,20 @@ object DayProgressRingRenderer {
                 takenDoses = 0,
                 missedDoses = 0,
                 pendingDoses = total,
+                centerText = "",
+                showCheckmark = false,
+                showSnowflake = false
+            )
+        }
+
+        if (day.isBeforeHistoryStart) {
+            return DayRingSpec(
+                status = DayRingStatus.PRE_START,
+                renderMode = DayRingRenderMode.SINGLE_CONTINUOUS,
+                totalDoses = total,
+                takenDoses = 0,
+                missedDoses = 0,
+                pendingDoses = 0,
                 centerText = "",
                 showCheckmark = false,
                 showSnowflake = false
@@ -170,7 +185,8 @@ object DayProgressRingRenderer {
         day: DaySummary,
         sizeDp: Int = 28,
         lightSurface: Boolean = false,
-        centerTextOverride: String? = null
+        centerTextOverride: String? = null,
+        frozenCornerBadge: Boolean = false
     ): Bitmap {
         val density = context.resources.displayMetrics.density.coerceAtLeast(1f)
         // Renderujemy w lekkim oversamplingu (min. 2.5x) dla idealnej ostrosci na kazdym launcherze
@@ -185,7 +201,8 @@ object DayProgressRingRenderer {
             height = px.toFloat(),
             spec = spec,
             lightSurface = lightSurface,
-            centerTextOverride = centerTextOverride
+            centerTextOverride = centerTextOverride,
+            frozenCornerBadge = frozenCornerBadge
         )
         return bmp
     }
@@ -196,16 +213,18 @@ object DayProgressRingRenderer {
     fun createDrawable(
         day: DaySummary,
         lightSurface: Boolean = false,
-        centerTextOverride: String? = null
+        centerTextOverride: String? = null,
+        frozenCornerBadge: Boolean = false
     ): Drawable {
         val spec = resolveSpec(day)
-        return DayProgressRingDrawable(spec, lightSurface, centerTextOverride)
+        return DayProgressRingDrawable(spec, lightSurface, centerTextOverride, frozenCornerBadge)
     }
 
     private class DayProgressRingDrawable(
         private val spec: DayRingSpec,
         private val lightSurface: Boolean,
-        private val centerTextOverride: String?
+        private val centerTextOverride: String?,
+        private val frozenCornerBadge: Boolean
     ) : Drawable() {
 
         override fun draw(canvas: Canvas) {
@@ -219,7 +238,8 @@ object DayProgressRingRenderer {
                 height = b.height().toFloat(),
                 spec = spec,
                 lightSurface = lightSurface,
-                centerTextOverride = centerTextOverride
+                centerTextOverride = centerTextOverride,
+                frozenCornerBadge = frozenCornerBadge
             )
             canvas.restore()
         }
@@ -237,7 +257,8 @@ object DayProgressRingRenderer {
         height: Float,
         spec: DayRingSpec,
         lightSurface: Boolean = false,
-        centerTextOverride: String? = null
+        centerTextOverride: String? = null,
+        frozenCornerBadge: Boolean = false
     ) {
         val size = min(width, height)
         if (size <= 2f) return
@@ -255,7 +276,7 @@ object DayProgressRingRenderer {
             DayRingStatus.FROZEN -> if (lightSurface) Color.parseColor("#E0F2FE") else Color.parseColor("#D9102A43")
             DayRingStatus.FULL -> if (lightSurface) Color.parseColor("#ECFDF5") else Color.parseColor("#E00A191A")
             DayRingStatus.PAST_MISSED -> if (lightSurface) Color.parseColor("#FEF2F2") else Color.parseColor("#DE170C14")
-            DayRingStatus.FUTURE -> if (lightSurface) Color.parseColor("#80F1F5F9") else Color.parseColor("#590B131E")
+            DayRingStatus.FUTURE, DayRingStatus.PRE_START -> if (lightSurface) Color.parseColor("#80F1F5F9") else Color.parseColor("#590B131E")
             else -> if (lightSurface) Color.parseColor("#F1F5F9") else Color.parseColor("#D90B1422")
         }
 
@@ -301,7 +322,7 @@ object DayProgressRingRenderer {
                 arcPaint.color = frozenRingColor
                 canvas.drawCircle(cx, cy, radius, arcPaint)
             }
-            DayRingStatus.FUTURE -> {
+            DayRingStatus.FUTURE, DayRingStatus.PRE_START -> {
                 arcPaint.color = mutedRingColor
                 arcPaint.alpha = 110
                 canvas.drawCircle(cx, cy, radius, arcPaint)
@@ -388,9 +409,10 @@ object DayProgressRingRenderer {
         }
 
         // 3. Zawartosc srodka kolka
-        val useOverrideText = !centerTextOverride.isNullOrBlank() && !spec.showSnowflake
+        val showCornerSnowBadge = spec.showSnowflake && frozenCornerBadge && !centerTextOverride.isNullOrBlank()
+        val useOverrideText = !centerTextOverride.isNullOrBlank() && (!spec.showSnowflake || showCornerSnowBadge)
         when {
-            spec.showSnowflake -> drawSnowflake(
+            spec.showSnowflake && !showCornerSnowBadge -> drawSnowflake(
                 canvas = canvas,
                 cx = cx,
                 cy = cy,
@@ -399,7 +421,8 @@ object DayProgressRingRenderer {
             )
             useOverrideText -> {
                 val txtColor = when (spec.status) {
-                    DayRingStatus.FUTURE -> if (lightSurface) Color.parseColor("#94A3B8") else Color.parseColor("#64748B")
+                    DayRingStatus.FUTURE, DayRingStatus.PRE_START -> if (lightSurface) Color.parseColor("#94A3B8") else Color.parseColor("#64748B")
+                    DayRingStatus.FROZEN -> if (lightSurface) Color.parseColor("#0369A1") else Color.parseColor("#E0F2FE")
                     DayRingStatus.DAY_OFF -> Color.parseColor("#94A3B8")
                     DayRingStatus.FULL -> if (lightSurface) Color.parseColor("#059669") else Color.parseColor("#34D399")
                     DayRingStatus.PAST_MISSED -> if (lightSurface) Color.parseColor("#DC2626") else Color.parseColor("#FECDD3")
@@ -422,6 +445,19 @@ object DayProgressRingRenderer {
                 }
                 drawCenteredText(canvas, cx, cy, size, spec.centerText, txtColor)
             }
+        }
+
+        // 4. Mini-odznaka platka sniegu w prawym gornym narozniku (np. w kalendarzu miesiecznym, aby numer dnia pozostal widoczny)
+        if (showCornerSnowBadge) {
+            drawFrozenCornerBadge(
+                canvas = canvas,
+                cx = cx,
+                cy = cy,
+                radius = radius,
+                size = size,
+                width = width,
+                lightSurface = lightSurface
+            )
         }
     }
 
@@ -568,11 +604,56 @@ object DayProgressRingRenderer {
         canvas.drawPath(path, p)
     }
 
-    private fun drawSnowflake(canvas: Canvas, cx: Float, cy: Float, radius: Float, color: Int) {
+    private fun drawFrozenCornerBadge(
+        canvas: Canvas,
+        cx: Float,
+        cy: Float,
+        radius: Float,
+        size: Float,
+        width: Float,
+        lightSurface: Boolean
+    ) {
+        val badgeR = (size * 0.195f).coerceAtLeast(5.5f)
+        val borderWidth = (badgeR * 0.18f).coerceAtLeast(1.2f)
+        val margin = borderWidth * 0.7f + 0.5f
+        val badgeCx = (cx + radius * 0.72f).coerceAtMost(width - badgeR - margin)
+        val badgeCy = (cy - radius * 0.72f).coerceAtLeast(badgeR + margin)
+
+        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            color = if (lightSurface) Color.parseColor("#E0F2FE") else Color.parseColor("#FF0B2239")
+        }
+        canvas.drawCircle(badgeCx, badgeCy, badgeR, bgPaint)
+
+        val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = borderWidth
+            color = if (lightSurface) Color.parseColor("#0284C7") else Color.parseColor("#FF38BDF8")
+        }
+        canvas.drawCircle(badgeCx, badgeCy, badgeR - borderWidth * 0.5f, borderPaint)
+
+        drawSnowflake(
+            canvas = canvas,
+            cx = badgeCx,
+            cy = badgeCy,
+            radius = badgeR * 0.62f,
+            color = if (lightSurface) Color.parseColor("#0284C7") else Color.parseColor("#FFE0F2FE"),
+            minStroke = 1.15f
+        )
+    }
+
+    private fun drawSnowflake(
+        canvas: Canvas,
+        cx: Float,
+        cy: Float,
+        radius: Float,
+        color: Int,
+        minStroke: Float = 1.8f
+    ) {
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             this.color = color
-            strokeWidth = (radius * 0.22f).coerceAtLeast(1.8f)
+            strokeWidth = (radius * 0.22f).coerceAtLeast(minStroke)
             strokeCap = Paint.Cap.ROUND
         }
         val branchLen = radius * 0.32f
