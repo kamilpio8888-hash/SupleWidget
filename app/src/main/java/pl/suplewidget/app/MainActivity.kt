@@ -10,6 +10,7 @@ import android.content.res.ColorStateList
 import android.net.Uri
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.text.Editable
@@ -64,6 +65,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tabHistoryContainer: LinearLayout
     private lateinit var tabSettingsContainer: LinearLayout
     private lateinit var bottomNavScrim: View
+    private lateinit var bottomNavScrimFade: View
+    private lateinit var bottomNavScrimSolid: View
     private lateinit var bottomNavDock: LinearLayout
     private lateinit var btnBottomHome: LinearLayout
     private lateinit var btnBottomTools: LinearLayout
@@ -308,6 +311,8 @@ class MainActivity : AppCompatActivity() {
         tabHistoryContainer = findViewById(R.id.tab_history_container)
         tabSettingsContainer = findViewById(R.id.tab_settings_container)
         bottomNavScrim = findViewById(R.id.bottom_nav_scrim)
+        bottomNavScrimFade = findViewById(R.id.bottom_nav_scrim_fade)
+        bottomNavScrimSolid = findViewById(R.id.bottom_nav_scrim_solid)
         bottomNavDock = findViewById(R.id.bottom_nav_dock)
         btnBottomHome = findViewById(R.id.btn_bottom_home)
         btnBottomTools = findViewById(R.id.btn_bottom_tools)
@@ -1047,6 +1052,19 @@ class MainActivity : AppCompatActivity() {
             else -> R.drawable.bg_app_root
         }
         appRootContainer.setBackgroundResource(bgRes)
+
+        val bottomSolidColor = when (activeTheme) {
+            AppThemeMode.WINTER -> Color.parseColor("#FF060C15")
+            AppThemeMode.CHRISTMAS -> Color.parseColor("#FF160910")
+            else -> Color.parseColor("#FF04070E")
+        }
+        val bottomTransparentColor = bottomSolidColor and 0x00FFFFFF
+        bottomNavScrimFade.background = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(bottomTransparentColor, bottomSolidColor)
+        )
+        bottomNavScrimSolid.setBackgroundColor(bottomSolidColor)
+
         val enableSnow = activeTheme.isFestive && s.festiveAnimationsEnabled
         festiveSnowOverlay.configureFestiveMode(
             enabled = enableSnow,
@@ -1848,26 +1866,16 @@ class MainActivity : AppCompatActivity() {
             val cycleInfo = item.cyclePhaseOn(today)
             val blockPrefix = item.orderedTimeBlocks().joinToString(" / ") { "${it.emoji} ${it.shortLabel}" }
             val singleSub = item.bundledItems.singleOrNull()
-            val doseHint = if (singleSub != null) {
-                val subName = singleSub.name.trim()
-                val doseOnly = singleSub.displayDose()
-                if (subName.isNotBlank() && !subName.equals(item.name.trim(), ignoreCase = true)) {
-                    "$subName • $doseOnly"
-                } else {
-                    doseOnly
-                }
-            } else {
-                item.getDoseSubtitle(count, target)
-            }
+            val primaryDose = singleSub?.displayDose() ?: item.getDoseSubtitle(count, target)
             val blockAlreadyInHint = item.orderedTimeBlocks().any {
-                doseHint.contains(it.label, ignoreCase = true) || doseHint.contains(it.shortLabel, ignoreCase = true)
+                primaryDose.contains(it.label, ignoreCase = true) || primaryDose.contains(it.shortLabel, ignoreCase = true)
             }
             val subLine1 = when {
                 !activeToday && !cycleInfo.isOnPhase -> cycleInfo.shortBadge
                 !activeToday -> "Dzień wolny"
                 isDone -> if (target > 1) "$blockPrefix • Komplet $count/$target" else "$blockPrefix • Zaliczone"
-                blockAlreadyInHint -> if (target > 1) "$count/$target • $doseHint" else doseHint
-                else -> if (target > 1) "$blockPrefix • $count/$target • $doseHint" else "$blockPrefix • $doseHint"
+                blockAlreadyInHint -> if (target > 1) "$count/$target • $primaryDose" else primaryDose
+                else -> if (target > 1) "$blockPrefix • $count/$target • $primaryDose" else "$blockPrefix • $primaryDose"
             }
             card.addView(TextView(this).apply {
                 layoutParams = LinearLayout.LayoutParams(
@@ -1876,10 +1884,24 @@ class MainActivity : AppCompatActivity() {
                 ).apply { topMargin = (4 * d).toInt() }
                 text = subLine1
                 textSize = 11.5f
-                setTextColor(if (isDone) Color.parseColor("#A7F3D0") else Color.parseColor("#94A3B8"))
-                maxLines = 2
+                setTextColor(if (isDone) Color.parseColor("#A7F3D0") else Color.parseColor("#CBD5E1"))
+                maxLines = 4
                 ellipsize = TextUtils.TruncateAt.END
             })
+            val productName = singleSub?.name?.trim().orEmpty()
+            if (activeToday && productName.isNotBlank() && !productName.equals(item.name.trim(), ignoreCase = true)) {
+                card.addView(TextView(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { topMargin = (3 * d).toInt() }
+                    text = productName
+                    textSize = 10.5f
+                    setTextColor(Color.parseColor("#94A3B8"))
+                    maxLines = 3
+                    ellipsize = TextUtils.TruncateAt.END
+                })
+            }
         }
 
         // Dyskretny znacznik konczacego sie zapasu z szybkim uzupelnieniem (+ nowe opakowanie)

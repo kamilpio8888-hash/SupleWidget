@@ -1,6 +1,10 @@
-# SupleWidget 7.7 — Zbalansowany Pulpit, Równe Karty i Czysta Dolna Strefa
+# SupleWidget 7.8 — Pełne Opisy Kart i 100% Osłona Dolnego Paska
 
 Nowoczesna aplikacja do śledzenia suplementacji z inteligentnie skalowanymi widgetami (4×2 i 4×1), cyklowaniem, sumowaniem składników, szybkim licznikiem wody i podświetlaniem krawędziowym (*OLED Edge Lighting*).
+
+## Co nowego w v7.8
+- **Pełny, czytelny opis na kartach pojedynczych suplementów:** zwiększono limit linii opisu (`maxLines = 4`) i rozdzielono kluczową porę wraz z dawką (np. `🌙 Wieczór • 1 porcja (5 g)`) od pełnej nazwy produktu poniżej, dzięki czemu opisy na wyrównanych kartach nie urywają się przedwcześnie.
+- **100% odcięcie prześwitu pod dolnym paskiem nawigacji:** zastąpiono pojedynczy półprzezroczysty gradient dwuwarstwową osłoną dopasowaną kolorem do aktywnego motywu — 22 dp miękkiego zaniku nad paskiem i pełne 100% nieprzezroczystego krycia przez cały obszar pod paskiem aż do samej dolnej krawędzi ekranu (wraz ze strefą przycisków systemowych Androida).
 
 ## Co nowego w v7.7
 - **Wyśrodkowana karta podsumowania na Pulpicie:** prawa kolumna obok pierścienia postępu jest równo wyśrodkowana pionowo i poziomo (pigułka `🔥 X DNI PASSA`, linia `🏆 Rekord: X dni • Miesiąc: XX%` oraz szeroki przycisk `❄️ Zamroź`), a zdublowany napis rekordu usunięto z karty „Ostatnie 7 dni”.
