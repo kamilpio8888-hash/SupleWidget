@@ -1001,18 +1001,13 @@
                         android:textSize="10sp"
                         android:textStyle="bold" />
 
-                    <TextView
+                    <ImageView
                         android:id="@+id/day_dot_0"
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
                         android:layout_marginTop="3dp"
-                        android:background="@drawable/bg_day_empty"
-                        android:gravity="center"
-                        android:includeFontPadding="false"
-                        android:text="·"
-                        android:textColor="#94A3B8"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
+                        android:contentDescription="Postęp dnia"
+                        android:scaleType="fitCenter" />
                 </LinearLayout>
                 <LinearLayout
                     android:id="@+id/day_col_1"
@@ -1032,18 +1027,13 @@
                         android:textSize="10sp"
                         android:textStyle="bold" />
 
-                    <TextView
+                    <ImageView
                         android:id="@+id/day_dot_1"
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
                         android:layout_marginTop="3dp"
-                        android:background="@drawable/bg_day_empty"
-                        android:gravity="center"
-                        android:includeFontPadding="false"
-                        android:text="·"
-                        android:textColor="#94A3B8"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
+                        android:contentDescription="Postęp dnia"
+                        android:scaleType="fitCenter" />
                 </LinearLayout>
                 <LinearLayout
                     android:id="@+id/day_col_2"
@@ -1063,18 +1053,13 @@
                         android:textSize="10sp"
                         android:textStyle="bold" />
 
-                    <TextView
+                    <ImageView
                         android:id="@+id/day_dot_2"
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
                         android:layout_marginTop="3dp"
-                        android:background="@drawable/bg_day_empty"
-                        android:gravity="center"
-                        android:includeFontPadding="false"
-                        android:text="·"
-                        android:textColor="#94A3B8"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
+                        android:contentDescription="Postęp dnia"
+                        android:scaleType="fitCenter" />
                 </LinearLayout>
                 <LinearLayout
                     android:id="@+id/day_col_3"
@@ -1094,18 +1079,13 @@
                         android:textSize="10sp"
                         android:textStyle="bold" />
 
-                    <TextView
+                    <ImageView
                         android:id="@+id/day_dot_3"
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
                         android:layout_marginTop="3dp"
-                        android:background="@drawable/bg_day_empty"
-                        android:gravity="center"
-                        android:includeFontPadding="false"
-                        android:text="·"
-                        android:textColor="#94A3B8"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
+                        android:contentDescription="Postęp dnia"
+                        android:scaleType="fitCenter" />
                 </LinearLayout>
                 <LinearLayout
                     android:id="@+id/day_col_4"
@@ -1125,18 +1105,13 @@
                         android:textSize="10sp"
                         android:textStyle="bold" />
 
-                    <TextView
+                    <ImageView
                         android:id="@+id/day_dot_4"
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
                         android:layout_marginTop="3dp"
-                        android:background="@drawable/bg_day_empty"
-                        android:gravity="center"
-                        android:includeFontPadding="false"
-                        android:text="·"
-                        android:textColor="#94A3B8"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
+                        android:contentDescription="Postęp dnia"
+                        android:scaleType="fitCenter" />
                 </LinearLayout>
                 <LinearLayout
                     android:id="@+id/day_col_5"
@@ -1156,18 +1131,13 @@
                         android:textSize="10sp"
                         android:textStyle="bold" />
 
-                    <TextView
+                    <ImageView
                         android:id="@+id/day_dot_5"
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
                         android:layout_marginTop="3dp"
-                        android:background="@drawable/bg_day_empty"
-                        android:gravity="center"
-                        android:includeFontPadding="false"
-                        android:text="·"
-                        android:textColor="#94A3B8"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
+                        android:contentDescription="Postęp dnia"
+                        android:scaleType="fitCenter" />
                 </LinearLayout>
                 <LinearLayout
                     android:id="@+id/day_col_6"
@@ -1187,18 +1157,13 @@
                         android:textSize="10sp"
                         android:textStyle="bold" />
 
-                    <TextView
+                    <ImageView
                         android:id="@+id/day_dot_6"
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
                         android:layout_marginTop="3dp"
-                        android:background="@drawable/bg_day_empty"
-                        android:gravity="center"
-                        android:includeFontPadding="false"
-                        android:text="·"
-                        android:textColor="#94A3B8"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
+                        android:contentDescription="Postęp dnia"
+                        android:scaleType="fitCenter" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>

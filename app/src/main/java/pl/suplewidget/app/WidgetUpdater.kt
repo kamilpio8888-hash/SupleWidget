@@ -694,6 +694,7 @@ object WidgetUpdater {
         }
 
         val last7 = repo.getLast7Days(today)
+        val isLightWidget = activeTheme == AppThemeMode.LIGHT
         last7.forEachIndexed { index, day ->
             views.setTextViewText(DAY_LABEL_IDS[index], day.dayShort)
             views.setTextColor(
@@ -701,17 +702,13 @@ object WidgetUpdater {
                 if (day.isToday) palette.textPrimary else palette.textSecondary
             )
 
-            val (bgRes, symbol, symbolColor) = when {
-                day.isFull -> Triple(R.drawable.bg_day_full, "✓", Color.parseColor("#042F2E"))
-                day.isFrozen -> Triple(R.drawable.bg_day_frozen, "❄", Color.parseColor("#E0F2FE"))
-                day.isDayOff -> Triple(palette.dayEmptyBg, "–", palette.textMuted)
-                day.isPartial -> Triple(R.drawable.bg_day_partial, "½", Color.parseColor("#451A03"))
-                day.isToday -> Triple(palette.dayTodayBg, "•", palette.textPrimary)
-                else -> Triple(palette.dayEmptyBg, "·", palette.textMuted)
-            }
-            views.setInt(DAY_DOT_IDS[index], "setBackgroundResource", bgRes)
-            views.setTextViewText(DAY_DOT_IDS[index], symbol)
-            views.setTextColor(DAY_DOT_IDS[index], symbolColor)
+            val ringBitmap = DayProgressRingRenderer.renderBitmap(
+                context = context,
+                day = day,
+                sizeDp = 28,
+                lightSurface = isLightWidget
+            )
+            views.setImageViewBitmap(DAY_DOT_IDS[index], ringBitmap)
             views.setOnClickPendingIntent(
                 DAY_COL_IDS[index],
                 buildOpenDayDetailsIntent(context, day.date, 500 + index)

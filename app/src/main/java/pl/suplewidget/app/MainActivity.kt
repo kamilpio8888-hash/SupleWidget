@@ -2791,11 +2791,14 @@ class MainActivity : AppCompatActivity() {
     // =========================================================================
 
     private fun renderLast7Days(today: LocalDate) {
-        last7Container.removeAllViews()
+        populateLast7RingRow(last7Container, today, ringSizeDp = 38)
+    }
+
+    private fun populateLast7RingRow(container: LinearLayout, today: LocalDate, ringSizeDp: Int = 38) {
+        container.removeAllViews()
         val days = repo.getLast7Days(today)
-        val fmt = DateTimeFormatter.ofPattern("dd.MM.yyyy")
         val d = resources.displayMetrics.density
-        val dotSize = (34 * d).toInt()
+        val dotSize = (ringSizeDp * d).toInt()
 
         days.forEach { day ->
             val col = LinearLayout(this).apply {
@@ -2812,50 +2815,18 @@ class MainActivity : AppCompatActivity() {
                 setTextColor(if (day.isToday) Color.parseColor("#F8FAFC") else Color.parseColor("#94A3B8"))
             }
 
-            val tvDot = TextView(this).apply {
+            val ringView = ImageView(this).apply {
                 layoutParams = LinearLayout.LayoutParams(dotSize, dotSize).apply {
                     topMargin = (6 * d).toInt()
                 }
-                gravity = Gravity.CENTER
-                textSize = 13f
-                setTypeface(null, Typeface.BOLD)
-                when {
-                    day.isFull -> {
-                        setBackgroundResource(R.drawable.bg_day_full)
-                        text = "✓"
-                        setTextColor(Color.parseColor("#042F2E"))
-                    }
-                    day.isFrozen -> {
-                        setBackgroundResource(R.drawable.bg_day_frozen)
-                        text = "❄"
-                        setTextColor(Color.parseColor("#E0F2FE"))
-                    }
-                    day.isDayOff -> {
-                        setBackgroundResource(R.drawable.bg_day_empty)
-                        text = "–"
-                        setTextColor(Color.parseColor("#64748B"))
-                    }
-                    day.isPartial -> {
-                        setBackgroundResource(R.drawable.bg_day_partial)
-                        text = "½"
-                        setTextColor(Color.parseColor("#451A03"))
-                    }
-                    day.isToday -> {
-                        setBackgroundResource(R.drawable.bg_day_today)
-                        text = "•"
-                        setTextColor(Color.parseColor("#38BDF8"))
-                    }
-                    else -> {
-                        setBackgroundResource(R.drawable.bg_day_empty)
-                        text = "·"
-                        setTextColor(Color.parseColor("#64748B"))
-                    }
-                }
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                contentDescription = "${day.dayShort}: ${day.completedDoses}/${day.requiredDoses}"
+                setImageDrawable(DayProgressRingRenderer.createDrawable(day, lightSurface = false))
             }
 
             col.addView(tvDay)
-            col.addView(tvDot)
-            last7Container.addView(col)
+            col.addView(ringView)
+            container.addView(col)
         }
     }
 
@@ -3279,19 +3250,22 @@ class MainActivity : AppCompatActivity() {
             ).apply { topMargin = (2 * d).toInt() }
         })
 
-        // Karta 1: Kompaktowe podsumowanie 7 dni
+        // Karta 1: Kompaktowe podsumowanie 7 dni + segmentowany pasek Ostatnie 7 dni
         val reportCard = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            orientation = LinearLayout.VERTICAL
             setBackgroundResource(R.drawable.bg_obsidian_panel)
-            setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
+            setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (14 * d).toInt())
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = (14 * d).toInt() }
+        }
+        val reportHeaderRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
             setOnClickListener { showWeeklySummaryDialog() }
         }
-        reportCard.addView(MiniPercentRingView(this).apply {
+        reportHeaderRow.addView(MiniPercentRingView(this).apply {
             layoutParams = LinearLayout.LayoutParams((62 * d).toInt(), (62 * d).toInt()).apply {
                 marginEnd = (14 * d).toInt()
             }
@@ -3325,11 +3299,35 @@ class MainActivity : AppCompatActivity() {
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = (2 * d).toInt() }
         })
-        reportCard.addView(reportInfo)
-        reportCard.addView(TextView(this).apply {
+        reportHeaderRow.addView(reportInfo)
+        reportHeaderRow.addView(TextView(this).apply {
             text = "›"
             textSize = 20f
             setTextColor(Color.parseColor("#64748B"))
+        })
+        reportCard.addView(reportHeaderRow)
+
+        val historyLast7Row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (12 * d).toInt() }
+        }
+        populateLast7RingRow(historyLast7Row, today, ringSizeDp = 36)
+        reportCard.addView(historyLast7Row)
+
+        reportCard.addView(TextView(this).apply {
+            text = "Zielone = wzięte • Czerwone = pominięte"
+            textSize = 9.5f
+            gravity = Gravity.CENTER
+            setTextColor(Color.parseColor("#7C8FA6"))
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (8 * d).toInt() }
         })
         root.addView(reportCard)
 
@@ -3409,7 +3407,7 @@ class MainActivity : AppCompatActivity() {
             while (cells.size % 7 != 0) cells.add(null)
 
             val fmt = DateTimeFormatter.ofPattern("dd.MM.yyyy")
-            val dotSize = (32 * d).toInt()
+            val dotSize = (36 * d).toInt()
 
             cells.chunked(7).forEach { week ->
                 val row = LinearLayout(this).apply {
@@ -3425,54 +3423,24 @@ class MainActivity : AppCompatActivity() {
                         gravity = Gravity.CENTER
                     }
                     if (day != null) {
-                        val tv = TextView(this).apply {
+                        val ringIv = ImageView(this).apply {
                             layoutParams = LinearLayout.LayoutParams(dotSize, dotSize)
-                            gravity = Gravity.CENTER
-                            textSize = 12f
-                            text = day.date.dayOfMonth.toString()
-                            when {
-                                day.isFuture -> {
-                                    setBackgroundResource(R.drawable.bg_day_empty)
-                                    setTextColor(Color.parseColor("#475569"))
-                                    alpha = 0.4f
-                                }
-                                day.isFull -> {
-                                    setBackgroundResource(R.drawable.bg_day_full)
-                                    setTextColor(Color.parseColor("#042F2E"))
-                                    setTypeface(null, Typeface.BOLD)
-                                }
-                                day.isFrozen -> {
-                                    setBackgroundResource(R.drawable.bg_day_frozen)
-                                    text = "❄"
-                                    setTextColor(Color.parseColor("#E0F2FE"))
-                                    setTypeface(null, Typeface.BOLD)
-                                }
-                                day.isDayOff -> {
-                                    setBackgroundResource(R.drawable.bg_day_empty)
-                                    setTextColor(Color.parseColor("#64748B"))
-                                }
-                                day.isPartial -> {
-                                    setBackgroundResource(R.drawable.bg_day_partial)
-                                    setTextColor(Color.parseColor("#451A03"))
-                                    setTypeface(null, Typeface.BOLD)
-                                }
-                                day.isToday -> {
-                                    setBackgroundResource(R.drawable.bg_day_today)
-                                    setTextColor(Color.parseColor("#F8FAFC"))
-                                    setTypeface(null, Typeface.BOLD)
-                                }
-                                else -> {
-                                    setBackgroundResource(R.drawable.bg_day_empty)
-                                    setTextColor(Color.parseColor("#94A3B8"))
-                                }
-                            }
+                            scaleType = ImageView.ScaleType.FIT_CENTER
+                            setImageDrawable(
+                                DayProgressRingRenderer.createDrawable(
+                                    day = day,
+                                    lightSurface = false,
+                                    centerTextOverride = if (day.isFrozen) null else day.date.dayOfMonth.toString()
+                                )
+                            )
+                            alpha = if (day.isFuture) 0.45f else 1f
                             if (!day.isFuture) {
                                 setOnClickListener {
                                     showEditDayDialog(day.date, fmt.format(day.date))
                                 }
                             }
                         }
-                        wrap.addView(tv)
+                        wrap.addView(ringIv)
                     }
                     row.addView(wrap)
                 }
@@ -5493,7 +5461,7 @@ class MainActivity : AppCompatActivity() {
             summary.isFrozen -> "❄️ Zamrożony"
             summary.isFull -> "✓ Komplet"
             summary.isDayOff -> "Dzień wolny"
-            summary.isPartial -> "½ ${summary.completedDoses}/${summary.requiredDoses}"
+            summary.isPartial -> "${summary.completedDoses}/${summary.requiredDoses}"
             else -> "0/${summary.requiredDoses}"
         }
 

@@ -1,6 +1,11 @@
-# SupleWidget 7.8 — Pełne Opisy Kart i 100% Osłona Dolnego Paska
+# SupleWidget 7.9 — Segmentowane Obręcze Postępu „Ostatnie 7 dni”
 
 Nowoczesna aplikacja do śledzenia suplementacji z inteligentnie skalowanymi widgetami (4×2 i 4×1), cyklowaniem, sumowaniem składników, szybkim licznikiem wody i podświetlaniem krawędziowym (*OLED Edge Lighting*).
+
+## Co nowego w v7.9
+- **Segmentowane obręcze postępu w „Ostatnie 7 dni” i „Historii”:** zastąpiono pełne kółka i pomarańczową pigułkę „½” wspólnym, antyaliasowanym rendererem obręczy (`DayProgressRingRenderer`) — identycznym na widgecie 4×2 (Bitmap w `RemoteViews`) oraz w aplikacji (Pulpit i zakładka Historia). Liczba segmentów odpowiada liczbie zaplanowanych dawek (1 = pełny okrąg, 2–8 = wyraźne równe segmenty z przerwami, > 8 = płynny pierścień dwukolorowy).
+- **Czytelna semantyka stanów dnia:** dzisiejszy dzień w trakcie pokazuje świecące turkusowe segmenty + neutralny grafit za pozostałe dawki i licznik `X/Y`, dzień zaliczony w 100% — szmaragdową obręcz z poświatą i `✓`, miniony dzień niepełny — zielone (wzięte) i karmazynowo-czerwone (pominięte) segmenty z `X/Y`, miniony dzień `0/N` — czerwoną obręcz z `0/N`, a dzień zamrożony — mroźne niebieskie kółko z płatkiem śniegu.
+- **Legenda i klikalność:** w prawym górnym rogu karty „Ostatnie 7 dni” na Pulpicie dodano subtelną legendę `Zielone = wzięte • Czerwone = pominięte`, a na widgecie zachowano `Dziś: X/Y (ZZ%)` i pełną klikalność każdego dnia.
 
 ## Co nowego w v7.8
 - **Pełny, czytelny opis na kartach pojedynczych suplementów:** zwiększono limit linii opisu (`maxLines = 4`) i rozdzielono kluczową porę wraz z dawką (np. `🌙 Wieczór • 1 porcja (5 g)`) od pełnej nazwy produktu poniżej, dzięki czemu opisy na wyrównanych kartach nie urywają się przedwcześnie.
