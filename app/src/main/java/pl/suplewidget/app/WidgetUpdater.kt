@@ -247,11 +247,13 @@ object WidgetUpdater {
         views.setInt(R.id.widget_bg_layer, "setImageAlpha", opacityToAlpha(settings.opacityPercent))
 
         val isWinter = activeTheme == AppThemeMode.WINTER
+        val isNewYear = activeTheme == AppThemeMode.NEW_YEAR
         val isChristmas = activeTheme == AppThemeMode.CHRISTMAS
         val animOn = settings.festiveAnimationsEnabled
         views.setViewVisibility(R.id.pb_widget_winter_snow, if (isWinter && animOn) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.pb_widget_christmas_snow, if (isChristmas && animOn) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.iv_widget_snow_cap, if (isWinter) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.iv_widget_new_year_overlay, if (isNewYear) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.pb_widget_christmas_lights, if (isChristmas && animOn) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.iv_widget_lights_static, if (isChristmas && !animOn) View.VISIBLE else View.GONE)
         val activeToday = repo.getWidgetSupplements(today)
@@ -268,6 +270,7 @@ object WidgetUpdater {
         // Naglowek: po lewej obecna passa, po prawej procent dnia (rekord tylko gdy scisle > passa)
         val streakPrefix = when {
             todaySummary.isFrozen -> "❄️"
+            isNewYear -> "✨"
             isChristmas -> "🎄"
             isWinter -> "❄️"
             else -> "🔥"
@@ -278,6 +281,7 @@ object WidgetUpdater {
             "setBackgroundResource",
             when (activeTheme) {
                 AppThemeMode.WINTER -> R.drawable.bg_streak_badge_winter
+                AppThemeMode.NEW_YEAR -> R.drawable.bg_streak_badge_new_year
                 AppThemeMode.CHRISTMAS -> R.drawable.bg_streak_badge_christmas
                 else -> R.drawable.bg_streak_badge
             }
@@ -286,6 +290,7 @@ object WidgetUpdater {
             R.id.tv_streak,
             when (activeTheme) {
                 AppThemeMode.WINTER -> Color.parseColor("#CCFBF1")
+                AppThemeMode.NEW_YEAR -> Color.parseColor("#FDE68A")
                 AppThemeMode.CHRISTMAS -> Color.parseColor("#FEF3C7")
                 else -> Color.parseColor("#FDBA74")
             }
@@ -297,7 +302,14 @@ object WidgetUpdater {
             "${dailyPct}%"
         }
         views.setTextViewText(R.id.tv_header_stats, rightHeaderStats)
-        views.setTextColor(R.id.tv_header_stats, if (isChristmas) Color.parseColor("#FEF3C7") else palette.textSecondary)
+        views.setTextColor(
+            R.id.tv_header_stats,
+            when {
+                isNewYear -> Color.parseColor("#F8FAFC")
+                isChristmas -> Color.parseColor("#FEF3C7")
+                else -> palette.textSecondary
+            }
+        )
         views.setInt(R.id.tv_header_stats, "setBackgroundResource", palette.headerStatPillBg)
 
         val nowTime = LocalTime.now()
@@ -744,11 +756,13 @@ object WidgetUpdater {
         views.setInt(R.id.c_bg_layer, "setImageAlpha", opacityToAlpha(settings.opacityPercent))
 
         val isWinter = activeTheme == AppThemeMode.WINTER
+        val isNewYear = activeTheme == AppThemeMode.NEW_YEAR
         val isChristmas = activeTheme == AppThemeMode.CHRISTMAS
         val animOn = settings.festiveAnimationsEnabled
         views.setViewVisibility(R.id.pb_c_winter_snow, if (isWinter && animOn) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.pb_c_christmas_snow, if (isChristmas && animOn) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.c_iv_snow_cap, if (isWinter) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.c_iv_new_year_overlay, if (isNewYear) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.pb_c_christmas_lights, if (isChristmas && animOn) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.c_iv_lights_static, if (isChristmas && !animOn) View.VISIBLE else View.GONE)
 
@@ -756,6 +770,7 @@ object WidgetUpdater {
         val streak = repo.getCurrentStreak(today)
 
         val cStreakIcon = when {
+            isNewYear -> "✨"
             isChristmas -> "🎄"
             isWinter -> "❄️"
             else -> "🔥"
@@ -766,6 +781,7 @@ object WidgetUpdater {
             "setBackgroundResource",
             when (activeTheme) {
                 AppThemeMode.WINTER -> R.drawable.bg_streak_badge_winter
+                AppThemeMode.NEW_YEAR -> R.drawable.bg_streak_badge_new_year
                 AppThemeMode.CHRISTMAS -> R.drawable.bg_streak_badge_christmas
                 else -> R.drawable.bg_streak_badge
             }
@@ -774,6 +790,7 @@ object WidgetUpdater {
             R.id.c_tv_streak,
             when (activeTheme) {
                 AppThemeMode.WINTER -> Color.parseColor("#CCFBF1")
+                AppThemeMode.NEW_YEAR -> Color.parseColor("#FDE68A")
                 AppThemeMode.CHRISTMAS -> Color.parseColor("#FEF3C7")
                 else -> Color.parseColor("#FDBA74")
             }
@@ -1036,6 +1053,17 @@ object WidgetUpdater {
                 innerPanelBg = R.drawable.bg_widget_inner_panel_winter,
                 headerStatPillBg = R.drawable.bg_header_stat_pill_winter,
                 cardPendingBg = R.drawable.bg_fluid_card_winter_pending,
+                dayEmptyBg = R.drawable.bg_day_empty,
+                dayTodayBg = R.drawable.bg_day_today,
+                textPrimary = Color.parseColor("#F8FAFC"),
+                textSecondary = Color.parseColor("#CBD5E1"),
+                textMuted = Color.parseColor("#94A3B8")
+            )
+            AppThemeMode.NEW_YEAR -> ThemePalette(
+                widgetBgDrawable = R.drawable.bg_widget_new_year,
+                innerPanelBg = R.drawable.bg_widget_inner_panel_new_year,
+                headerStatPillBg = R.drawable.bg_header_stat_pill_new_year,
+                cardPendingBg = R.drawable.bg_card_pending,
                 dayEmptyBg = R.drawable.bg_day_empty,
                 dayTodayBg = R.drawable.bg_day_today,
                 textPrimary = Color.parseColor("#F8FAFC"),

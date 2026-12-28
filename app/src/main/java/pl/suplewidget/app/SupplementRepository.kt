@@ -1378,8 +1378,24 @@ class SupplementRepository(context: Context) {
     private fun waterKey(date: LocalDate): String = "water_${date.format(dateFormatter)}"
 
     fun getSettings(): WidgetSettings {
+        val storedTheme = AppThemeMode.fromKey(prefs.getString(KEY_THEME_MODE, AppThemeMode.DARK.key))
+        val legacyAuto = prefs.getBoolean(KEY_AUTO_SEASONAL_THEME, false)
+        val seasonalMode = if (prefs.contains(KEY_SEASONAL_THEME_MODE)) {
+            SeasonalThemeMode.fromKey(prefs.getString(KEY_SEASONAL_THEME_MODE, SeasonalThemeMode.AUTO.key))
+        } else {
+            // Migracja dotychczasowego wyboru uzytkownika (lub domyslnie AUTO przy czystej instalacji)
+            when {
+                legacyAuto -> SeasonalThemeMode.AUTO
+                prefs.contains(KEY_THEME_MODE) -> when (storedTheme) {
+                    AppThemeMode.WINTER -> SeasonalThemeMode.WINTER_FROST
+                    AppThemeMode.NEW_YEAR -> SeasonalThemeMode.NEW_YEAR
+                    else -> SeasonalThemeMode.CLASSIC
+                }
+                else -> SeasonalThemeMode.AUTO
+            }
+        }
         return WidgetSettings(
-            themeMode = AppThemeMode.fromKey(prefs.getString(KEY_THEME_MODE, AppThemeMode.DARK.key)),
+            themeMode = storedTheme,
             opacityPercent = prefs.getInt(KEY_OPACITY_PERCENT, 92).coerceIn(20, 100),
             hapticsEnabled = prefs.getBoolean(KEY_HAPTICS_ENABLED, true),
             notificationsEnabled = prefs.getBoolean(KEY_NOTIFICATIONS_ENABLED, true),
@@ -1388,7 +1404,8 @@ class SupplementRepository(context: Context) {
             interactionHintsEnabled = prefs.getBoolean(KEY_INTERACTION_HINTS_ENABLED, true),
             festiveAnimationsEnabled = prefs.getBoolean(KEY_FESTIVE_ANIMATIONS_ENABLED, true),
             widgetScaleMode = WidgetScaleMode.fromKey(prefs.getString(KEY_WIDGET_SCALE_MODE, WidgetScaleMode.AUTO.key)),
-            autoSeasonalThemeEnabled = prefs.getBoolean(KEY_AUTO_SEASONAL_THEME, false),
+            autoSeasonalThemeEnabled = seasonalMode == SeasonalThemeMode.AUTO,
+            seasonalThemeMode = seasonalMode,
             weeklySummaryEnabled = prefs.getBoolean(KEY_WEEKLY_SUMMARY_ENABLED, true),
             waterTrackerEnabled = prefs.getBoolean(KEY_WATER_TRACKER_ENABLED, true),
             waterDailyGoalMl = prefs.getInt(KEY_WATER_DAILY_GOAL_ML, 2500).coerceIn(1000, 5000),
@@ -1399,6 +1416,7 @@ class SupplementRepository(context: Context) {
     }
 
     fun saveSettings(settings: WidgetSettings) {
+        val syncedAuto = settings.seasonalThemeMode == SeasonalThemeMode.AUTO
         prefs.edit()
             .putString(KEY_THEME_MODE, settings.themeMode.key)
             .putInt(KEY_OPACITY_PERCENT, settings.opacityPercent.coerceIn(20, 100))
@@ -1409,7 +1427,8 @@ class SupplementRepository(context: Context) {
             .putBoolean(KEY_INTERACTION_HINTS_ENABLED, settings.interactionHintsEnabled)
             .putBoolean(KEY_FESTIVE_ANIMATIONS_ENABLED, settings.festiveAnimationsEnabled)
             .putString(KEY_WIDGET_SCALE_MODE, settings.widgetScaleMode.key)
-            .putBoolean(KEY_AUTO_SEASONAL_THEME, settings.autoSeasonalThemeEnabled)
+            .putBoolean(KEY_AUTO_SEASONAL_THEME, syncedAuto)
+            .putString(KEY_SEASONAL_THEME_MODE, settings.seasonalThemeMode.key)
             .putBoolean(KEY_WEEKLY_SUMMARY_ENABLED, settings.weeklySummaryEnabled)
             .putBoolean(KEY_WATER_TRACKER_ENABLED, settings.waterTrackerEnabled)
             .putInt(KEY_WATER_DAILY_GOAL_ML, settings.waterDailyGoalMl.coerceIn(1000, 5000))
@@ -1436,6 +1455,7 @@ class SupplementRepository(context: Context) {
             put("festiveAnimationsEnabled", settings.festiveAnimationsEnabled)
             put("widgetScaleMode", settings.widgetScaleMode.key)
             put("autoSeasonalThemeEnabled", settings.autoSeasonalThemeEnabled)
+            put("seasonalThemeMode", settings.seasonalThemeMode.key)
             put("weeklySummaryEnabled", settings.weeklySummaryEnabled)
             put("waterTrackerEnabled", settings.waterTrackerEnabled)
             put("waterDailyGoalMl", settings.waterDailyGoalMl)
@@ -1513,7 +1533,16 @@ class SupplementRepository(context: Context) {
                 editor.putBoolean(KEY_INTERACTION_HINTS_ENABLED, s.optBoolean("interactionHintsEnabled", true))
                 editor.putBoolean(KEY_FESTIVE_ANIMATIONS_ENABLED, s.optBoolean("festiveAnimationsEnabled", true))
                 editor.putString(KEY_WIDGET_SCALE_MODE, s.optString("widgetScaleMode", WidgetScaleMode.AUTO.key))
-                editor.putBoolean(KEY_AUTO_SEASONAL_THEME, s.optBoolean("autoSeasonalThemeEnabled", false))
+                val importedAuto = s.optBoolean("autoSeasonalThemeEnabled", false)
+                editor.putBoolean(KEY_AUTO_SEASONAL_THEME, importedAuto)
+                if (s.has("seasonalThemeMode")) {
+                    editor.putString(
+                        KEY_SEASONAL_THEME_MODE,
+                        SeasonalThemeMode.fromKey(s.optString("seasonalThemeMode", SeasonalThemeMode.AUTO.key)).key
+                    )
+                } else {
+                    editor.remove(KEY_SEASONAL_THEME_MODE)
+                }
                 editor.putBoolean(KEY_WEEKLY_SUMMARY_ENABLED, s.optBoolean("weeklySummaryEnabled", true))
                 editor.putBoolean(KEY_WATER_TRACKER_ENABLED, s.optBoolean("waterTrackerEnabled", true))
                 editor.putInt(KEY_WATER_DAILY_GOAL_ML, s.optInt("waterDailyGoalMl", 2500).coerceIn(1000, 5000))
@@ -2081,6 +2110,7 @@ class SupplementRepository(context: Context) {
         private const val KEY_FESTIVE_ANIMATIONS_ENABLED = "festive_animations_enabled"
         private const val KEY_WIDGET_SCALE_MODE = "widget_scale_mode"
         private const val KEY_AUTO_SEASONAL_THEME = "auto_seasonal_theme"
+        private const val KEY_SEASONAL_THEME_MODE = "seasonal_theme_mode_v1"
         private const val KEY_WEEKLY_SUMMARY_ENABLED = "weekly_summary_enabled"
         private const val KEY_WATER_TRACKER_ENABLED = "water_tracker_enabled"
         private const val KEY_WATER_DAILY_GOAL_ML = "water_daily_goal_ml"

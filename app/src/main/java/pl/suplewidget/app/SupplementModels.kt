@@ -10,14 +10,83 @@ enum class AppThemeMode(val key: String, val label: String) {
     LIGHT("light", "Jasny"),
     MATERIAL_YOU("material_you", "Material You"),
     WINTER("winter", "❄️ Zimowy"),
+    NEW_YEAR("new_year", "✨ Nowy Rok"),
     CHRISTMAS("christmas", "🎄 Lampki");
 
     val isFestive: Boolean
-        get() = this == WINTER || this == CHRISTMAS
+        get() = this == WINTER || this == NEW_YEAR || this == CHRISTMAS
 
     companion object {
         fun fromKey(key: String?): AppThemeMode {
             return entries.firstOrNull { it.key == key } ?: DARK
+        }
+    }
+}
+
+enum class SeasonalThemeMode(
+    val key: String,
+    val label: String,
+    val shortLabel: String,
+    val description: String
+) {
+    AUTO(
+        key = "auto",
+        label = "Auto sezonowy",
+        shortLabel = "Auto",
+        description = "30.12–3.01: Nowy Rok • Zima (gru–lut): Mróz • Mar–Lis: Klasyczny"
+    ),
+    NEW_YEAR(
+        key = "new_year",
+        label = "Nowy Rok (Fajerwerki)",
+        shortLabel = "Nowy Rok",
+        description = "Szampańsko-złota ramka, dyskretne fajerwerki i złote iskierki"
+    ),
+    WINTER_FROST(
+        key = "winter_frost",
+        label = "Zimowy mróz",
+        shortLabel = "Zimowy mróz",
+        description = "Nordycki szron na krawędziach, zorza polarna i śnieg bokeh"
+    ),
+    CLASSIC(
+        key = "classic",
+        label = "Klasyczny (Ciemne szkło)",
+        shortLabel = "Klasyczny",
+        description = "Czyste przydymione szkło bez śniegu i bez iskier"
+    );
+
+    /**
+     * Wyznacza efektywny motyw sezonowy dla podanej daty (NEW_YEAR, WINTER_FROST lub CLASSIC).
+     * W trybie AUTO:
+     * - 30 grudnia – 3 stycznia -> NEW_YEAR
+     * - pozostale dni grudnia, stycznia i lutego -> WINTER_FROST
+     * - marzec – listopad -> CLASSIC
+     */
+    fun resolveSeasonalCategory(date: LocalDate = LocalDate.now()): SeasonalThemeMode {
+        if (this != AUTO) return this
+        val m = date.monthValue
+        val d = date.dayOfMonth
+        return when {
+            (m == 12 && d >= 30) || (m == 1 && d <= 3) -> NEW_YEAR
+            m == 12 || m == 1 || m == 2 -> WINTER_FROST
+            else -> CLASSIC
+        }
+    }
+
+    fun resolveAppTheme(
+        date: LocalDate = LocalDate.now(),
+        classicFallback: AppThemeMode = AppThemeMode.DARK
+    ): AppThemeMode {
+        return when (resolveSeasonalCategory(date)) {
+            NEW_YEAR -> AppThemeMode.NEW_YEAR
+            WINTER_FROST -> AppThemeMode.WINTER
+            CLASSIC -> classicFallback
+            AUTO -> classicFallback
+        }
+    }
+
+    companion object {
+        fun fromKey(key: String?): SeasonalThemeMode {
+            return entries.firstOrNull { it.key == key } ?: AUTO
         }
     }
 }
@@ -847,7 +916,8 @@ data class WidgetSettings(
     val interactionHintsEnabled: Boolean = true,
     val festiveAnimationsEnabled: Boolean = true,
     val widgetScaleMode: WidgetScaleMode = WidgetScaleMode.AUTO,
-    val autoSeasonalThemeEnabled: Boolean = false,
+    val autoSeasonalThemeEnabled: Boolean = true,
+    val seasonalThemeMode: SeasonalThemeMode = SeasonalThemeMode.AUTO,
     val weeklySummaryEnabled: Boolean = true,
     val waterTrackerEnabled: Boolean = true,
     val waterDailyGoalMl: Int = 2500,
@@ -862,27 +932,37 @@ data class WidgetSettings(
             notificationsEnabled && !visualDueHighlightEnabled -> ReminderDeliveryMode.PUSH_ONLY
             else -> ReminderDeliveryMode.OFF
         }
+
     fun baseNonFestiveTheme(): AppThemeMode {
         return if (themeMode.isFestive) AppThemeMode.DARK else themeMode
     }
 
     fun effectiveThemeMode(date: LocalDate = LocalDate.now()): AppThemeMode {
-        if (!autoSeasonalThemeEnabled) return themeMode
-        val m = date.monthValue
-        val d = date.dayOfMonth
-        return when {
-            m == 12 && d <= 26 -> AppThemeMode.CHRISTMAS
-            m == 12 || m == 1 || m == 2 -> AppThemeMode.WINTER
-            else -> baseNonFestiveTheme()
+        return when (seasonalThemeMode) {
+            SeasonalThemeMode.AUTO -> seasonalThemeMode.resolveAppTheme(date, baseNonFestiveTheme())
+            SeasonalThemeMode.NEW_YEAR -> AppThemeMode.NEW_YEAR
+            SeasonalThemeMode.WINTER_FROST -> AppThemeMode.WINTER
+            SeasonalThemeMode.CLASSIC -> {
+                if (themeMode == AppThemeMode.CHRISTMAS) AppThemeMode.CHRISTMAS else baseNonFestiveTheme()
+            }
         }
+    }
+
+    fun effectiveSeasonalMode(date: LocalDate = LocalDate.now()): SeasonalThemeMode {
+        return seasonalThemeMode.resolveSeasonalCategory(date)
     }
 
     fun seasonalPhaseDescription(date: LocalDate = LocalDate.now()): String {
         val active = effectiveThemeMode(date)
-        return if (autoSeasonalThemeEnabled) {
-            "Aktywny teraz: ${active.label} • Grudzień (1–26.12): 🎄 Lampki, zima (27.12–28.02): ❄️ Zimowy, od marca: ${baseNonFestiveTheme().label}."
-        } else {
-            "Gdy włączysz, aplikacja sama przełączy motyw na 🎄 Lampki w grudniu, ❄️ Zimowy po świętach i wróci do ${baseNonFestiveTheme().label} w marcu."
+        return when (seasonalThemeMode) {
+            SeasonalThemeMode.AUTO ->
+                "Aktywny teraz: ${active.label} • 30.12–3.01: ✨ Nowy Rok, pozostałe dni zimy (gru–lut): ❄️ Zimowy mróz, mar–lis: ${baseNonFestiveTheme().label}."
+            SeasonalThemeMode.NEW_YEAR ->
+                "Wybrano ręcznie: ✨ Nowy Rok (Fajerwerki) — szampańsko-złota ramka i delikatne iskierki."
+            SeasonalThemeMode.WINTER_FROST ->
+                "Wybrano ręcznie: ❄️ Zimowy mróz — nordycki szron i subtelna zorza polarna."
+            SeasonalThemeMode.CLASSIC ->
+                "Wybrano ręcznie: ${active.label} — czyste szkło bez automatycznych efektów sezonowych."
         }
     }
 }

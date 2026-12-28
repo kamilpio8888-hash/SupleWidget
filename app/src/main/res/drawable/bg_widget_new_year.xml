@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Baza: glebokie nocne przydymione szklo (maksymalna czytelnosc) -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="135"
+                android:startColor="#F5080D18"
+                android:centerColor="#F00E1626"
+                android:endColor="#F5060A13"
+                android:type="linear" />
+            <corners android:radius="24dp" />
+            <stroke android:width="1dp" android:color="#55D4AF37" />
+        </shape>
+    </item>
+    <!-- Bardzo subtelna szampanska poswiata u gory -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="radial"
+                android:centerX="0.5"
+                android:centerY="0.0"
+                android:gradientRadius="220dp"
+                android:startColor="#1CF5D07A"
+                android:centerColor="#0ED4AF37"
+                android:endColor="#00080D18" />
+            <corners android:radius="24dp" />
+        </shape>
+    </item>
+</layer-list>

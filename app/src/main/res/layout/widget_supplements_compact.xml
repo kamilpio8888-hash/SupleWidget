@@ -50,6 +50,15 @@
         android:src="@drawable/overlay_winter_frost_compact"
         android:visibility="gone" />
 
+    <ImageView
+        android:id="@+id/c_iv_new_year_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="fitXY"
+        android:src="@drawable/overlay_new_year_compact"
+        android:visibility="gone" />
+
     <ProgressBar
         android:id="@+id/pb_c_christmas_lights"
         android:layout_width="match_parent"

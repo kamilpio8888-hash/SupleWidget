@@ -1,6 +1,10 @@
-# SupleWidget 8.3 — Dopracowane Przyciski Okna „Aktualizacja”
+# SupleWidget 8.4 — Motyw Noworoczny „Nocne Fajerwerki” i Wybór Motywu Sezonowego
 
 Nowoczesna aplikacja do śledzenia suplementacji z inteligentnie skalowanymi widgetami (4×2 i 4×1), cyklowaniem, sumowaniem składników, szybkim licznikiem wody i podświetlaniem krawędziowym (*OLED Edge Lighting*).
+
+## Co nowego w v8.4
+- **Sezonowy motyw noworoczny „Nocne fajerwerki” na widgetach 4×2 / 4×1 i w aplikacji:** dodano dedykowane nakładki `overlay_new_year_full.png` i `overlay_new_year_compact.png` z cienką szampańsko-złotą ramką (`#FDE68A → #D4AF37 → #B48A3E`) i dyskretnymi, półprzezroczystymi rozbłyskami fajerwerków (złoto `#F5D07A` + turkus `#2DD4BF`) wyłącznie w narożnikach w warstwie pod kartami (środek w 100% przezroczysty), ciemniejsze podbicie pigułek górnej belki (`✨ X dni`, `🏆 Xd • YY%`), delikatne migoczące złote mikro-iskierki w tle aplikacji oraz subtelne szampańskie obramowanie górnej karty podsumowania na Pulpicie.
+- **Spójny wybór „Motyw sezonowy” w Ustawieniach + tryb Auto sezonowy:** wprowadzono `SeasonalThemeMode` (`AUTO`, `NEW_YEAR`, `WINTER_FROST`, `CLASSIC`, domyślnie `AUTO` z automatyczną migracją poprzednich ustawień) oraz elegancki Bottom Sheet z 4 opcjami i natychmiastowym odświeżaniem aplikacji i widgetów. W trybie `AUTO`: 30.12–3.01 aktywuje się Nowy Rok, w pozostałe dni grudnia, stycznia i lutego — Zimowy mróz, a od marca do listopada — Klasyczny.
 
 ## Co nowego w v8.3
 - **Równe, jednolinijkowe przyciski akcji w oknie „Aktualizacja”:** skrócono etykiety głównego przycisku do czystych, spójnych nazw bez emoji (`Sprawdź teraz` oraz `Pobierz APK`) i wymuszono w `SupleSheetUi.makeActionButton` pojedynczą linię (`maxLines = 1`, `isSingleLine = true`, `ellipsize = END`) z wyśrodkowaniem pionowym (`Gravity.CENTER`, `includeFontPadding = false`), dzięki czemu przycisk zawsze ma identyczną wysokość i wyrównanie jak sąsiedni przycisk `Zamknij`.

@@ -12,14 +12,21 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Lekka warstwa 60 FPS rysujaca plynnie padajacy snieg oraz swiateczne konfetti (gwiazdki + platki)
- * po osiagnieciu 100% dziennego celu. Nie przechwytuje dotyku (pelna przepuszczalnosc gestow).
+ * Lekka warstwa 60 FPS rysujaca plynnie padajacy snieg (WINTER / CHRISTMAS), delikatne migoczace
+ * zlote mikro-iskierki (NEW_YEAR) oraz konfetti po osiagnieciu 100% dziennego celu.
+ * Nie przechwytuje dotyku (pelna przepuszczalnosc gestow).
  */
 class FestiveSnowOverlayView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0
 ) : View(context, attrs, defStyleAttr) {
+
+    enum class OverlayStyle {
+        WINTER_SNOW,
+        CHRISTMAS_LIGHTS,
+        NEW_YEAR_SPARKLES
+    }
 
     private data class SnowFlake(
         var x: Float,
@@ -30,7 +37,10 @@ class FestiveSnowOverlayView @JvmOverloads constructor(
         var swayPhase: Float,
         var swaySpeed: Float,
         var alpha: Int,
-        var isGoldSparkle: Boolean
+        var isGoldSparkle: Boolean,
+        var twinklePhase: Float = 0f,
+        var twinkleSpeed: Float = 0f,
+        var isTealAccent: Boolean = false
     )
 
     private data class ConfettiPiece(
@@ -58,7 +68,7 @@ class FestiveSnowOverlayView @JvmOverloads constructor(
     private val confetti = mutableListOf<ConfettiPiece>()
 
     private var snowEnabled = false
-    private var warmChristmasPalette = false
+    private var overlayStyle: OverlayStyle = OverlayStyle.WINTER_SNOW
     private var lastFrameMs = 0L
 
     init {
@@ -66,10 +76,10 @@ class FestiveSnowOverlayView @JvmOverloads constructor(
         isFocusable = false
     }
 
-    fun configureFestiveMode(enabled: Boolean, warmLightsStyle: Boolean) {
-        val changed = (snowEnabled != enabled) || (warmChristmasPalette != warmLightsStyle)
+    fun configureFestiveMode(enabled: Boolean, style: OverlayStyle) {
+        val changed = (snowEnabled != enabled) || (overlayStyle != style)
         snowEnabled = enabled
-        warmChristmasPalette = warmLightsStyle
+        overlayStyle = style
         if (!snowEnabled && confetti.isEmpty()) {
             visibility = GONE
             return
@@ -87,16 +97,22 @@ class FestiveSnowOverlayView @JvmOverloads constructor(
     fun triggerCelebrationBurst() {
         val w = if (width > 0) width else resources.displayMetrics.widthPixels
         val d = resources.displayMetrics.density
-        val palette = if (warmChristmasPalette) {
-            intArrayOf(
+        val palette = when (overlayStyle) {
+            OverlayStyle.CHRISTMAS_LIGHTS -> intArrayOf(
                 Color.parseColor("#FCD34D"),
                 Color.parseColor("#F59E0B"),
                 Color.parseColor("#EF4444"),
                 Color.parseColor("#F8FAFC"),
                 Color.parseColor("#34D399")
             )
-        } else {
-            intArrayOf(
+            OverlayStyle.NEW_YEAR_SPARKLES -> intArrayOf(
+                Color.parseColor("#FDE68A"),
+                Color.parseColor("#F5D07A"),
+                Color.parseColor("#D4AF37"),
+                Color.parseColor("#2DD4BF"),
+                Color.parseColor("#FFFBEB")
+            )
+            OverlayStyle.WINTER_SNOW -> intArrayOf(
                 Color.parseColor("#2DD4BF"),
                 Color.parseColor("#34D399"),
                 Color.parseColor("#7DD3FC"),
@@ -105,6 +121,7 @@ class FestiveSnowOverlayView @JvmOverloads constructor(
             )
         }
 
+        val useStars = overlayStyle == OverlayStyle.CHRISTMAS_LIGHTS || overlayStyle == OverlayStyle.NEW_YEAR_SPARKLES
         confetti.clear()
         repeat(42) {
             val angleSpread = (Random.nextFloat() - 0.5f) * 2.2f
@@ -118,7 +135,7 @@ class FestiveSnowOverlayView @JvmOverloads constructor(
                     rotation = Random.nextFloat() * 360f,
                     rotSpeed = (Random.nextFloat() - 0.5f) * 260f,
                     color = palette[Random.nextInt(palette.size)],
-                    isStar = warmChristmasPalette && Random.nextFloat() < 0.65f,
+                    isStar = useStars && Random.nextFloat() < 0.65f,
                     life = 1f
                 )
             )
@@ -138,41 +155,68 @@ class FestiveSnowOverlayView @JvmOverloads constructor(
     private fun seedFlakes(w: Int, h: Int) {
         val d = resources.displayMetrics.density
         flakes.clear()
-        if (warmChristmasPalette) {
-            val count = 34
-            repeat(count) {
-                val isGold = Random.nextFloat() < 0.35f
-                flakes.add(
-                    SnowFlake(
-                        x = Random.nextFloat() * w,
-                        y = Random.nextFloat() * h,
-                        radius = (1.3f + Random.nextFloat() * 2.6f) * d,
-                        speedY = (20f + Random.nextFloat() * 36f) * d,
-                        swayAmp = (8f + Random.nextFloat() * 16f) * d,
-                        swayPhase = Random.nextFloat() * 6.28f,
-                        swaySpeed = 0.7f + Random.nextFloat() * 1.1f,
-                        alpha = 85 + Random.nextInt(135),
-                        isGoldSparkle = isGold
+        when (overlayStyle) {
+            OverlayStyle.CHRISTMAS_LIGHTS -> {
+                val count = 34
+                repeat(count) {
+                    val isGold = Random.nextFloat() < 0.35f
+                    flakes.add(
+                        SnowFlake(
+                            x = Random.nextFloat() * w,
+                            y = Random.nextFloat() * h,
+                            radius = (1.3f + Random.nextFloat() * 2.6f) * d,
+                            speedY = (20f + Random.nextFloat() * 36f) * d,
+                            swayAmp = (8f + Random.nextFloat() * 16f) * d,
+                            swayPhase = Random.nextFloat() * 6.28f,
+                            swaySpeed = 0.7f + Random.nextFloat() * 1.1f,
+                            alpha = 85 + Random.nextInt(135),
+                            isGoldSparkle = isGold
+                        )
                     )
-                )
+                }
             }
-        } else {
-            // Tryb WINTER: mniejsze, stonowane platki z miekkim efektem bokeh, bez zlotych gwiazdek
-            val count = 28
-            repeat(count) {
-                flakes.add(
-                    SnowFlake(
-                        x = Random.nextFloat() * w,
-                        y = Random.nextFloat() * h,
-                        radius = (0.85f + Random.nextFloat() * 1.85f) * d,
-                        speedY = (14f + Random.nextFloat() * 22f) * d,
-                        swayAmp = (6f + Random.nextFloat() * 12f) * d,
-                        swayPhase = Random.nextFloat() * 6.28f,
-                        swaySpeed = 0.5f + Random.nextFloat() * 0.85f,
-                        alpha = 40 + Random.nextInt(68),
-                        isGoldSparkle = false
+            OverlayStyle.NEW_YEAR_SPARKLES -> {
+                // Powolne, delikatne, lekko migoczace zlote mikro-iskierki (z odrobina turkusu)
+                val count = 28
+                repeat(count) {
+                    val isTeal = Random.nextFloat() < 0.18f
+                    flakes.add(
+                        SnowFlake(
+                            x = Random.nextFloat() * w,
+                            y = Random.nextFloat() * h,
+                            radius = (0.85f + Random.nextFloat() * 1.55f) * d,
+                            // Delikatny powolny dryf w gore (jak unoszace sie mikro-iskierki szampana)
+                            speedY = -(5.5f + Random.nextFloat() * 9.5f) * d,
+                            swayAmp = (4f + Random.nextFloat() * 9f) * d,
+                            swayPhase = Random.nextFloat() * 6.28f,
+                            swaySpeed = 0.35f + Random.nextFloat() * 0.55f,
+                            alpha = 46 + Random.nextInt(76),
+                            isGoldSparkle = true,
+                            twinklePhase = Random.nextFloat() * 6.28f,
+                            twinkleSpeed = 1.1f + Random.nextFloat() * 1.8f,
+                            isTealAccent = isTeal
+                        )
                     )
-                )
+                }
+            }
+            OverlayStyle.WINTER_SNOW -> {
+                // Tryb WINTER: mniejsze, stonowane platki z miekkim efektem bokeh, bez zlotych gwiazdek
+                val count = 28
+                repeat(count) {
+                    flakes.add(
+                        SnowFlake(
+                            x = Random.nextFloat() * w,
+                            y = Random.nextFloat() * h,
+                            radius = (0.85f + Random.nextFloat() * 1.85f) * d,
+                            speedY = (14f + Random.nextFloat() * 22f) * d,
+                            swayAmp = (6f + Random.nextFloat() * 12f) * d,
+                            swayPhase = Random.nextFloat() * 6.28f,
+                            swaySpeed = 0.5f + Random.nextFloat() * 0.85f,
+                            alpha = 40 + Random.nextInt(68),
+                            isGoldSparkle = false
+                        )
+                    )
+                }
             }
         }
     }
@@ -192,7 +236,7 @@ class FestiveSnowOverlayView @JvmOverloads constructor(
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
 
-        // 1. Delikatnie padajacy snieg (bokeh w WINTER, zlote iskierki wylacznie w CHRISTMAS)
+        // 1. Delikatne tlo sezonowe (snieg bokeh w WINTER, iskierki w NEW_YEAR, gwiazdki w CHRISTMAS)
         if (snowEnabled) {
             if (flakes.isEmpty()) seedFlakes(width, height)
             val d = resources.displayMetrics.density
@@ -200,31 +244,52 @@ class FestiveSnowOverlayView @JvmOverloads constructor(
                 f.y += f.speedY * dtSec
                 f.swayPhase += f.swaySpeed * dtSec
                 val drawX = f.x + sin(f.swayPhase.toDouble()).toFloat() * f.swayAmp
-                if (f.y > h + 12f * d) {
+                if (f.speedY >= 0f && f.y > h + 12f * d) {
                     f.y = -8f * d
                     f.x = Random.nextFloat() * w
+                } else if (f.speedY < 0f && f.y < -12f * d) {
+                    f.y = h + 8f * d
+                    f.x = Random.nextFloat() * w
                 }
-                if (warmChristmasPalette) {
-                    if (f.isGoldSparkle) {
-                        snowPaint.color = Color.argb((f.alpha * 0.85f).toInt(), 253, 224, 71)
-                        drawStar(canvas, drawX, f.y, f.radius * 1.35f, snowPaint)
-                    } else {
-                        snowPaint.color = Color.argb(f.alpha, 232, 245, 255)
-                        canvas.drawCircle(drawX, f.y, f.radius, snowPaint)
+                when (overlayStyle) {
+                    OverlayStyle.CHRISTMAS_LIGHTS -> {
+                        if (f.isGoldSparkle) {
+                            snowPaint.color = Color.argb((f.alpha * 0.85f).toInt(), 253, 224, 71)
+                            drawStar(canvas, drawX, f.y, f.radius * 1.35f, snowPaint)
+                        } else {
+                            snowPaint.color = Color.argb(f.alpha, 232, 245, 255)
+                            canvas.drawCircle(drawX, f.y, f.radius, snowPaint)
+                        }
                     }
-                } else {
-                    // Miekki wielowarstwowy bokeh sniegu dla trybu WINTER
-                    snowPaint.color = Color.argb((f.alpha * 0.20f).toInt(), 205, 236, 250)
-                    canvas.drawCircle(drawX, f.y, f.radius * 1.95f, snowPaint)
-                    snowPaint.color = Color.argb((f.alpha * 0.45f).toInt(), 224, 244, 255)
-                    canvas.drawCircle(drawX, f.y, f.radius * 1.25f, snowPaint)
-                    snowPaint.color = Color.argb((f.alpha * 0.85f).toInt(), 238, 248, 255)
-                    canvas.drawCircle(drawX, f.y, f.radius * 0.72f, snowPaint)
+                    OverlayStyle.NEW_YEAR_SPARKLES -> {
+                        f.twinklePhase += f.twinkleSpeed * dtSec
+                        val twinkle = 0.35f + 0.65f * (0.5f + 0.5f * sin(f.twinklePhase.toDouble()).toFloat())
+                        val effAlpha = (f.alpha * twinkle).toInt().coerceIn(8, 165)
+                        val rCol = if (f.isTealAccent) 45 else 245
+                        val gCol = if (f.isTealAccent) 212 else 208
+                        val bCol = if (f.isTealAccent) 191 else 122
+                        // Miekka poswiata + drobny jasny rdzen iskierki
+                        snowPaint.color = Color.argb((effAlpha * 0.22f).toInt(), rCol, gCol, bCol)
+                        canvas.drawCircle(drawX, f.y, f.radius * 2.15f, snowPaint)
+                        snowPaint.color = Color.argb((effAlpha * 0.58f).toInt(), rCol, gCol, bCol)
+                        canvas.drawCircle(drawX, f.y, f.radius * 1.15f, snowPaint)
+                        snowPaint.color = Color.argb(effAlpha, 255, 250, 232)
+                        canvas.drawCircle(drawX, f.y, f.radius * 0.55f, snowPaint)
+                    }
+                    OverlayStyle.WINTER_SNOW -> {
+                        // Miekki wielowarstwowy bokeh sniegu dla trybu WINTER
+                        snowPaint.color = Color.argb((f.alpha * 0.20f).toInt(), 205, 236, 250)
+                        canvas.drawCircle(drawX, f.y, f.radius * 1.95f, snowPaint)
+                        snowPaint.color = Color.argb((f.alpha * 0.45f).toInt(), 224, 244, 255)
+                        canvas.drawCircle(drawX, f.y, f.radius * 1.25f, snowPaint)
+                        snowPaint.color = Color.argb((f.alpha * 0.85f).toInt(), 238, 248, 255)
+                        canvas.drawCircle(drawX, f.y, f.radius * 0.72f, snowPaint)
+                    }
                 }
             }
         }
 
-        // 2. Swiateczne konfetti po zaliczeniu 100% dnia
+        // 2. Konfetti po zaliczeniu 100% dnia
         if (confetti.isNotEmpty()) {
             val d = resources.displayMetrics.density
             val iter = confetti.iterator()
@@ -255,27 +320,20 @@ class FestiveSnowOverlayView @JvmOverloads constructor(
 
         if (snowEnabled || confetti.isNotEmpty()) {
             postInvalidateOnAnimation()
-        } else {
-            visibility = GONE
         }
     }
 
-    private fun drawStar(canvas: Canvas, cx: Float, cy: Float, outerR: Float, paint: Paint) {
-        val innerR = outerR * 0.44f
+    private fun drawStar(canvas: Canvas, cx: Float, cy: Float, radius: Float, paint: Paint) {
         starPath.reset()
+        val inner = radius * 0.45f
         for (i in 0 until 10) {
-            val r = if (i % 2 == 0) outerR else innerR
-            val angle = Math.toRadians((i * 36.0) - 90.0)
-            val px = cx + (cos(angle) * r).toFloat()
-            val py = cy + (sin(angle) * r).toFloat()
+            val r = if (i % 2 == 0) radius else inner
+            val angle = Math.toRadians((i * 36 - 90).toDouble())
+            val px = cx + (r * cos(angle)).toFloat()
+            val py = cy + (r * sin(angle)).toFloat()
             if (i == 0) starPath.moveTo(px, py) else starPath.lineTo(px, py)
         }
         starPath.close()
         canvas.drawPath(starPath, paint)
-    }
-
-    override fun onDetachedFromWindow() {
-        super.onDetachedFromWindow()
-        lastFrameMs = 0L
     }
 }

@@ -911,13 +911,22 @@ class MainActivity : AppCompatActivity() {
         val activeTheme = s.effectiveThemeMode()
         val bgRes = when (activeTheme) {
             AppThemeMode.WINTER -> R.drawable.bg_app_root_winter
+            AppThemeMode.NEW_YEAR -> R.drawable.bg_app_root_new_year
             AppThemeMode.CHRISTMAS -> R.drawable.bg_app_root_christmas
             else -> R.drawable.bg_app_root
         }
         appRootContainer.setBackgroundResource(bgRes)
+        heroProgressCard.setBackgroundResource(
+            if (activeTheme == AppThemeMode.NEW_YEAR) {
+                R.drawable.bg_obsidian_panel_new_year
+            } else {
+                R.drawable.bg_obsidian_panel
+            }
+        )
 
         val bottomSolidColor = when (activeTheme) {
             AppThemeMode.WINTER -> Color.parseColor("#FF060C15")
+            AppThemeMode.NEW_YEAR -> Color.parseColor("#FF050811")
             AppThemeMode.CHRISTMAS -> Color.parseColor("#FF160910")
             else -> Color.parseColor("#FF04070E")
         }
@@ -928,10 +937,15 @@ class MainActivity : AppCompatActivity() {
         )
         bottomNavScrimSolid.setBackgroundColor(bottomSolidColor)
 
-        val enableSnow = activeTheme.isFestive && s.festiveAnimationsEnabled
+        val enableOverlay = activeTheme.isFestive && s.festiveAnimationsEnabled
+        val overlayStyle = when (activeTheme) {
+            AppThemeMode.NEW_YEAR -> FestiveSnowOverlayView.OverlayStyle.NEW_YEAR_SPARKLES
+            AppThemeMode.CHRISTMAS -> FestiveSnowOverlayView.OverlayStyle.CHRISTMAS_LIGHTS
+            else -> FestiveSnowOverlayView.OverlayStyle.WINTER_SNOW
+        }
         festiveSnowOverlay.configureFestiveMode(
-            enabled = enableSnow,
-            warmLightsStyle = activeTheme == AppThemeMode.CHRISTMAS
+            enabled = enableOverlay,
+            style = overlayStyle
         )
     }
 
@@ -3368,6 +3382,8 @@ class MainActivity : AppCompatActivity() {
         lateinit var tvOpacityVal: TextView
         lateinit var tvNotifModeVal: TextView
         lateinit var tvNotifModeBadge: TextView
+        var tvSeasonalSub: TextView? = null
+        var tvSeasonalPill: TextView? = null
         var tvUpdateSub: TextView? = null
         var tvUpdatePill: TextView? = null
 
@@ -3376,22 +3392,30 @@ class MainActivity : AppCompatActivity() {
             AppThemeMode.LIGHT -> "#FBBF24"
             AppThemeMode.MATERIAL_YOU -> "#A78BFA"
             AppThemeMode.WINTER -> "#2DD4BF"
+            AppThemeMode.NEW_YEAR -> "#F5D07A"
             AppThemeMode.CHRISTMAS -> "#F59E0B"
         }
 
         fun refreshBentoDashboard() {
             currentSettings = repo.getSettings()
             val activeTheme = currentSettings.effectiveThemeMode()
+            val seasonalMode = currentSettings.seasonalThemeMode
             ImageViewCompat.setImageTintList(
                 ivThemeIcon,
                 ColorStateList.valueOf(Color.parseColor(themeAccentHex(activeTheme)))
             )
-            tvThemeValue.text = if (currentSettings.autoSeasonalThemeEnabled) {
+            tvThemeValue.text = if (seasonalMode == SeasonalThemeMode.AUTO) {
                 "${activeTheme.label} • Auto"
             } else {
                 activeTheme.label
             }
-            tvThemeBadge.text = if (currentSettings.autoSeasonalThemeEnabled) "Tryb sezonowy" else "Motyw ręczny"
+            tvThemeBadge.text = if (seasonalMode == SeasonalThemeMode.AUTO) "Auto sezonowy" else "Motyw ręczny"
+            tvSeasonalSub?.text = if (seasonalMode == SeasonalThemeMode.AUTO) {
+                "Auto • aktywny: ${currentSettings.effectiveSeasonalMode().shortLabel}"
+            } else {
+                seasonalMode.description
+            }
+            tvSeasonalPill?.text = seasonalMode.shortLabel
             tvScaleBadge.text = currentSettings.widgetScaleMode.label
             tvOpacityVal.text = "${currentSettings.opacityPercent}%"
 
@@ -3698,6 +3722,59 @@ class MainActivity : AppCompatActivity() {
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = (14 * d).toInt() }
         }
+
+        val seasonalRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, (9 * d).toInt(), 0, (9 * d).toInt())
+        }
+        seasonalRow.addView(SupleSheetUi.createIconBadge(this, R.drawable.ic_ui_sparkles, "#F5D07A"))
+        val seasonalCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = (8 * d).toInt()
+            }
+        }
+        seasonalCol.addView(TextView(this).apply {
+            text = "Motyw sezonowy"
+            textSize = 13.5f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#F8FAFC"))
+        })
+        tvSeasonalSub = TextView(this).apply {
+            textSize = 11f
+            setTextColor(Color.parseColor("#94A3B8"))
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (1 * d).toInt() }
+        }
+        seasonalCol.addView(tvSeasonalSub)
+        seasonalRow.addView(seasonalCol)
+        tvSeasonalPill = TextView(this).apply {
+            textSize = 10.5f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#FDE68A"))
+            setBackgroundResource(R.drawable.bg_pill_neutral)
+            setPadding((8 * d).toInt(), (3 * d).toInt(), (8 * d).toInt(), (3 * d).toInt())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { marginEnd = (8 * d).toInt() }
+        }
+        seasonalRow.addView(tvSeasonalPill)
+        seasonalRow.addView(TextView(this).apply {
+            text = "›"
+            textSize = 19f
+            setTextColor(Color.parseColor("#64748B"))
+        })
+        seasonalRow.setOnClickListener {
+            showSeasonalThemeSheet { refreshBentoDashboard() }
+        }
+        notifGroup.addView(seasonalRow)
+        notifGroup.addView(SupleSheetUi.createDivider(this))
 
         lateinit var divWaterGoal: View
         lateinit var rowWaterGoal: LinearLayout
@@ -4153,8 +4230,6 @@ class MainActivity : AppCompatActivity() {
             setPadding((16 * d).toInt(), (2 * d).toInt(), (16 * d).toInt(), (6 * d).toInt())
         }
 
-        var updatingSeasonalUi = false
-        var swSeasonalRef: SwitchCompat? = null
         lateinit var tvSeasonalDesc: TextView
         val swatchCards = mutableMapOf<AppThemeMode, Pair<LinearLayout, TextView>>()
 
@@ -4163,10 +4238,12 @@ class MainActivity : AppCompatActivity() {
             AppThemeMode.LIGHT -> R.drawable.bg_theme_swatch_light
             AppThemeMode.MATERIAL_YOU -> R.drawable.bg_theme_swatch_material
             AppThemeMode.WINTER -> R.drawable.bg_theme_swatch_winter
+            AppThemeMode.NEW_YEAR -> R.drawable.bg_theme_swatch_new_year
             AppThemeMode.CHRISTMAS -> R.drawable.bg_theme_swatch_christmas
         }
 
         fun refreshSwatches() {
+            currentSettings = repo.getSettings()
             val active = currentSettings.effectiveThemeMode()
             swatchCards.forEach { (mode, pair) ->
                 val (card, checkBadge) = pair
@@ -4212,12 +4289,14 @@ class MainActivity : AppCompatActivity() {
                 }
                 val barColorTop = when (mode) {
                     AppThemeMode.LIGHT -> Color.parseColor("#CBD5E1")
+                    AppThemeMode.NEW_YEAR -> Color.parseColor("#F5D07A")
                     AppThemeMode.CHRISTMAS -> Color.parseColor("#F59E0B")
                     AppThemeMode.WINTER -> Color.parseColor("#7DD3FC")
                     else -> Color.parseColor("#334155")
                 }
                 val barColorBot = when (mode) {
                     AppThemeMode.LIGHT -> Color.parseColor("#94A3B8")
+                    AppThemeMode.NEW_YEAR -> Color.parseColor("#2DD4BF")
                     AppThemeMode.CHRISTMAS -> Color.parseColor("#FDE68A")
                     AppThemeMode.WINTER -> Color.parseColor("#38BDF8")
                     AppThemeMode.MATERIAL_YOU -> Color.parseColor("#A78BFA")
@@ -4264,14 +4343,17 @@ class MainActivity : AppCompatActivity() {
                 })
 
                 card.setOnClickListener {
+                    val mappedSeasonal = when (mode) {
+                        AppThemeMode.NEW_YEAR -> SeasonalThemeMode.NEW_YEAR
+                        AppThemeMode.WINTER -> SeasonalThemeMode.WINTER_FROST
+                        else -> SeasonalThemeMode.CLASSIC
+                    }
                     currentSettings = repo.getSettings().copy(
                         themeMode = mode,
-                        autoSeasonalThemeEnabled = false
+                        autoSeasonalThemeEnabled = false,
+                        seasonalThemeMode = mappedSeasonal
                     )
                     repo.saveSettings(currentSettings)
-                    updatingSeasonalUi = true
-                    swSeasonalRef?.isChecked = false
-                    updatingSeasonalUi = false
                     HapticHelper.triggerClick(this@MainActivity)
                     refreshSwatches()
                     applyAppFestiveAtmosphere()
@@ -4306,36 +4388,29 @@ class MainActivity : AppCompatActivity() {
         root.addView(makeThemeSectionLabel("Codzienne", 0))
         root.addView(makeSwatchRow(listOf(AppThemeMode.DARK, AppThemeMode.LIGHT, AppThemeMode.MATERIAL_YOU), 0))
         root.addView(makeThemeSectionLabel("Sezonowe", 14))
-        root.addView(makeSwatchRow(listOf(AppThemeMode.WINTER, AppThemeMode.CHRISTMAS), 0))
+        root.addView(makeSwatchRow(listOf(AppThemeMode.NEW_YEAR, AppThemeMode.WINTER, AppThemeMode.CHRISTMAS), 0))
 
-        val optGroup = SupleSheetUi.createGroupCard(this, "Automatyzacja i efekty").apply {
+        val optGroup = SupleSheetUi.createGroupCard(this, "Motyw sezonowy i efekty").apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = (14 * d).toInt() }
         }
 
-        val (rowSeasonal, swSeasonal) = SupleSheetUi.createToggleRow(
-            context = this,
-            iconText = "✨",
-            title = "Tryb sezonowy auto",
-            subtitle = "Grudzień: 🎄 Lampki • Styczeń–Luty: ❄️ Zimowy",
-            checked = currentSettings.autoSeasonalThemeEnabled
-        ) { checked ->
-            if (updatingSeasonalUi) return@createToggleRow
-            currentSettings = repo.getSettings().copy(autoSeasonalThemeEnabled = checked)
-            repo.saveSettings(currentSettings)
-            HapticHelper.triggerClick(this@MainActivity)
-            refreshSwatches()
-            applyAppFestiveAtmosphere()
-            if (checked && currentSettings.effectiveThemeMode().isFestive && currentSettings.festiveAnimationsEnabled) {
-                festiveSnowOverlay.triggerCelebrationBurst()
+        optGroup.addView(
+            SupleSheetUi.createChevronRow(
+                context = this,
+                title = "Motyw sezonowy",
+                subtitle = "Auto sezonowy, Nowy Rok, Zimowy mróz lub Klasyczny",
+                iconRes = R.drawable.ic_ui_sparkles,
+                iconTintHex = "#F5D07A"
+            ) {
+                showSeasonalThemeSheet {
+                    refreshSwatches()
+                    onChanged()
+                }
             }
-            WidgetUpdater.updateAll(this@MainActivity)
-            onChanged()
-        }
-        swSeasonalRef = swSeasonal
-        optGroup.addView(rowSeasonal)
+        )
 
         tvSeasonalDesc = TextView(this).apply {
             textSize = 10.5f
@@ -4353,10 +4428,11 @@ class MainActivity : AppCompatActivity() {
 
         val (rowAnim, _) = SupleSheetUi.createToggleRow(
             context = this,
-            iconText = "❄️",
-            title = "Animacje śniegu, lampek i konfetti",
-            subtitle = "Płynny opad 60 FPS i złote konfetti przy 100%",
-            checked = currentSettings.festiveAnimationsEnabled
+            title = "Animacje sezonowe i konfetti",
+            subtitle = "Płynny śnieg, złote iskierki i konfetti przy 100%",
+            checked = currentSettings.festiveAnimationsEnabled,
+            iconRes = R.drawable.ic_ui_sparkle,
+            iconTintHex = "#38BDF8"
         ) { checked ->
             currentSettings = repo.getSettings().copy(festiveAnimationsEnabled = checked)
             repo.saveSettings(currentSettings)
@@ -4372,10 +4448,164 @@ class MainActivity : AppCompatActivity() {
 
         SupleSheetUi.createSheet(
             context = this,
-            title = "🎨 Wygląd i motywy",
+            title = "Wygląd i motywy",
             subtitle = "Wybierz styl aplikacji i widgetów na pulpicie",
             bodyView = root,
             actions = listOf(SheetAction("Gotowe", SheetActionStyle.PRIMARY))
+        ).show()
+    }
+
+    private fun showSeasonalThemeSheet(onChanged: () -> Unit) {
+        val d = resources.displayMetrics.density
+        var currentSettings = repo.getSettings()
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((16 * d).toInt(), (2 * d).toInt(), (16 * d).toInt(), (6 * d).toInt())
+        }
+
+        val heroCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_bento_card_accent)
+            setPadding((16 * d).toInt(), (14 * d).toInt(), (16 * d).toInt(), (14 * d).toInt())
+        }
+        val tvHeroTitle = TextView(this).apply {
+            textSize = 15f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#F8FAFC"))
+        }
+        val tvHeroSub = TextView(this).apply {
+            textSize = 11.5f
+            setTextColor(Color.parseColor("#CBD5E1"))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (4 * d).toInt() }
+        }
+        heroCard.addView(tvHeroTitle)
+        heroCard.addView(tvHeroSub)
+        root.addView(heroCard)
+
+        val optionsGroup = SupleSheetUi.createGroupCard(this, "Wybierz tryb").apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (12 * d).toInt() }
+        }
+
+        val optionRows = mutableMapOf<SeasonalThemeMode, Pair<LinearLayout, TextView>>()
+
+        fun refreshOptionStates() {
+            currentSettings = repo.getSettings()
+            val selected = currentSettings.seasonalThemeMode
+            val activeTheme = currentSettings.effectiveThemeMode()
+            tvHeroTitle.text = if (selected == SeasonalThemeMode.AUTO) {
+                "Auto sezonowy • ${activeTheme.label}"
+            } else {
+                selected.label
+            }
+            tvHeroSub.text = currentSettings.seasonalPhaseDescription()
+
+            optionRows.forEach { (mode, pair) ->
+                val (rowView, checkView) = pair
+                val isSel = mode == selected
+                checkView.text = if (isSel) "✓" else ""
+                checkView.setTextColor(Color.parseColor("#041614"))
+                checkView.setBackgroundResource(
+                    if (isSel) R.drawable.bg_day_full else R.drawable.bg_circle_btn
+                )
+                rowView.alpha = if (isSel) 1f else 0.86f
+            }
+        }
+
+        val modeIconTint = mapOf(
+            SeasonalThemeMode.AUTO to "#38BDF8",
+            SeasonalThemeMode.NEW_YEAR to "#F5D07A",
+            SeasonalThemeMode.WINTER_FROST to "#2DD4BF",
+            SeasonalThemeMode.CLASSIC to "#94A3B8"
+        )
+
+        SeasonalThemeMode.entries.forEachIndexed { idx, mode ->
+            if (idx > 0) optionsGroup.addView(SupleSheetUi.createDivider(this))
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, (10 * d).toInt(), 0, (10 * d).toInt())
+            }
+            val iconRes = when (mode) {
+                SeasonalThemeMode.AUTO, SeasonalThemeMode.NEW_YEAR -> R.drawable.ic_ui_sparkles
+                SeasonalThemeMode.WINTER_FROST, SeasonalThemeMode.CLASSIC -> R.drawable.ic_ui_palette
+            }
+            row.addView(SupleSheetUi.createIconBadge(this, iconRes, modeIconTint[mode] ?: "#38BDF8"))
+
+            val textCol = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginEnd = (10 * d).toInt()
+                }
+            }
+            textCol.addView(TextView(this).apply {
+                text = mode.label
+                textSize = 13.5f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(Color.parseColor("#F8FAFC"))
+            })
+            textCol.addView(TextView(this).apply {
+                text = mode.description
+                textSize = 11f
+                setTextColor(Color.parseColor("#94A3B8"))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = (2 * d).toInt() }
+            })
+            row.addView(textCol)
+
+            val check = TextView(this).apply {
+                layoutParams = LinearLayout.LayoutParams((22 * d).toInt(), (22 * d).toInt())
+                gravity = Gravity.CENTER
+                textSize = 12f
+                setTypeface(null, Typeface.BOLD)
+            }
+            row.addView(check)
+
+            row.setOnClickListener {
+                val base = repo.getSettings()
+                val updatedTheme = when (mode) {
+                    SeasonalThemeMode.NEW_YEAR -> AppThemeMode.NEW_YEAR
+                    SeasonalThemeMode.WINTER_FROST -> AppThemeMode.WINTER
+                    SeasonalThemeMode.CLASSIC -> AppThemeMode.DARK
+                    SeasonalThemeMode.AUTO -> base.baseNonFestiveTheme()
+                }
+                val updated = base.copy(
+                    themeMode = updatedTheme,
+                    autoSeasonalThemeEnabled = mode == SeasonalThemeMode.AUTO,
+                    seasonalThemeMode = mode
+                )
+                repo.saveSettings(updated)
+                HapticHelper.triggerClick(this@MainActivity)
+                refreshOptionStates()
+                applyAppFestiveAtmosphere()
+                val activeAfter = updated.effectiveThemeMode()
+                if (activeAfter.isFestive && updated.festiveAnimationsEnabled) {
+                    festiveSnowOverlay.triggerCelebrationBurst()
+                }
+                WidgetUpdater.updateAll(this@MainActivity)
+                onChanged()
+            }
+
+            optionRows[mode] = Pair(row, check)
+            optionsGroup.addView(row)
+        }
+        root.addView(optionsGroup)
+
+        refreshOptionStates()
+
+        SupleSheetUi.createSheet(
+            context = this,
+            title = "Motyw sezonowy",
+            subtitle = "Aplikacja i widgety 4×2 / 4×1",
+            bodyView = root,
+            actions = listOf(SheetAction("Zamknij", SheetActionStyle.SECONDARY))
         ).show()
     }
 
