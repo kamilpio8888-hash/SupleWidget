@@ -147,67 +147,45 @@ class SeasonalThemeModeTest {
     }
 
     @Test
-    fun `NewYearWidgetOverlayRenderer enforces 6 loop frames and strict RemoteViews memory budget`() {
-        assertEquals(6, NewYearWidgetOverlayRenderer.LOOP_FRAME_COUNT)
-        assertEquals(4, NewYearWidgetOverlayRenderer.CELEBRATION_STEP_COUNT)
+    fun `NewYearWidgetOverlayRenderer defines synchronized 4400ms AVD corner phase windows`() {
+        assertEquals(4400, NewYearWidgetOverlayRenderer.AVD_LOOP_DURATION_MS)
+        assertEquals(4, NewYearWidgetOverlayRenderer.FULL_WIDGET_AVD_CORNERS)
+        assertEquals(2, NewYearWidgetOverlayRenderer.COMPACT_WIDGET_AVD_CORNERS)
 
-        val max6FramesFullBytes = 650L * 1024L // <= 650 KB (6 * 220 * 110 * 4 B = 580 800 B)
-        val max6FramesCompactBytes = 320L * 1024L // <= 320 KB (6 * 220 * 55 * 4 B = 290 400 B)
-
-        // Widget 4x2: kazda klatka <= 220x110 px i suma 6 bitmap <= 650 KB
-        val fullCases = listOf(340 to 210, 460 to 220, 520 to 420, 200 to 120)
-        fullCases.forEach { (wDp, hDp) ->
-            val (pxW, pxH) = NewYearWidgetOverlayRenderer.computeLoopFrameSizePx(wDp, hDp, isCompact = false)
-            org.junit.Assert.assertTrue("4x2 width $pxW exceeds 220", pxW <= 220)
-            org.junit.Assert.assertTrue("4x2 height $pxH exceeds 110", pxH <= 110)
-            val total6FramesBytes = NewYearWidgetOverlayRenderer.computeTotalLoopFramesBytes(wDp, hDp, isCompact = false)
-            org.junit.Assert.assertTrue(
-                "4x2 6-frame IPC payload too large: $total6FramesBytes > $max6FramesFullBytes",
-                total6FramesBytes <= max6FramesFullBytes
-            )
-        }
-
-        // Widget 4x1: kazda klatka <= 220x55 px i suma 6 bitmap <= 320 KB
-        val compactCases = listOf(320 to 72, 420 to 80, 520 to 110, 180 to 60)
-        compactCases.forEach { (wDp, hDp) ->
-            val (pxW, pxH) = NewYearWidgetOverlayRenderer.computeLoopFrameSizePx(wDp, hDp, isCompact = true)
-            org.junit.Assert.assertTrue("4x1 width $pxW exceeds 220", pxW <= 220)
-            org.junit.Assert.assertTrue("4x1 height $pxH exceeds 55", pxH <= 55)
-            val total6FramesBytes = NewYearWidgetOverlayRenderer.computeTotalLoopFramesBytes(wDp, hDp, isCompact = true)
-            org.junit.Assert.assertTrue(
-                "4x1 6-frame IPC payload too large: $total6FramesBytes > $max6FramesCompactBytes",
-                total6FramesBytes <= max6FramesCompactBytes
-            )
-        }
+        val phases = NewYearWidgetOverlayRenderer.AVD_CORNER_PHASES
+        assertEquals(4, phases.size)
+        assertEquals(listOf("tr", "tl", "br", "bl"), phases.map { it.id })
+        assertEquals(0.00f, phases[0].startFraction, 0.0001f)
+        assertEquals(0.40f, phases[0].endFraction, 0.0001f)
+        assertEquals(0.25f, phases[1].startFraction, 0.0001f)
+        assertEquals(0.65f, phases[1].endFraction, 0.0001f)
+        assertEquals(0.50f, phases[2].startFraction, 0.0001f)
+        assertEquals(0.90f, phases[2].endFraction, 0.0001f)
+        assertEquals(0.70f, phases[3].startFraction, 0.0001f)
+        assertEquals(1.00f, phases[3].endFraction, 0.0001f)
     }
 
     @Test
-    fun `NewYearWidgetOverlayRenderer choreographs 4 staggered corner fireworks with 3 active stages and 3 silent frames`() {
-        val S = NewYearWidgetOverlayRenderer.FireworkStage.SILENT
-        val I = NewYearWidgetOverlayRenderer.FireworkStage.IGNITION
-        val B = NewYearWidgetOverlayRenderer.FireworkStage.FULL_BURST
-        val W = NewYearWidgetOverlayRenderer.FireworkStage.WILLOW_FALLOUT
+    fun `NewYearWidgetOverlayRenderer keeps 3-step celebration impulse bitmap ultra-light`() {
+        assertEquals(3, NewYearWidgetOverlayRenderer.CELEBRATION_STEP_COUNT)
 
-        // Fajerwerk A (TOP_RIGHT): 1=Zalazek, 2=Rozblysk, 3=Opadanie, 4-6=Cisza
-        assertEquals(
-            listOf(I, B, W, S, S, S),
-            (0 until 6).map { NewYearWidgetOverlayRenderer.resolveCornerStage(NewYearWidgetOverlayRenderer.WidgetCorner.TOP_RIGHT, it) }
-        )
-        // Fajerwerk B (TOP_LEFT): 3=Zalazek, 4=Rozblysk, 5=Opadanie, 6,1,2=Cisza
-        assertEquals(
-            listOf(S, S, I, B, W, S),
-            (0 until 6).map { NewYearWidgetOverlayRenderer.resolveCornerStage(NewYearWidgetOverlayRenderer.WidgetCorner.TOP_LEFT, it) }
-        )
-        // Fajerwerk C (BOTTOM_RIGHT): 4=Zalazek, 5=Rozblysk, 6=Opadanie, 1-3=Cisza
-        assertEquals(
-            listOf(S, S, S, I, B, W),
-            (0 until 6).map { NewYearWidgetOverlayRenderer.resolveCornerStage(NewYearWidgetOverlayRenderer.WidgetCorner.BOTTOM_RIGHT, it) }
-        )
-        // Fajerwerk D (BOTTOM_LEFT): 5=Zalazek, 6=Rozblysk, 1=Opadanie, 2-4=Cisza
-        assertEquals(
-            listOf(W, S, S, S, I, B),
-            (0 until 6).map { NewYearWidgetOverlayRenderer.resolveCornerStage(NewYearWidgetOverlayRenderer.WidgetCorner.BOTTOM_LEFT, it) }
-        )
+        val fullCases = listOf(340 to 210, 460 to 220, 520 to 420, 200 to 120)
+        fullCases.forEach { (wDp, hDp) ->
+            val (pxW, pxH) = NewYearWidgetOverlayRenderer.computeCelebrationBitmapSizePx(wDp, hDp, isCompact = false)
+            org.junit.Assert.assertTrue("4x2 celebration width $pxW exceeds 180", pxW <= 180)
+            org.junit.Assert.assertTrue("4x2 celebration height $pxH exceeds 90", pxH <= 90)
+            val frameBytes = NewYearWidgetOverlayRenderer.computeCelebrationFrameBytes(wDp, hDp, isCompact = false)
+            org.junit.Assert.assertTrue("4x2 celebration frame too large: $frameBytes", frameBytes <= 65_536L)
+        }
+
+        val compactCases = listOf(320 to 72, 420 to 80, 520 to 110, 180 to 60)
+        compactCases.forEach { (wDp, hDp) ->
+            val (pxW, pxH) = NewYearWidgetOverlayRenderer.computeCelebrationBitmapSizePx(wDp, hDp, isCompact = true)
+            org.junit.Assert.assertTrue("4x1 celebration width $pxW exceeds 180", pxW <= 180)
+            org.junit.Assert.assertTrue("4x1 celebration height $pxH exceeds 48", pxH <= 48)
+            val frameBytes = NewYearWidgetOverlayRenderer.computeCelebrationFrameBytes(wDp, hDp, isCompact = true)
+            org.junit.Assert.assertTrue("4x1 celebration frame too large: $frameBytes", frameBytes <= 35_000L)
+        }
     }
 
     @Test

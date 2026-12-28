@@ -1,6 +1,13 @@
-# SupleWidget 8.7 — Sekwencyjna 6-Klatkowa Choreografia Fajerwerków na Widgetach i Dopieszczony Tryb Nowy Rok
+# SupleWidget 8.8 — Płynne Fajerwerki 60 FPS (Hybrydowy AVD + ProgressBar) na Widgetach 4×2 i 4×1
 
 Nowoczesna aplikacja do śledzenia suplementacji z inteligentnie skalowanymi widgetami (4×2 i 4×1), cyklowaniem, sumowaniem składników, szybkim licznikiem wody i podświetlaniem krawędziowym (*OLED Edge Lighting*).
+
+## Co nowego w v8.8
+- **Płynny, hybrydowy system fajerwerków 60 FPS na widgetach 4×2 i 4×1 (zamiast skokowego `ViewFlippera`):** zastąpiono 6-klatkowy `ViewFlipper` bitmapowy 3-warstwową architekturą o zerowym koszcie bitmapowym w normalnym odświeżaniu (`0 B` bitmap noworocznych w `RemoteViews`):
+  1. **Warstwa 1 (Stała oprawa):** ostra szampańsko-złota ramka (`fg_widget_new_year_frame.xml`), miękkie ambientowe poświaty w narożnikach (`bg_widget_new_year.xml`), wektorowe mikro-iskierki (`vd_new_year_ambient_sparks_*`) i ciemne podbicia górnej belki (`✨ X dni`, `Ter.:`/`Nast.:`, `XX%`).
+  2. **Warstwa 2 (60 FPS `AnimatedVectorDrawable` + kwadratowe 1:1 `ProgressBar`):** 4 idealnie okrągłe narożne fajerwerki na widgecie 4×2 (prawy górny złoto-szampański 118 dp, lewy górny turkusowo-złoty 90 dp, prawy dolny bursztynowy 86 dp, lewy dolny szampańsko-turkusowy 76 dp) i 2 na widgecie 4×1 (72 dp i 64 dp). Każdy wektor (viewport `120×120`) łączy 3 zsynchronizowane warstwy (koncentryczną poświatę zapłonu, 2 pierścienie promieni animowanych płynnie przez `trimPathStart`/`trimPathEnd` + `scale` + grawitacyjne `translateY` oraz migoczące opadające iskry) na identycznej pętli `4400 ms` z `<propertyValuesHolder>` + `<keyframe>` (okna fazowe `0–40%`, `25–65%`, `50–90%`, `70–100%`) bez rozjeżdżania się cykli.
+  3. **Warstwa 3 (Lekki impuls celebracyjny):** krótki, 3-stopniowy rozbłysk po odhaczeniu dawki z widgetu przez `goAsync()` (`≤ 180×90 px` ≈ maks. `64 KB` na klatkę, z finałowym złoto-szmaragdowym akcentem przy 100% dnia).
+- **Sprzątanie i optymalizacja:** usunięto nieużywany `ViewFlipper`, stare animacje `new_year_fade_*.xml` oraz kod generujący 6 klatek bitmapowych.
 
 ## Co nowego w v8.7
 - **Sekwencyjna 6-klatkowa choreografia fajerwerków na widgetach 4×2 i 4×1 (`NewYearWidgetOverlayRenderer`):** zamiast równoczesnego pulsowania każdy z 4 narożników (A: prawy górny złoto-szampański, B: lewy górny turkusowo-złoty z dala od `Ter.:`/`Nast.:`, C: prawy dolny bursztynowy, D: lewy dolny szampańsko-turkusowy) przechodzi teraz pełny cykl `Zalążek → Pełny rozbłysk (18–24 promienie, 2 pierścienie) → Opadające iskry wierzby → 3 klatki ciszy`, z przesunięciem fazowym, zmiennymi mikro-iskierkami na górnej/dolnej krawędzi, przyspieszonym rytmem `flipInterval="550"` oraz własnymi animacjami przejścia (`new_year_fade_in.xml` / `new_year_fade_out.xml`, `260 ms`).

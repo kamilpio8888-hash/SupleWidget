@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<objectAnimator xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="4400"
+    android:repeatCount="infinite"
+    android:repeatMode="restart">
+    <propertyValuesHolder
+        android:propertyName="fillAlpha"
+        android:valueType="floatType">
+        <keyframe android:fraction="0" android:value="0" />
+        <keyframe android:fraction="0.25" android:value="0" />
+        <keyframe android:fraction="0.362" android:value="0" />
+        <keyframe android:fraction="0.426" android:value="1" />
+        <keyframe android:fraction="0.49" android:value="0.68" />
+        <keyframe android:fraction="0.538" android:value="0.94" />
+        <keyframe android:fraction="0.602" android:value="0.28" />
+        <keyframe android:fraction="0.642" android:value="0" />
+        <keyframe android:fraction="0.65" android:value="0" />
+        <keyframe android:fraction="1" android:value="0" />
+    </propertyValuesHolder>
+</objectAnimator>

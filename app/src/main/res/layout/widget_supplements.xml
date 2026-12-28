@@ -53,61 +53,82 @@
         android:src="@drawable/overlay_winter_frost_full"
         android:visibility="gone" />
 
-    <!-- Sekwencyjna choreografia 6 klatek fajerwerkow w tle (NEW_YEAR, ViewFlipper 550 ms / 260 ms fade) -->
-    <ViewFlipper
-        android:id="@+id/vf_widget_new_year"
+    <!-- Warstwa 1 (NEW_YEAR): nieruchome mikro-iskierki ambientowe widoczne rowniez miedzy wybuchami -->
+    <ImageView
+        android:id="@+id/iv_widget_new_year_ambient"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:autoStart="true"
-        android:flipInterval="550"
-        android:inAnimation="@anim/new_year_fade_in"
-        android:outAnimation="@anim/new_year_fade_out"
-        android:visibility="gone">
+        android:contentDescription="@null"
+        android:scaleType="fitXY"
+        android:src="@drawable/vd_new_year_ambient_sparks_full"
+        android:visibility="gone" />
 
-        <ImageView
-            android:id="@+id/iv_ny_frame_0"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:contentDescription="@null"
-            android:scaleType="fitXY" />
+    <!-- Warstwa 2 (NEW_YEAR): plynne fajerwerki 60 FPS (4 kwadratowe 1:1 ProgressBar z AVD, cykl 4400 ms) -->
+    <ProgressBar
+        android:id="@+id/pb_widget_ny_tr"
+        android:layout_width="118dp"
+        android:layout_height="118dp"
+        android:layout_gravity="top|end"
+        android:background="@null"
+        android:indeterminate="true"
+        android:indeterminateDrawable="@drawable/avd_widget_ny_firework_tr"
+        android:indeterminateOnly="true"
+        android:maxHeight="2000dp"
+        android:maxWidth="2000dp"
+        android:minHeight="0dp"
+        android:minWidth="0dp"
+        android:padding="0dp"
+        android:visibility="gone" />
 
-        <ImageView
-            android:id="@+id/iv_ny_frame_1"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:contentDescription="@null"
-            android:scaleType="fitXY" />
+    <ProgressBar
+        android:id="@+id/pb_widget_ny_tl"
+        android:layout_width="90dp"
+        android:layout_height="90dp"
+        android:layout_gravity="top|start"
+        android:background="@null"
+        android:indeterminate="true"
+        android:indeterminateDrawable="@drawable/avd_widget_ny_firework_tl"
+        android:indeterminateOnly="true"
+        android:maxHeight="2000dp"
+        android:maxWidth="2000dp"
+        android:minHeight="0dp"
+        android:minWidth="0dp"
+        android:padding="0dp"
+        android:visibility="gone" />
 
-        <ImageView
-            android:id="@+id/iv_ny_frame_2"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:contentDescription="@null"
-            android:scaleType="fitXY" />
+    <ProgressBar
+        android:id="@+id/pb_widget_ny_br"
+        android:layout_width="86dp"
+        android:layout_height="86dp"
+        android:layout_gravity="bottom|end"
+        android:background="@null"
+        android:indeterminate="true"
+        android:indeterminateDrawable="@drawable/avd_widget_ny_firework_br"
+        android:indeterminateOnly="true"
+        android:maxHeight="2000dp"
+        android:maxWidth="2000dp"
+        android:minHeight="0dp"
+        android:minWidth="0dp"
+        android:padding="0dp"
+        android:visibility="gone" />
 
-        <ImageView
-            android:id="@+id/iv_ny_frame_3"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:contentDescription="@null"
-            android:scaleType="fitXY" />
+    <ProgressBar
+        android:id="@+id/pb_widget_ny_bl"
+        android:layout_width="76dp"
+        android:layout_height="76dp"
+        android:layout_gravity="bottom|start"
+        android:background="@null"
+        android:indeterminate="true"
+        android:indeterminateDrawable="@drawable/avd_widget_ny_firework_bl"
+        android:indeterminateOnly="true"
+        android:maxHeight="2000dp"
+        android:maxWidth="2000dp"
+        android:minHeight="0dp"
+        android:minWidth="0dp"
+        android:padding="0dp"
+        android:visibility="gone" />
 
-        <ImageView
-            android:id="@+id/iv_ny_frame_4"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:contentDescription="@null"
-            android:scaleType="fitXY" />
-
-        <ImageView
-            android:id="@+id/iv_ny_frame_5"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:contentDescription="@null"
-            android:scaleType="fitXY" />
-    </ViewFlipper>
-
-    <!-- Celebracyjny rozblysk po odhaczeniu dawki lub statyczna klatka (NEW_YEAR) -->
+    <!-- Warstwa 3 (NEW_YEAR): krotki impuls celebracyjny po odhaczeniu dawki na widgecie -->
     <ImageView
         android:id="@+id/iv_widget_new_year_burst"
         android:layout_width="match_parent"

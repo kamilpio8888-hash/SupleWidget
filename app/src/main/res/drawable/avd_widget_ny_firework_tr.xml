@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/vd_widget_ny_firework_tr">
+    <target android:name="glow_group" android:animation="@animator/avd_ny_tr_glow_group" />
+    <target android:name="glow_core" android:animation="@animator/avd_ny_tr_glow_core" />
+    <target android:name="glow_halo_1" android:animation="@animator/avd_ny_tr_glow_halo" />
+    <target android:name="glow_halo_2" android:animation="@animator/avd_ny_tr_glow_halo" />
+    <target android:name="glow_halo_3" android:animation="@animator/avd_ny_tr_glow_halo" />
+    <target android:name="rays_group" android:animation="@animator/avd_ny_tr_rays_group" />
+    <target android:name="ray_o_0" android:animation="@animator/avd_ny_tr_rays_outer" />
+    <target android:name="ray_o_1" android:animation="@animator/avd_ny_tr_rays_outer" />
+    <target android:name="ray_o_2" android:animation="@animator/avd_ny_tr_rays_outer" />
+    <target android:name="ray_o_3" android:animation="@animator/avd_ny_tr_rays_outer" />
+    <target android:name="ray_o_4" android:animation="@animator/avd_ny_tr_rays_outer" />
+    <target android:name="ray_o_5" android:animation="@animator/avd_ny_tr_rays_outer" />
+    <target android:name="ray_o_6" android:animation="@animator/avd_ny_tr_rays_outer" />
+    <target android:name="ray_o_7" android:animation="@animator/avd_ny_tr_rays_outer" />
+    <target android:name="ray_o_8" android:animation="@animator/avd_ny_tr_rays_outer" />
+    <target android:name="ray_o_9" android:animation="@animator/avd_ny_tr_rays_outer" />
+    <target android:name="ray_o_10" android:animation="@animator/avd_ny_tr_rays_outer" />
+    <target android:name="ray_o_11" android:animation="@animator/avd_ny_tr_rays_outer" />
+    <target android:name="ray_o_12" android:animation="@animator/avd_ny_tr_rays_outer" />
+    <target android:name="ray_o_13" android:animation="@animator/avd_ny_tr_rays_outer" />
+    <target android:name="ray_i_0" android:animation="@animator/avd_ny_tr_rays_inner" />
+    <target android:name="ray_i_1" android:animation="@animator/avd_ny_tr_rays_inner" />
+    <target android:name="ray_i_2" android:animation="@animator/avd_ny_tr_rays_inner" />
+    <target android:name="ray_i_3" android:animation="@animator/avd_ny_tr_rays_inner" />
+    <target android:name="ray_i_4" android:animation="@animator/avd_ny_tr_rays_inner" />
+    <target android:name="ray_i_5" android:animation="@animator/avd_ny_tr_rays_inner" />
+    <target android:name="ray_i_6" android:animation="@animator/avd_ny_tr_rays_inner" />
+    <target android:name="ray_i_7" android:animation="@animator/avd_ny_tr_rays_inner" />
+    <target android:name="ray_i_8" android:animation="@animator/avd_ny_tr_rays_inner" />
+    <target android:name="ray_i_9" android:animation="@animator/avd_ny_tr_rays_inner" />
+    <target android:name="sparks_group" android:animation="@animator/avd_ny_tr_sparks_group" />
+    <target android:name="sparks_halo" android:animation="@animator/avd_ny_tr_sparks_alpha" />
+    <target android:name="sparks_core" android:animation="@animator/avd_ny_tr_sparks_alpha" />
+    <target android:name="sparks_alt" android:animation="@animator/avd_ny_tr_sparks_alpha" />
+</animated-vector>

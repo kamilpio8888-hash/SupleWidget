@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<objectAnimator xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="4400"
+    android:repeatCount="infinite"
+    android:repeatMode="restart">
+    <propertyValuesHolder
+        android:propertyName="scaleX"
+        android:valueType="floatType">
+        <keyframe android:fraction="0" android:value="0.18" />
+        <keyframe android:fraction="0.25" android:value="0.18" />
+        <keyframe android:fraction="0.314" android:value="0.86" />
+        <keyframe android:fraction="0.442" android:value="1.08" />
+        <keyframe android:fraction="0.594" android:value="1.18" />
+        <keyframe android:fraction="0.642" android:value="0.18" />
+        <keyframe android:fraction="0.65" android:value="0.18" />
+        <keyframe android:fraction="1" android:value="0.18" />
+    </propertyValuesHolder>
+    <propertyValuesHolder
+        android:propertyName="scaleY"
+        android:valueType="floatType">
+        <keyframe android:fraction="0" android:value="0.18" />
+        <keyframe android:fraction="0.25" android:value="0.18" />
+        <keyframe android:fraction="0.314" android:value="0.86" />
+        <keyframe android:fraction="0.442" android:value="1.08" />
+        <keyframe android:fraction="0.594" android:value="1.18" />
+        <keyframe android:fraction="0.642" android:value="0.18" />
+        <keyframe android:fraction="0.65" android:value="0.18" />
+        <keyframe android:fraction="1" android:value="0.18" />
+    </propertyValuesHolder>
+</objectAnimator>
