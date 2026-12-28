@@ -50,8 +50,47 @@
         android:src="@drawable/overlay_winter_frost_compact"
         android:visibility="gone" />
 
+    <ViewFlipper
+        android:id="@+id/vf_c_widget_new_year"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:autoStart="true"
+        android:flipInterval="750"
+        android:inAnimation="@android:anim/fade_in"
+        android:outAnimation="@android:anim/fade_out"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/iv_c_ny_frame_0"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@null"
+            android:scaleType="fitXY" />
+
+        <ImageView
+            android:id="@+id/iv_c_ny_frame_1"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@null"
+            android:scaleType="fitXY" />
+
+        <ImageView
+            android:id="@+id/iv_c_ny_frame_2"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@null"
+            android:scaleType="fitXY" />
+
+        <ImageView
+            android:id="@+id/iv_c_ny_frame_3"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@null"
+            android:scaleType="fitXY" />
+    </ViewFlipper>
+
     <ImageView
-        android:id="@+id/c_iv_new_year_overlay"
+        android:id="@+id/c_iv_new_year_burst"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:contentDescription="@null"
@@ -468,5 +507,6 @@
         android:layout_height="match_parent"
         android:contentDescription="@null"
         android:scaleType="fitXY"
+        android:src="@drawable/fg_widget_new_year_frame"
         android:visibility="gone" />
 </FrameLayout>

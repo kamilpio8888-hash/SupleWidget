@@ -33,7 +33,10 @@ class CompactSupplementWidgetProvider : AppWidgetProvider() {
         super.onReceive(context, intent)
         if (intent.action == WidgetUpdater.ACTION_TAP_SLOT) {
             val supId = intent.getStringExtra(WidgetUpdater.EXTRA_SUPPLEMENT_ID) ?: return
-            WidgetUpdater.handleSlotTap(context, supId)
+            val outcome = WidgetUpdater.handleSlotTap(context, supId)
+            if (outcome.didCheckIn && WidgetUpdater.shouldPlayNewYearWidgetCelebration(context)) {
+                WidgetUpdater.playNewYearWidgetCelebration(context, goAsync(), outcome.completedFullDay)
+            }
         }
     }
 }

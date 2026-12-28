@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Miekki zloty blask krawedziowy (~4.5 dp) -->
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/transparent" />
+            <corners android:radius="24dp" />
+            <stroke android:width="4.5dp" android:color="#3CF5C542" />
+        </shape>
+    </item>
+    <!-- Druga, bliska warstwa cieplej poswiaty (~2.6 dp) -->
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/transparent" />
+            <corners android:radius="24dp" />
+            <stroke android:width="2.6dp" android:color="#66F5C542" />
+        </shape>
+    </item>
+    <!-- Ostry szampansko-zloty rant zewnetrzny -->
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/transparent" />
+            <corners android:radius="24dp" />
+            <stroke android:width="1.5dp" android:color="#E8F5C542" />
+        </shape>
+    </item>
+    <!-- Jasny szampanski blik wewnetrzny -->
+    <item
+        android:bottom="1dp"
+        android:left="1dp"
+        android:right="1dp"
+        android:top="1dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/transparent" />
+            <corners android:radius="23dp" />
+            <stroke android:width="0.8dp" android:color="#77FFF3B0" />
+        </shape>
+    </item>
+</layer-list>

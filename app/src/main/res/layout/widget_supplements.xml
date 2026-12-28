@@ -53,9 +53,49 @@
         android:src="@drawable/overlay_winter_frost_full"
         android:visibility="gone" />
 
-    <!-- Szampansko-zlote fajerwerki 4-warstwowe (NEW_YEAR, warstwa tla pod kartami) -->
+    <!-- Animowane 4-klatkowe fajerwerki w tle (NEW_YEAR, ViewFlipper 750 ms fade) -->
+    <ViewFlipper
+        android:id="@+id/vf_widget_new_year"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:autoStart="true"
+        android:flipInterval="750"
+        android:inAnimation="@android:anim/fade_in"
+        android:outAnimation="@android:anim/fade_out"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/iv_ny_frame_0"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@null"
+            android:scaleType="fitXY" />
+
+        <ImageView
+            android:id="@+id/iv_ny_frame_1"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@null"
+            android:scaleType="fitXY" />
+
+        <ImageView
+            android:id="@+id/iv_ny_frame_2"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@null"
+            android:scaleType="fitXY" />
+
+        <ImageView
+            android:id="@+id/iv_ny_frame_3"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@null"
+            android:scaleType="fitXY" />
+    </ViewFlipper>
+
+    <!-- Celebracyjny rozblysk po odhaczeniu dawki lub statyczna klatka (NEW_YEAR) -->
     <ImageView
-        android:id="@+id/iv_widget_new_year_overlay"
+        android:id="@+id/iv_widget_new_year_burst"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:contentDescription="@null"
@@ -1179,12 +1219,13 @@
 
     </LinearLayout>
 
-    <!-- Wierzchnia swiecaca ramka szampansko-zlota + mikro-iskry na krawedziach (NEW_YEAR) -->
+    <!-- Stala szampansko-zlota ramka XML (nie migocze podczas przejsc ViewFlippera) -->
     <ImageView
         android:id="@+id/iv_widget_new_year_fg"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:contentDescription="@null"
         android:scaleType="fitXY"
+        android:src="@drawable/fg_widget_new_year_frame"
         android:visibility="gone" />
 </FrameLayout>

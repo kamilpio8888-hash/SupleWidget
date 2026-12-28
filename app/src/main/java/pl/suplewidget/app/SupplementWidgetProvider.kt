@@ -34,11 +34,17 @@ class SupplementWidgetProvider : AppWidgetProvider() {
         when (intent.action) {
             WidgetUpdater.ACTION_TAP_SLOT -> {
                 val supId = intent.getStringExtra(WidgetUpdater.EXTRA_SUPPLEMENT_ID) ?: return
-                WidgetUpdater.handleSlotTap(context, supId)
+                val outcome = WidgetUpdater.handleSlotTap(context, supId)
+                if (outcome.didCheckIn && WidgetUpdater.shouldPlayNewYearWidgetCelebration(context)) {
+                    WidgetUpdater.playNewYearWidgetCelebration(context, goAsync(), outcome.completedFullDay)
+                }
             }
             WidgetUpdater.ACTION_CHECK_GROUP -> {
                 val blockKey = intent.getStringExtra(WidgetUpdater.EXTRA_TIME_BLOCK) ?: return
-                WidgetUpdater.handleGroupTap(context, blockKey)
+                val outcome = WidgetUpdater.handleGroupTap(context, blockKey)
+                if (outcome.didCheckIn && WidgetUpdater.shouldPlayNewYearWidgetCelebration(context)) {
+                    WidgetUpdater.playNewYearWidgetCelebration(context, goAsync(), outcome.completedFullDay)
+                }
             }
             WidgetUpdater.ACTION_ADD_WATER -> {
                 WidgetUpdater.handleWaterTap(context)

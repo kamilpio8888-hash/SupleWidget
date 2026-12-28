@@ -2,6 +2,7 @@ package pl.suplewidget.app
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -15,6 +16,8 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.abs
 
 object WidgetUpdater {
@@ -80,10 +83,133 @@ object WidgetUpdater {
         R.id.day_dot_3, R.id.day_dot_4, R.id.day_dot_5, R.id.day_dot_6
     )
 
-    fun handleSlotTap(context: Context, supplementId: String) {
+    data class WidgetCheckInOutcome(
+        val didCheckIn: Boolean,
+        val completedFullDay: Boolean
+    )
+
+    private val FULL_NY_FRAME_IDS = intArrayOf(
+        R.id.iv_ny_frame_0, R.id.iv_ny_frame_1, R.id.iv_ny_frame_2, R.id.iv_ny_frame_3
+    )
+
+    private val COMPACT_NY_FRAME_IDS = intArrayOf(
+        R.id.iv_c_ny_frame_0, R.id.iv_c_ny_frame_1, R.id.iv_c_ny_frame_2, R.id.iv_c_ny_frame_3
+    )
+
+    private val celebrationSeqToken = AtomicLong(0L)
+    private val celebrationExecutor by lazy { Executors.newCachedThreadPool() }
+
+    fun shouldPlayNewYearWidgetCelebration(context: Context): Boolean {
+        val repo = SupplementRepository(context)
+        val settings = repo.getSettings()
+        return settings.effectiveThemeMode(LocalDate.now()) == AppThemeMode.NEW_YEAR &&
+            settings.festiveAnimationsEnabled
+    }
+
+    /**
+     * Uruchamia 4-klatkowa sekwencje celebracyjna (~1.4 s, krok co 350 ms) na widgetach 4x2 i 4x1
+     * w ramach BroadcastReceiver.goAsync(), z bezpiecznym anulowaniem przy szybkim ponownym kliknieciu.
+     */
+    fun playNewYearWidgetCelebration(
+        context: Context,
+        pendingResult: BroadcastReceiver.PendingResult,
+        isFullDay: Boolean
+    ) {
+        val appCtx = context.applicationContext
+        val myToken = celebrationSeqToken.incrementAndGet()
+        celebrationExecutor.execute {
+            try {
+                val manager = AppWidgetManager.getInstance(appCtx)
+                val fullIds = manager.getAppWidgetIds(
+                    ComponentName(appCtx, SupplementWidgetProvider::class.java)
+                )
+                val compactIds = manager.getAppWidgetIds(
+                    ComponentName(appCtx, CompactSupplementWidgetProvider::class.java)
+                )
+                if (fullIds.isEmpty() && compactIds.isEmpty()) return@execute
+
+                for (step in 0 until NewYearWidgetOverlayRenderer.CELEBRATION_STEP_COUNT) {
+                    if (celebrationSeqToken.get() != myToken) return@execute
+
+                    fullIds.forEach { id ->
+                        val opts = manager.getAppWidgetOptions(id)
+                        val wDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 320)
+                        val hDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 180)
+                        val bmp = NewYearWidgetOverlayRenderer.renderCelebrationFrame(
+                            context = appCtx,
+                            widthDp = wDp,
+                            heightDp = hDp,
+                            isCompact = false,
+                            stepIndex = step,
+                            isFullDay = isFullDay
+                        )
+                        val partial = RemoteViews(appCtx.packageName, R.layout.widget_supplements).apply {
+                            setViewVisibility(R.id.vf_widget_new_year, View.GONE)
+                            setImageViewBitmap(R.id.iv_widget_new_year_burst, bmp)
+                            setViewVisibility(R.id.iv_widget_new_year_burst, View.VISIBLE)
+                        }
+                        manager.partiallyUpdateAppWidget(id, partial)
+                    }
+
+                    compactIds.forEach { id ->
+                        val opts = manager.getAppWidgetOptions(id)
+                        val wDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 280)
+                        val hDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 72)
+                        val bmp = NewYearWidgetOverlayRenderer.renderCelebrationFrame(
+                            context = appCtx,
+                            widthDp = wDp,
+                            heightDp = hDp,
+                            isCompact = true,
+                            stepIndex = step,
+                            isFullDay = isFullDay
+                        )
+                        val partial = RemoteViews(appCtx.packageName, R.layout.widget_supplements_compact).apply {
+                            setViewVisibility(R.id.vf_c_widget_new_year, View.GONE)
+                            setImageViewBitmap(R.id.c_iv_new_year_burst, bmp)
+                            setViewVisibility(R.id.c_iv_new_year_burst, View.VISIBLE)
+                        }
+                        manager.partiallyUpdateAppWidget(id, partial)
+                    }
+
+                    try {
+                        Thread.sleep(350L)
+                    } catch (_: InterruptedException) {
+                        return@execute
+                    }
+                }
+
+                // Powrot do standardowego zapetlonego ViewFlippera po zakonczeniu sekwencji (~1.4 s)
+                if (celebrationSeqToken.get() == myToken) {
+                    fullIds.forEach { id ->
+                        val restore = RemoteViews(appCtx.packageName, R.layout.widget_supplements).apply {
+                            setViewVisibility(R.id.iv_widget_new_year_burst, View.GONE)
+                            setViewVisibility(R.id.vf_widget_new_year, View.VISIBLE)
+                        }
+                        manager.partiallyUpdateAppWidget(id, restore)
+                    }
+                    compactIds.forEach { id ->
+                        val restore = RemoteViews(appCtx.packageName, R.layout.widget_supplements_compact).apply {
+                            setViewVisibility(R.id.c_iv_new_year_burst, View.GONE)
+                            setViewVisibility(R.id.vf_c_widget_new_year, View.VISIBLE)
+                        }
+                        manager.partiallyUpdateAppWidget(id, restore)
+                    }
+                }
+            } catch (_: Exception) {
+            } finally {
+                try {
+                    pendingResult.finish()
+                } catch (_: Exception) {
+                }
+            }
+        }
+    }
+
+    fun handleSlotTap(context: Context, supplementId: String): WidgetCheckInOutcome {
+        celebrationSeqToken.incrementAndGet()
         val repo = SupplementRepository(context)
         val today = LocalDate.now()
-        val item = repo.getSupplementById(supplementId) ?: return
+        val item = repo.getSupplementById(supplementId) ?: return WidgetCheckInOutcome(false, false)
         val target = repo.getTargetForDate(item, today)
         val current = repo.getCount(supplementId, today)
         val dateStr = today.format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE)
@@ -105,10 +231,12 @@ object WidgetUpdater {
                     )
                 )
             }
+            val completedFullDay = repo.getDaySummary(today, today).isFull
             HapticHelper.triggerClick(context)
             NotificationHelper.cancelAllForSupplement(context, supplementId)
             AlarmScheduler.scheduleAll(context)
             updateAll(context)
+            return WidgetCheckInOutcome(didCheckIn = true, completedFullDay = completedFullDay)
         } else {
             // Opcja 2: asymetryczna ochrona — cofniecie gotowego kafelka wymaga 2 klikniec w ciagu 4,5 s
             val armedId = repo.getActivePendingResetSupplementId(today)
@@ -136,11 +264,13 @@ object WidgetUpdater {
                 AlarmScheduler.scheduleNextWidgetTransientClear(context, repo)
                 updateAll(context)
             }
+            return WidgetCheckInOutcome(false, false)
         }
     }
 
-    fun handleGroupTap(context: Context, blockKey: String) {
-        val block = TimeOfDayBlock.fromKey(blockKey) ?: return
+    fun handleGroupTap(context: Context, blockKey: String): WidgetCheckInOutcome {
+        celebrationSeqToken.incrementAndGet()
+        val block = TimeOfDayBlock.fromKey(blockKey) ?: return WidgetCheckInOutcome(false, false)
         val repo = SupplementRepository(context)
         val today = LocalDate.now()
         val dateStr = today.format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE)
@@ -172,10 +302,12 @@ object WidgetUpdater {
                 )
             )
         }
+        val completedFullDay = updatedIds.isNotEmpty() && repo.getDaySummary(today, today).isFull
         HapticHelper.triggerClick(context)
         updatedIds.forEach { NotificationHelper.cancelAllForSupplement(context, it) }
         AlarmScheduler.scheduleAll(context)
         updateAll(context)
+        return WidgetCheckInOutcome(didCheckIn = updatedIds.isNotEmpty(), completedFullDay = completedFullDay)
     }
 
     fun handleWaterTap(context: Context) {
@@ -203,6 +335,7 @@ object WidgetUpdater {
     }
 
     fun handleUndoTap(context: Context) {
+        celebrationSeqToken.incrementAndGet()
         val repo = SupplementRepository(context)
         val restored = repo.applyWidgetUndo(LocalDate.now())
         if (restored) {
@@ -254,24 +387,34 @@ object WidgetUpdater {
         views.setViewVisibility(R.id.pb_widget_christmas_snow, if (isChristmas && animOn) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.iv_widget_snow_cap, if (isWinter) View.VISIBLE else View.GONE)
         if (isNewYear) {
-            val nyBg = NewYearWidgetOverlayRenderer.renderBackgroundBitmap(
-                context = context,
-                widthDp = widgetWidthDp,
-                heightDp = widgetHeightDp,
-                isCompact = false
-            )
-            val nyFg = NewYearWidgetOverlayRenderer.renderForegroundBitmap(
-                context = context,
-                widthDp = widgetWidthDp,
-                heightDp = widgetHeightDp,
-                isCompact = false
-            )
-            views.setImageViewBitmap(R.id.iv_widget_new_year_overlay, nyBg)
-            views.setImageViewBitmap(R.id.iv_widget_new_year_fg, nyFg)
-            views.setViewVisibility(R.id.iv_widget_new_year_overlay, View.VISIBLE)
             views.setViewVisibility(R.id.iv_widget_new_year_fg, View.VISIBLE)
+            if (animOn) {
+                val frames = NewYearWidgetOverlayRenderer.renderLoopFrames(
+                    context = context,
+                    widthDp = widgetWidthDp,
+                    heightDp = widgetHeightDp,
+                    isCompact = false
+                )
+                FULL_NY_FRAME_IDS.forEachIndexed { idx, viewId ->
+                    views.setImageViewBitmap(viewId, frames[idx])
+                }
+                views.setViewVisibility(R.id.vf_widget_new_year, View.VISIBLE)
+                views.setViewVisibility(R.id.iv_widget_new_year_burst, View.GONE)
+            } else {
+                val staticFrame = NewYearWidgetOverlayRenderer.renderLoopFrame(
+                    context = context,
+                    widthDp = widgetWidthDp,
+                    heightDp = widgetHeightDp,
+                    isCompact = false,
+                    frameIndex = 0
+                )
+                views.setViewVisibility(R.id.vf_widget_new_year, View.GONE)
+                views.setImageViewBitmap(R.id.iv_widget_new_year_burst, staticFrame)
+                views.setViewVisibility(R.id.iv_widget_new_year_burst, View.VISIBLE)
+            }
         } else {
-            views.setViewVisibility(R.id.iv_widget_new_year_overlay, View.GONE)
+            views.setViewVisibility(R.id.vf_widget_new_year, View.GONE)
+            views.setViewVisibility(R.id.iv_widget_new_year_burst, View.GONE)
             views.setViewVisibility(R.id.iv_widget_new_year_fg, View.GONE)
         }
         views.setViewVisibility(R.id.pb_widget_christmas_lights, if (isChristmas && animOn) View.VISIBLE else View.GONE)
@@ -784,24 +927,34 @@ object WidgetUpdater {
         views.setViewVisibility(R.id.pb_c_christmas_snow, if (isChristmas && animOn) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.c_iv_snow_cap, if (isWinter) View.VISIBLE else View.GONE)
         if (isNewYear) {
-            val nyBg = NewYearWidgetOverlayRenderer.renderBackgroundBitmap(
-                context = context,
-                widthDp = widgetWidthDp,
-                heightDp = widgetHeightDp,
-                isCompact = true
-            )
-            val nyFg = NewYearWidgetOverlayRenderer.renderForegroundBitmap(
-                context = context,
-                widthDp = widgetWidthDp,
-                heightDp = widgetHeightDp,
-                isCompact = true
-            )
-            views.setImageViewBitmap(R.id.c_iv_new_year_overlay, nyBg)
-            views.setImageViewBitmap(R.id.c_iv_new_year_fg, nyFg)
-            views.setViewVisibility(R.id.c_iv_new_year_overlay, View.VISIBLE)
             views.setViewVisibility(R.id.c_iv_new_year_fg, View.VISIBLE)
+            if (animOn) {
+                val frames = NewYearWidgetOverlayRenderer.renderLoopFrames(
+                    context = context,
+                    widthDp = widgetWidthDp,
+                    heightDp = widgetHeightDp,
+                    isCompact = true
+                )
+                COMPACT_NY_FRAME_IDS.forEachIndexed { idx, viewId ->
+                    views.setImageViewBitmap(viewId, frames[idx])
+                }
+                views.setViewVisibility(R.id.vf_c_widget_new_year, View.VISIBLE)
+                views.setViewVisibility(R.id.c_iv_new_year_burst, View.GONE)
+            } else {
+                val staticFrame = NewYearWidgetOverlayRenderer.renderLoopFrame(
+                    context = context,
+                    widthDp = widgetWidthDp,
+                    heightDp = widgetHeightDp,
+                    isCompact = true,
+                    frameIndex = 0
+                )
+                views.setViewVisibility(R.id.vf_c_widget_new_year, View.GONE)
+                views.setImageViewBitmap(R.id.c_iv_new_year_burst, staticFrame)
+                views.setViewVisibility(R.id.c_iv_new_year_burst, View.VISIBLE)
+            }
         } else {
-            views.setViewVisibility(R.id.c_iv_new_year_overlay, View.GONE)
+            views.setViewVisibility(R.id.vf_c_widget_new_year, View.GONE)
+            views.setViewVisibility(R.id.c_iv_new_year_burst, View.GONE)
             views.setViewVisibility(R.id.c_iv_new_year_fg, View.GONE)
         }
         views.setViewVisibility(R.id.pb_c_christmas_lights, if (isChristmas && animOn) View.VISIBLE else View.GONE)

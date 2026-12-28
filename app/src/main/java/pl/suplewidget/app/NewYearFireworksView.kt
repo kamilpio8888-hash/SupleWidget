@@ -10,17 +10,21 @@ import android.util.AttributeSet
 import android.view.View
 import kotlin.math.cos
 import kotlin.math.exp
+import kotlin.math.min
 import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Lekka, plynna animacja prawdziwych fajerwerkow w warstwie tla aplikacji (pod kartami)
- * dla motywu Nowy Rok:
- * - co ok. 1.5-2.5 s wznosi sie krotki swietlisty slad rakiety i rozblyska w pierscien
- *   zlotych (#FDE047, #F59E0B), szampanskich (#FFF3B0) i turkusowych (#2DD4BF) iskier
- *   z grawitacyjnym opadaniem i wygaszaniem,
- * - w tle powoli migocza drobne zlote mikro-iskierki,
- * - automatycznie zatrzymuje klatki w onPause / w tle (brak drenazu baterii).
+ * Wyrazista, a jednoczesnie lekka animacja dwupierscieniowych fajerwerkow w warstwie tla
+ * aplikacji (tryb Nowy Rok):
+ * - duze wybuchy o promieniu ~110-190 dp (35-55% szerokosci ekranu) z 28-42 dlugimi,
+ *   grubymi smugami (2.5-4.0 dp + miekka poswiata RadialGradient w centrum i na koncach iskier),
+ * - dwupierscieniowe rozblyski wierzbowo-chryzantemowe (zewnetrzny zloto-szampanski
+ *   #FDE047 / #F59E0B / #FFF3B0 + wewnetrzny turkusowy #2DD4BF lub bursztynowy) z opadaniem
+ *   grawitacyjnym i migotaniem koncowek,
+ * - 2-3 nakladajace sie wybuchy co ok. 0.9-1.5 s (szczytowa przezroczystosc ~75-90%),
+ * - natychmiastowy duzy wybuch celebracyjny w gornej strefie ekranu po odhaczeniu dawki,
+ * - automatyczne wstrzymywanie w tle (onPause / onStop / niewidoczne okno).
  */
 class NewYearFireworksView @JvmOverloads constructor(
     context: Context,
@@ -49,7 +53,9 @@ class NewYearFireworksView @JvmOverloads constructor(
         val targetY: Float,
         var elapsed: Float,
         val duration: Float,
-        val color: Int
+        val color: Int,
+        val radiusScale: Float = 1f,
+        val emeraldAccent: Boolean = false
     )
 
     private data class BurstFlash(
@@ -57,25 +63,45 @@ class NewYearFireworksView @JvmOverloads constructor(
         val y: Float,
         val maxRadius: Float,
         val color: Int,
+        val secondaryColor: Int,
         var elapsed: Float,
-        val duration: Float
+        val duration: Float,
+        val peakAlpha: Int
     )
 
-    private data class FireworkSpark(
+    private class FireworkSpark(
         var x: Float,
         var y: Float,
-        var prevX: Float,
-        var prevY: Float,
         var vx: Float,
         var vy: Float,
         var life: Float,
         val maxLife: Float,
-        val radius: Float,
+        val strokeWidth: Float,
+        val tipRadius: Float,
         val color: Int,
         val coreColor: Int,
         var flickerPhase: Float,
-        val flickerSpeed: Float
-    )
+        val flickerSpeed: Float,
+        val peakAlpha: Int,
+        val willowDrag: Float
+    ) {
+        val trailX = FloatArray(TRAIL_POINTS) { x }
+        val trailY = FloatArray(TRAIL_POINTS) { y }
+        var trailTimer = 0f
+
+        fun recordTrail(dt: Float) {
+            trailTimer += dt
+            if (trailTimer >= TRAIL_SAMPLE_INTERVAL) {
+                trailTimer = 0f
+                for (i in TRAIL_POINTS - 1 downTo 1) {
+                    trailX[i] = trailX[i - 1]
+                    trailY[i] = trailY[i - 1]
+                }
+                trailX[0] = x
+                trailY[0] = y
+            }
+        }
+    }
 
     private val sparkles = mutableListOf<AmbientSparkle>()
     private val rockets = mutableListOf<Rocket>()
@@ -86,13 +112,15 @@ class NewYearFireworksView @JvmOverloads constructor(
     private val trailPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
     }
     private val flashPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
 
     private var active = false
     private var paused = false
     private var lastFrameMs = 0L
-    private var timeUntilNextLaunch = 0.35f
+    private var timeUntilNextLaunch = 0.15f
+    private var pendingSecondaryLaunch = 0.55f
 
     init {
         isClickable = false
@@ -111,7 +139,8 @@ class NewYearFireworksView @JvmOverloads constructor(
             return
         }
         visibility = VISIBLE
-        timeUntilNextLaunch = 0.30f
+        timeUntilNextLaunch = 0.12f
+        pendingSecondaryLaunch = 0.52f
         if (sparkles.isEmpty() && width > 0 && height > 0) {
             seedAmbientSparkles(width, height)
         }
@@ -126,6 +155,63 @@ class NewYearFireworksView @JvmOverloads constructor(
         paused = isPaused
         if (!paused && active && visibility == VISIBLE) {
             lastFrameMs = 0L
+            postInvalidateOnAnimation()
+        }
+    }
+
+    /**
+     * Natychmiastowy, duzy rozblysk celebracyjny w gornej strefie ekranu
+     * wywolywany po odhaczeniu dawki wewnatrz aplikacji (w motywie Nowy Rok).
+     */
+    fun triggerCelebrationBurst(isFullDay: Boolean = false) {
+        if (!active || visibility != VISIBLE) return
+        val w = width.toFloat()
+        val h = height.toFloat()
+        if (w <= 0f || h <= 0f) {
+            post { triggerCelebrationBurst(isFullDay) }
+            return
+        }
+        if (isFullDay) {
+            spawnExplosion(
+                cx = w * 0.28f,
+                cy = h * 0.15f,
+                radiusScale = 1.15f,
+                emeraldAccent = true,
+                boostAlpha = true
+            )
+            spawnExplosion(
+                cx = w * 0.74f,
+                cy = h * 0.18f,
+                radiusScale = 1.15f,
+                emeraldAccent = false,
+                boostAlpha = true
+            )
+            rockets.add(
+                Rocket(
+                    startX = w * 0.50f,
+                    startY = h * 0.36f,
+                    targetX = w * 0.50f,
+                    targetY = h * 0.12f,
+                    elapsed = 0f,
+                    duration = 0.34f,
+                    color = COLOR_EMERALD,
+                    radiusScale = 1.22f,
+                    emeraldAccent = true
+                )
+            )
+        } else {
+            val targetX = w * (0.24f + Random.nextFloat() * 0.52f)
+            val targetY = h * (0.11f + Random.nextFloat() * 0.13f)
+            spawnExplosion(
+                cx = targetX,
+                cy = targetY,
+                radiusScale = 1.12f,
+                emeraldAccent = false,
+                boostAlpha = true
+            )
+        }
+        lastFrameMs = 0L
+        if (!paused) {
             postInvalidateOnAnimation()
         }
     }
@@ -155,143 +241,156 @@ class NewYearFireworksView @JvmOverloads constructor(
     private fun seedAmbientSparkles(w: Int, h: Int) {
         val d = resources.displayMetrics.density
         sparkles.clear()
-        repeat(26) {
+        repeat(30) {
             sparkles.add(
                 AmbientSparkle(
                     x = Random.nextFloat() * w,
                     y = Random.nextFloat() * h,
-                    radius = (0.85f + Random.nextFloat() * 1.45f) * d,
-                    speedY = -(4.5f + Random.nextFloat() * 8.5f) * d,
+                    radius = (0.95f + Random.nextFloat() * 1.55f) * d,
+                    speedY = -(5.0f + Random.nextFloat() * 9.0f) * d,
                     swayPhase = Random.nextFloat() * 6.28f,
                     swaySpeed = 0.35f + Random.nextFloat() * 0.55f,
-                    swayAmp = (3.5f + Random.nextFloat() * 8f) * d,
+                    swayAmp = (4.0f + Random.nextFloat() * 9.0f) * d,
                     twinklePhase = Random.nextFloat() * 6.28f,
-                    twinkleSpeed = 1.2f + Random.nextFloat() * 1.9f,
-                    baseAlpha = 45 + Random.nextInt(70),
-                    isTeal = Random.nextFloat() < 0.20f
+                    twinkleSpeed = 1.4f + Random.nextFloat() * 2.1f,
+                    baseAlpha = 55 + Random.nextInt(80),
+                    isTeal = Random.nextFloat() < 0.24f
                 )
             )
         }
     }
 
     private fun launchRocket(w: Float, h: Float) {
-        // Celuj w gorna lub boczna czesc ekranu, aby fajerwerki pieknie obramowywaly karty
-        val zone = Random.nextInt(3)
+        // Strefy maksymalnej widocznosci: gorny pas przy naglowku, boki i przeswity miedzy kartami
+        val zone = Random.nextInt(5)
         val targetX = when (zone) {
-            0 -> w * (0.08f + Random.nextFloat() * 0.22f) // lewa strona
-            1 -> w * (0.70f + Random.nextFloat() * 0.22f) // prawa strona
-            else -> w * (0.18f + Random.nextFloat() * 0.64f) // gorny pas
+            0 -> w * (0.14f + Random.nextFloat() * 0.30f) // gora-lewo
+            1 -> w * (0.56f + Random.nextFloat() * 0.30f) // gora-prawo
+            2 -> w * (0.06f + Random.nextFloat() * 0.16f) // lewa krawedz
+            3 -> w * (0.78f + Random.nextFloat() * 0.16f) // prawa krawedz
+            else -> w * (0.24f + Random.nextFloat() * 0.52f) // srodek-gora / przeswity
         }
         val targetY = when (zone) {
-            2 -> h * (0.08f + Random.nextFloat() * 0.16f)
-            else -> h * (0.10f + Random.nextFloat() * 0.34f)
+            0, 1 -> h * (0.07f + Random.nextFloat() * 0.16f)
+            2, 3 -> h * (0.18f + Random.nextFloat() * 0.34f)
+            else -> h * (0.24f + Random.nextFloat() * 0.28f)
         }
-        val startX = (targetX + (Random.nextFloat() - 0.5f) * w * 0.14f).coerceIn(w * 0.04f, w * 0.96f)
-        val startY = (targetY + h * (0.14f + Random.nextFloat() * 0.12f)).coerceAtMost(h * 0.85f)
-        val duration = 0.42f + Random.nextFloat() * 0.20f
+        val startX = (targetX + (Random.nextFloat() - 0.5f) * w * 0.16f).coerceIn(w * 0.04f, w * 0.96f)
+        val startY = (targetY + h * (0.16f + Random.nextFloat() * 0.14f)).coerceAtMost(h * 0.88f)
+        val duration = 0.38f + Random.nextFloat() * 0.18f
         val rocketColor = when (Random.nextInt(3)) {
-            0 -> Color.parseColor("#FDE047")
-            1 -> Color.parseColor("#FFF3B0")
-            else -> Color.parseColor("#2DD4BF")
+            0 -> COLOR_GOLD_BRIGHT
+            1 -> COLOR_CHAMPAGNE
+            else -> COLOR_TEAL
         }
         rockets.add(Rocket(startX, startY, targetX, targetY, 0f, duration, rocketColor))
     }
 
-    private fun spawnExplosion(cx: Float, cy: Float) {
+    private fun spawnExplosion(
+        cx: Float,
+        cy: Float,
+        radiusScale: Float = 1f,
+        emeraldAccent: Boolean = false,
+        boostAlpha: Boolean = false
+    ) {
         val d = resources.displayMetrics.density
-        // Ograniczenie liczby jednoczesnych wybuchow dla lekkosci baterii
-        if (sparks.size > 150) return
+        val minDim = min(width.toFloat(), height.toFloat()).coerceAtLeast(320f * d)
 
-        val paletteVariant = Random.nextInt(3)
-        val colors = when (paletteVariant) {
-            0 -> intArrayOf(
-                Color.parseColor("#FDE047"),
-                Color.parseColor("#F59E0B"),
-                Color.parseColor("#FFF3B0")
-            )
-            1 -> intArrayOf(
-                Color.parseColor("#2DD4BF"),
-                Color.parseColor("#FDE047"),
-                Color.parseColor("#FFF3B0")
-            )
-            else -> intArrayOf(
-                Color.parseColor("#FFF3B0"),
-                Color.parseColor("#F59E0B"),
-                Color.parseColor("#2DD4BF")
-            )
+        // Bezpieczny limit czasteczek — przy nadmiarze zwalniamy najstarsze iskry
+        if (sparks.size > MAX_ACTIVE_SPARKS) {
+            val trimCount = (sparks.size - MAX_ACTIVE_SPARKS + 42).coerceAtMost(sparks.size)
+            repeat(trimCount) { sparks.removeAt(0) }
         }
-        val flashColor = colors[0]
+
+        // Promien rozblysku ok. 110-190 dp (35-55% szerokosci ekranu)
+        val frac = 0.35f + Random.nextFloat() * 0.20f
+        val targetRadiusPx = (minDim * frac * radiusScale).coerceIn(110f * d, 195f * d)
+
+        val outerPalette = if (emeraldAccent) {
+            intArrayOf(COLOR_GOLD_BRIGHT, COLOR_EMERALD, COLOR_CHAMPAGNE, COLOR_AMBER)
+        } else {
+            intArrayOf(COLOR_GOLD_BRIGHT, COLOR_AMBER, COLOR_CHAMPAGNE)
+        }
+        val innerUseTeal = emeraldAccent || Random.nextFloat() < 0.72f
+        val innerColor = when {
+            emeraldAccent -> COLOR_TEAL
+            innerUseTeal -> COLOR_TEAL
+            else -> COLOR_AMBER
+        }
+        val innerCore = if (innerColor == COLOR_TEAL) COLOR_TEAL_CORE else COLOR_GOLD_CORE
+
+        val flashPrimary = if (emeraldAccent) COLOR_EMERALD else COLOR_GOLD_BRIGHT
+        val flashSecondary = if (innerUseTeal) COLOR_TEAL else COLOR_AMBER
         flashes.add(
             BurstFlash(
                 x = cx,
                 y = cy,
-                maxRadius = (58f + Random.nextFloat() * 34f) * d,
-                color = flashColor,
+                maxRadius = targetRadiusPx * 1.05f,
+                color = flashPrimary,
+                secondaryColor = flashSecondary,
                 elapsed = 0f,
-                duration = 0.50f
+                duration = 0.78f,
+                peakAlpha = if (boostAlpha) 168 else 142
             )
         )
 
-        // Zewnetrzny pierscien iskier (20-26)
-        val outerCount = 20 + Random.nextInt(7)
-        val outerSpeedBase = (68f + Random.nextFloat() * 36f) * d
+        // Zewnetrzny pierscien wierzby/chryzantemy (18-26 dlugich smug)
+        val outerCount = 18 + Random.nextInt(9) // 18..26
+        // Przy drag = exp(-1.62 * dt) i zyciu ~1.9 s: zasieg ~ v0 / 1.68
+        val outerSpeedBase = targetRadiusPx * 1.72f
+        val basePeakAlpha = if (boostAlpha) 232 else (196 + Random.nextInt(34)) // ~77-91%
+
         for (i in 0 until outerCount) {
-            val angle = (2.0 * Math.PI * i / outerCount) + (Random.nextDouble() - 0.5) * 0.16
-            val speed = outerSpeedBase * (0.78f + Random.nextFloat() * 0.34f)
-            val col = colors[i % colors.size]
-            val core = if (col == Color.parseColor("#2DD4BF")) {
-                Color.parseColor("#CCFBF1")
-            } else {
-                Color.parseColor("#FFFBEB")
-            }
-            val maxLife = 1.35f + Random.nextFloat() * 0.55f
+            val angle = (2.0 * Math.PI * i / outerCount) + (Random.nextDouble() - 0.5) * 0.12
+            val speed = outerSpeedBase * (0.84f + Random.nextFloat() * 0.28f)
+            val col = outerPalette[i % outerPalette.size]
+            val core = if (col == COLOR_EMERALD) COLOR_EMERALD_CORE else COLOR_GOLD_CORE
+            val maxLife = 1.65f + Random.nextFloat() * 0.55f
+            val strokeDp = 2.6f + Random.nextFloat() * 1.4f // 2.6 - 4.0 dp
             sparks.add(
                 FireworkSpark(
                     x = cx,
                     y = cy,
-                    prevX = cx,
-                    prevY = cy,
                     vx = (cos(angle) * speed).toFloat(),
                     vy = (sin(angle) * speed).toFloat(),
                     life = maxLife,
                     maxLife = maxLife,
-                    radius = (1.35f + Random.nextFloat() * 1.0f) * d,
+                    strokeWidth = strokeDp * d,
+                    tipRadius = (strokeDp * 0.85f) * d,
                     color = col,
                     coreColor = core,
                     flickerPhase = Random.nextFloat() * 6.28f,
-                    flickerSpeed = 9f + Random.nextFloat() * 8f
+                    flickerSpeed = 10f + Random.nextFloat() * 9f,
+                    peakAlpha = basePeakAlpha,
+                    willowDrag = 1.58f + Random.nextFloat() * 0.14f
                 )
             )
         }
 
-        // Wewnetrzny pierscien drobniejszych iskier (10-12)
-        val innerCount = 10 + Random.nextInt(3)
-        val innerSpeedBase = outerSpeedBase * 0.52f
+        // Wewnetrzny pierscien turkusowy / bursztynowy (10-16 wyraznych smug; lacznie 28-42 smug)
+        val innerCount = 10 + Random.nextInt(7) // 10..16
+        val innerSpeedBase = outerSpeedBase * 0.58f
         for (i in 0 until innerCount) {
-            val angle = (2.0 * Math.PI * i / innerCount) + 0.18 + (Random.nextDouble() - 0.5) * 0.18
-            val speed = innerSpeedBase * (0.75f + Random.nextFloat() * 0.35f)
-            val col = colors[(i + 1) % colors.size]
-            val core = if (col == Color.parseColor("#2DD4BF")) {
-                Color.parseColor("#CCFBF1")
-            } else {
-                Color.parseColor("#FFFBEB")
-            }
-            val maxLife = 1.05f + Random.nextFloat() * 0.40f
+            val angle = (2.0 * Math.PI * i / innerCount) + 0.16 + (Random.nextDouble() - 0.5) * 0.14
+            val speed = innerSpeedBase * (0.82f + Random.nextFloat() * 0.30f)
+            val maxLife = 1.30f + Random.nextFloat() * 0.45f
+            val strokeDp = 2.5f + Random.nextFloat() * 1.0f // 2.5 - 3.5 dp
             sparks.add(
                 FireworkSpark(
                     x = cx,
                     y = cy,
-                    prevX = cx,
-                    prevY = cy,
                     vx = (cos(angle) * speed).toFloat(),
                     vy = (sin(angle) * speed).toFloat(),
                     life = maxLife,
                     maxLife = maxLife,
-                    radius = (1.05f + Random.nextFloat() * 0.7f) * d,
-                    color = col,
-                    coreColor = core,
+                    strokeWidth = strokeDp * d,
+                    tipRadius = (strokeDp * 0.80f) * d,
+                    color = innerColor,
+                    coreColor = innerCore,
                     flickerPhase = Random.nextFloat() * 6.28f,
-                    flickerSpeed = 11f + Random.nextFloat() * 8f
+                    flickerSpeed = 12f + Random.nextFloat() * 8f,
+                    peakAlpha = (basePeakAlpha * 0.94f).toInt(),
+                    willowDrag = 1.72f
                 )
             )
         }
@@ -311,7 +410,7 @@ class NewYearFireworksView @JvmOverloads constructor(
         lastFrameMs = now
         val d = resources.displayMetrics.density
 
-        // 1. Delikatne, wolno migoczace zlote mikro-iskierki w tle
+        // 1. Delikatne, wolno migoczace zlote i turkusowe mikro-iskierki w tle
         sparkles.forEach { sp ->
             if (!paused) {
                 sp.y += sp.speedY * dt
@@ -324,59 +423,76 @@ class NewYearFireworksView @JvmOverloads constructor(
             }
             val drawX = sp.x + sin(sp.swayPhase.toDouble()).toFloat() * sp.swayAmp
             val twinkle = 0.30f + 0.70f * (0.5f + 0.5f * sin(sp.twinklePhase.toDouble()).toFloat())
-            val alpha = (sp.baseAlpha * twinkle).toInt().coerceIn(8, 140)
+            val alpha = (sp.baseAlpha * twinkle).toInt().coerceIn(10, 155)
             val rCol = if (sp.isTeal) 45 else 245
             val gCol = if (sp.isTeal) 212 else 208
             val bCol = if (sp.isTeal) 191 else 122
 
-            fillPaint.color = Color.argb((alpha * 0.24f).toInt(), rCol, gCol, bCol)
-            canvas.drawCircle(drawX, sp.y, sp.radius * 2.1f, fillPaint)
-            fillPaint.color = Color.argb((alpha * 0.85f).toInt(), 255, 250, 232)
-            canvas.drawCircle(drawX, sp.y, sp.radius * 0.65f, fillPaint)
+            fillPaint.color = Color.argb((alpha * 0.28f).toInt(), rCol, gCol, bCol)
+            canvas.drawCircle(drawX, sp.y, sp.radius * 2.3f, fillPaint)
+            fillPaint.color = Color.argb((alpha * 0.90f).toInt(), 255, 250, 232)
+            canvas.drawCircle(drawX, sp.y, sp.radius * 0.72f, fillPaint)
         }
 
-        // 2. Harmonogram odpalania nowych rakiet (co ok. 1.5 - 2.5 s)
+        // 2. Harmonogram odpalania nowych rakiet (co ok. 0.9 - 1.5 s, 2-3 nakladajace sie wybuchy)
         if (!paused) {
-            timeUntilNextLaunch -= dt
-            if (timeUntilNextLaunch <= 0f) {
-                if (rockets.size < 2) {
+            if (pendingSecondaryLaunch > 0f) {
+                pendingSecondaryLaunch -= dt
+                if (pendingSecondaryLaunch <= 0f) {
                     launchRocket(w, h)
                 }
-                timeUntilNextLaunch = 1.5f + Random.nextFloat() * 1.0f
+            }
+            timeUntilNextLaunch -= dt
+            if (timeUntilNextLaunch <= 0f) {
+                if (rockets.size < 3) {
+                    launchRocket(w, h)
+                }
+                timeUntilNextLaunch = 0.90f + Random.nextFloat() * 0.60f
             }
         }
 
-        // 3. Wznoszace sie rakiety z krotkim swietlistym sladem
+        // 3. Wznoszace sie rakiety ze swietlistym sladem
         val rocketIter = rockets.iterator()
         while (rocketIter.hasNext()) {
             val r = rocketIter.next()
             if (!paused) r.elapsed += dt
             val t = (r.elapsed / r.duration).coerceIn(0f, 1f)
-            // Plynne wyhamowanie ku szczytowi lotu
             val ease = 1f - (1f - t) * (1f - t)
             val curX = r.startX + (r.targetX - r.startX) * ease
             val curY = r.startY + (r.targetY - r.startY) * ease
-            val tailT = (t - 0.24f).coerceAtLeast(0f)
+            val tailT = (t - 0.28f).coerceAtLeast(0f)
             val tailEase = 1f - (1f - tailT) * (1f - tailT)
             val tailX = r.startX + (r.targetX - r.startX) * tailEase
             val tailY = r.startY + (r.targetY - r.startY) * tailEase
 
-            trailPaint.strokeWidth = 2.0f * d
-            trailPaint.color = withAlpha(r.color, 130)
+            // Poswiata smugi rakiety
+            trailPaint.strokeWidth = 5.2f * d
+            trailPaint.color = withAlpha(r.color, 65)
             canvas.drawLine(tailX, tailY, curX, curY, trailPaint)
 
-            fillPaint.color = withAlpha(r.color, 70)
-            canvas.drawCircle(curX, curY, 5.0f * d, fillPaint)
-            fillPaint.color = Color.argb(215, 255, 251, 235)
-            canvas.drawCircle(curX, curY, 2.0f * d, fillPaint)
+            // Jasny rdzen smugi rakiety
+            trailPaint.strokeWidth = 2.4f * d
+            trailPaint.color = withAlpha(r.color, 185)
+            canvas.drawLine(tailX, tailY, curX, curY, trailPaint)
+
+            fillPaint.color = withAlpha(r.color, 110)
+            canvas.drawCircle(curX, curY, 7.5f * d, fillPaint)
+            fillPaint.color = Color.argb(235, 255, 251, 235)
+            canvas.drawCircle(curX, curY, 2.8f * d, fillPaint)
 
             if (t >= 1f) {
                 rocketIter.remove()
-                spawnExplosion(r.targetX, r.targetY)
+                spawnExplosion(
+                    cx = r.targetX,
+                    cy = r.targetY,
+                    radiusScale = r.radiusScale,
+                    emeraldAccent = r.emeraldAccent,
+                    boostAlpha = r.radiusScale > 1.05f
+                )
             }
         }
 
-        // 4. Poswiaty rozblyskow (umiarkowana przezroczystosc pod kartami)
+        // 4. Szerokie, miekkie poswiaty RadialGradient wokol centrum kazdego wybuchu
         val flashIter = flashes.iterator()
         while (flashIter.hasNext()) {
             val f = flashIter.next()
@@ -386,35 +502,36 @@ class NewYearFireworksView @JvmOverloads constructor(
                 flashIter.remove()
                 continue
             }
-            val curR = (f.maxRadius * (0.28f + 0.72f * prog)).coerceAtLeast(4f)
-            val fade = (1f - prog) * (1f - prog)
-            val alpha = (95f * fade).toInt().coerceIn(0, 110) // max ~38%
+            val curR = (f.maxRadius * (0.24f + 0.76f * prog)).coerceAtLeast(8f)
+            val fade = (1f - prog) * (1f - prog * 0.65f)
+            val centerAlpha = (f.peakAlpha * fade).toInt().coerceIn(0, 185)
             flashPaint.shader = RadialGradient(
                 f.x, f.y, curR,
                 intArrayOf(
-                    withAlpha(f.color, alpha),
-                    withAlpha(f.color, (alpha * 0.42f).toInt()),
+                    withAlpha(COLOR_GOLD_CORE, (centerAlpha * 0.95f).toInt()),
+                    withAlpha(f.color, (centerAlpha * 0.72f).toInt()),
+                    withAlpha(f.secondaryColor, (centerAlpha * 0.30f).toInt()),
                     withAlpha(f.color, 0)
                 ),
-                floatArrayOf(0f, 0.45f, 1f),
+                floatArrayOf(0f, 0.25f, 0.58f, 1f),
                 Shader.TileMode.CLAMP
             )
             canvas.drawCircle(f.x, f.y, curR, flashPaint)
         }
+        flashPaint.shader = null
 
-        // 5. Rozszerzajace sie pierscienie iskier z grawitacja, ogonem i migotaniem
-        val drag = exp(-1.85f * dt)
-        val gravity = 66f * d
+        // 5. Dwupierscieniowe smugi wierzby / chryzantemy z lukowatym opadaniem i poswiata na koncach
+        val gravity = 74f * d
         val sparkIter = sparks.iterator()
         while (sparkIter.hasNext()) {
             val s = sparkIter.next()
             if (!paused) {
-                s.prevX = s.x
-                s.prevY = s.y
+                val drag = exp(-s.willowDrag * dt)
                 s.vx *= drag
                 s.vy = s.vy * drag + gravity * dt
                 s.x += s.vx * dt
                 s.y += s.vy * dt
+                s.recordTrail(dt)
                 s.life -= dt
                 s.flickerPhase += s.flickerSpeed * dt
                 if (s.life <= 0f) {
@@ -422,25 +539,60 @@ class NewYearFireworksView @JvmOverloads constructor(
                     continue
                 }
             }
+
             val normLife = (s.life / s.maxLife).coerceIn(0f, 1f)
-            val fade = normLife * normLife
-            val flicker = 0.65f + 0.35f * sin(s.flickerPhase.toDouble()).toFloat()
-            val alpha = (185f * fade * flicker).toInt().coerceIn(0, 210)
-            if (alpha <= 4) continue
+            // Dluzszy szczyt jasnosci w pierwszej polowie wybuchu, potem miekkie wygaszanie
+            val fade = if (normLife > 0.55f) {
+                1f
+            } else {
+                val k = normLife / 0.55f
+                k * k
+            }
+            // Wyrazniejsze migotanie koncowe (efekt opadajacych iskier wierzby)
+            val flickerDepth = if (normLife < 0.45f) 0.45f else 0.18f
+            val flicker = (1f - flickerDepth) + flickerDepth * (0.5f + 0.5f * sin(s.flickerPhase.toDouble()).toFloat())
+            val alpha = (s.peakAlpha * fade * flicker).toInt().coerceIn(0, 238)
+            if (alpha <= 5) continue
 
-            // Miekki ogon iskry
-            val tailX = s.x - s.vx * 0.055f
-            val tailY = s.y - s.vy * 0.055f
-            trailPaint.strokeWidth = s.radius * 1.15f
-            trailPaint.color = withAlpha(s.color, (alpha * 0.68f).toInt())
-            canvas.drawLine(tailX, tailY, s.x, s.y, trailPaint)
+            // Rysuj zakrzywiona wielosegmentowa smuge (od najstarszego punktu do czubka)
+            for (seg in TRAIL_POINTS - 1 downTo 1) {
+                val x0 = s.trailX[seg]
+                val y0 = s.trailY[seg]
+                val x1 = if (seg == 1) s.x else s.trailX[seg - 1]
+                val y1 = if (seg == 1) s.y else s.trailY[seg - 1]
+                val frac = 1f - (seg.toFloat() / TRAIL_POINTS.toFloat())
+                val segAlpha = (alpha * (0.16f + 0.74f * frac * frac)).toInt().coerceIn(0, 225)
+                if (segAlpha <= 4) continue
 
-            // Poswiata + jasny rdzen iskry
-            fillPaint.color = withAlpha(s.color, (alpha * 0.32f).toInt())
-            canvas.drawCircle(s.x, s.y, s.radius * 2.4f, fillPaint)
+                // Zewnetrzna poswiata smugi
+                trailPaint.strokeWidth = s.strokeWidth * (1.25f + 0.95f * frac)
+                trailPaint.color = withAlpha(s.color, (segAlpha * 0.28f).toInt())
+                canvas.drawLine(x0, y0, x1, y1, trailPaint)
+
+                // Jasny rdzen smugi (2.5 - 4.0 dp u czubka)
+                trailPaint.strokeWidth = s.strokeWidth * (0.45f + 0.55f * frac)
+                trailPaint.color = withAlpha(s.color, segAlpha)
+                canvas.drawLine(x0, y0, x1, y1, trailPaint)
+            }
+
+            // Miekka poswiata RadialGradient + goracy rdzen na koncu kazdej iskry
+            val haloR = (s.tipRadius * 3.6f).coerceAtLeast(4f)
+            flashPaint.shader = RadialGradient(
+                s.x, s.y, haloR,
+                intArrayOf(
+                    withAlpha(s.coreColor, alpha),
+                    withAlpha(s.color, (alpha * 0.52f).toInt()),
+                    withAlpha(s.color, 0)
+                ),
+                floatArrayOf(0f, 0.42f, 1f),
+                Shader.TileMode.CLAMP
+            )
+            canvas.drawCircle(s.x, s.y, haloR, flashPaint)
+
             fillPaint.color = withAlpha(s.coreColor, alpha)
-            canvas.drawCircle(s.x, s.y, s.radius * 0.85f, fillPaint)
+            canvas.drawCircle(s.x, s.y, s.tipRadius * 0.85f, fillPaint)
         }
+        flashPaint.shader = null
 
         if (active && !paused && visibility == VISIBLE) {
             postInvalidateOnAnimation()
@@ -449,5 +601,20 @@ class NewYearFireworksView @JvmOverloads constructor(
 
     private fun withAlpha(color: Int, alpha: Int): Int {
         return Color.argb(alpha.coerceIn(0, 255), Color.red(color), Color.green(color), Color.blue(color))
+    }
+
+    companion object {
+        private const val TRAIL_POINTS = 7
+        private const val TRAIL_SAMPLE_INTERVAL = 0.024f
+        private const val MAX_ACTIVE_SPARKS = 300
+
+        private val COLOR_GOLD_BRIGHT = Color.parseColor("#FDE047")
+        private val COLOR_AMBER = Color.parseColor("#F59E0B")
+        private val COLOR_CHAMPAGNE = Color.parseColor("#FFF3B0")
+        private val COLOR_TEAL = Color.parseColor("#2DD4BF")
+        private val COLOR_EMERALD = Color.parseColor("#34D399")
+        private val COLOR_GOLD_CORE = Color.parseColor("#FFFBEB")
+        private val COLOR_TEAL_CORE = Color.parseColor("#CCFBF1")
+        private val COLOR_EMERALD_CORE = Color.parseColor("#D1FAE5")
     }
 }

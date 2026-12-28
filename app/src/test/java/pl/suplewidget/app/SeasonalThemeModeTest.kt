@@ -147,13 +147,65 @@ class SeasonalThemeModeTest {
     }
 
     @Test
-    fun `NewYearWidgetOverlayRenderer keeps bitmap dimensions scaled and within safe RemoteViews memory bounds`() {
-        val (fullW, fullH) = NewYearWidgetOverlayRenderer.computeBitmapSizePx(340, 210, density = 3.0f, isCompact = false)
-        assertEquals(384, fullW)
-        assertEquals(237, fullH)
+    fun `NewYearWidgetOverlayRenderer enforces 4 loop frames and strict RemoteViews bitmap bounds`() {
+        assertEquals(4, NewYearWidgetOverlayRenderer.LOOP_FRAME_COUNT)
+        assertEquals(4, NewYearWidgetOverlayRenderer.CELEBRATION_STEP_COUNT)
 
-        val (compW, compH) = NewYearWidgetOverlayRenderer.computeBitmapSizePx(320, 72, density = 3.0f, isCompact = true)
-        assertEquals(440, compW)
-        assertEquals(99, compH)
+        // Widget 4x2: kazda klatka <= 360x180 (dokladnie <= 300x152) nawet dla bardzo duzych wymiarow
+        val fullCases = listOf(340 to 210, 460 to 220, 520 to 420, 200 to 120)
+        fullCases.forEach { (wDp, hDp) ->
+            val (pxW, pxH) = NewYearWidgetOverlayRenderer.computeLoopFrameSizePx(wDp, hDp, isCompact = false)
+            org.junit.Assert.assertTrue("4x2 width $pxW exceeds 360", pxW <= 360)
+            org.junit.Assert.assertTrue("4x2 height $pxH exceeds 180", pxH <= 180)
+            org.junit.Assert.assertTrue("4x2 width $pxW exceeds max", pxW <= NewYearWidgetOverlayRenderer.MAX_FULL_FRAME_WIDTH_PX)
+            org.junit.Assert.assertTrue("4x2 height $pxH exceeds max", pxH <= NewYearWidgetOverlayRenderer.MAX_FULL_FRAME_HEIGHT_PX)
+            val total4FramesBytes = 4L * pxW * pxH * 4L
+            org.junit.Assert.assertTrue("4x2 4-frame IPC payload too large: $total4FramesBytes", total4FramesBytes <= 750_000L)
+        }
+
+        // Widget 4x1: kazda klatka <= 360x90 (dokladnie <= 340x88)
+        val compactCases = listOf(320 to 72, 420 to 80, 520 to 110, 180 to 60)
+        compactCases.forEach { (wDp, hDp) ->
+            val (pxW, pxH) = NewYearWidgetOverlayRenderer.computeLoopFrameSizePx(wDp, hDp, isCompact = true)
+            org.junit.Assert.assertTrue("4x1 width $pxW exceeds 360", pxW <= 360)
+            org.junit.Assert.assertTrue("4x1 height $pxH exceeds 90", pxH <= 90)
+            org.junit.Assert.assertTrue("4x1 width $pxW exceeds max", pxW <= NewYearWidgetOverlayRenderer.MAX_COMPACT_FRAME_WIDTH_PX)
+            org.junit.Assert.assertTrue("4x1 height $pxH exceeds max", pxH <= NewYearWidgetOverlayRenderer.MAX_COMPACT_FRAME_HEIGHT_PX)
+            val total4FramesBytes = 4L * pxW * pxH * 4L
+            org.junit.Assert.assertTrue("4x1 4-frame IPC payload too large: $total4FramesBytes", total4FramesBytes <= 500_000L)
+        }
+    }
+
+    @Test
+    fun `widget New Year celebration plays only when NEW_YEAR theme and animations are enabled`() {
+        val ctx = FakePrefsContext()
+        val repo = SupplementRepository(ctx)
+
+        repo.saveSettings(
+            repo.getSettings().copy(
+                themeMode = AppThemeMode.NEW_YEAR,
+                seasonalThemeMode = SeasonalThemeMode.NEW_YEAR,
+                autoSeasonalThemeEnabled = false,
+                festiveAnimationsEnabled = true
+            )
+        )
+        org.junit.Assert.assertTrue(WidgetUpdater.shouldPlayNewYearWidgetCelebration(ctx))
+
+        repo.saveSettings(
+            repo.getSettings().copy(
+                festiveAnimationsEnabled = false
+            )
+        )
+        org.junit.Assert.assertFalse(WidgetUpdater.shouldPlayNewYearWidgetCelebration(ctx))
+
+        repo.saveSettings(
+            repo.getSettings().copy(
+                themeMode = AppThemeMode.WINTER,
+                seasonalThemeMode = SeasonalThemeMode.WINTER_FROST,
+                autoSeasonalThemeEnabled = false,
+                festiveAnimationsEnabled = true
+            )
+        )
+        org.junit.Assert.assertFalse(WidgetUpdater.shouldPlayNewYearWidgetCelebration(ctx))
     }
 }

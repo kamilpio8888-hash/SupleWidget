@@ -17,16 +17,21 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Renderer bogatych, swietlistych fajerwerkow noworocznych oraz 2-warstwowej szampansko-zlotej
- * ramki na Canvasie (Bitmap dla RemoteViews widgetow 4x2 i 4x1).
+ * Renderer 4-klatkowych, lekkich bitmap fajerwerkow noworocznych dla ViewFlippera widgetow 4x2 i 4x1
+ * oraz 4-klatkowej sekwencji celebracyjnej po odhaczeniu dawki z widgetu.
  *
- * Kazdy rozblysk sklada sie z 4 warstw:
- * 1) Poswiata wybuchu (RadialGradient) rozswietlajaca ciemne szklo,
- * 2) 16-22 promienie z gradientem (wewnetrzny + zewnetrzny pierscien) i grawitacyjnym ugieciem,
- * 3) Swiecace iskry na koncach promieni + drobny pyl bokeh wokol wybuchu,
- * 4) Jasny blysk w centrum rozblysku.
+ * Kazda klatka ViewFlippera ma bezpiecznie ograniczony rozmiar (<= 300x152 dla 4x2 i <= 340x88 dla 4x1),
+ * aby wszystkie 4 klatki wraz z obreczami 7 dni bezpiecznie miescily sie w limicie IPC RemoteViews/One UI.
  */
 object NewYearWidgetOverlayRenderer {
+
+    const val LOOP_FRAME_COUNT = 4
+    const val CELEBRATION_STEP_COUNT = 4
+
+    const val MAX_FULL_FRAME_WIDTH_PX = 300
+    const val MAX_FULL_FRAME_HEIGHT_PX = 152
+    const val MAX_COMPACT_FRAME_WIDTH_PX = 340
+    const val MAX_COMPACT_FRAME_HEIGHT_PX = 88
 
     private data class BurstPalette(
         val glowColor: Int,
@@ -56,40 +61,56 @@ object NewYearWidgetOverlayRenderer {
         tipCoreColor = Color.parseColor("#FFFBEB")
     )
 
+    private val PALETTE_EMERALD_GOLD = BurstPalette(
+        glowColor = Color.parseColor("#34D399"),
+        outerColor = Color.parseColor("#FDE047"),
+        innerColor = Color.parseColor("#34D399"),
+        tipCoreColor = Color.parseColor("#ECFDF5")
+    )
+
     /**
-     * Wyznacza optymalny rozmiar bitmapy (w pikselach) skalowany pod density,
-     * zachowujac ostrosc i bezpieczny limit pamieci IPC RemoteViews.
+     * Wyznacza bezpieczny rozmiar pojedynczej klatki ViewFlippera (<= ~300x152 px dla 4x2,
+     * <= ~340x88 px dla 4x1), chroniac przed TransactionTooLargeException w RemoteViews.
      */
-    internal fun computeBitmapSizePx(
+    internal fun computeLoopFrameSizePx(
         widthDp: Int,
         heightDp: Int,
-        density: Float,
         isCompact: Boolean
     ): Pair<Int, Int> {
         val safeW = widthDp.coerceIn(140, 520).toFloat()
         val safeH = heightDp.coerceIn(52, 420).toFloat()
-        val maxLongSide = if (isCompact) 440f else 384f
-        val targetScale = density.coerceIn(1.25f, 2.5f)
-        val rawW = safeW * targetScale
-        val rawH = safeH * targetScale
-        val fitScale = min(1f, maxLongSide / maxOf(rawW, rawH))
-        val pxW = (rawW * fitScale).toInt().coerceIn(160, maxLongSide.toInt())
-        val pxH = (rawH * fitScale).toInt().coerceIn(72, maxLongSide.toInt())
+        val maxW = if (isCompact) MAX_COMPACT_FRAME_WIDTH_PX.toFloat() else MAX_FULL_FRAME_WIDTH_PX.toFloat()
+        val maxH = if (isCompact) MAX_COMPACT_FRAME_HEIGHT_PX.toFloat() else MAX_FULL_FRAME_HEIGHT_PX.toFloat()
+        val scale = min(maxW / safeW, maxH / safeH)
+        val pxW = (safeW * scale).toInt().coerceIn(140, maxW.toInt())
+        val pxH = (safeH * scale).toInt().coerceIn(56, maxH.toInt())
         return Pair(pxW, pxH)
     }
 
     /**
-     * Warstwa tla (pod kartami widgetu): poswiaty i wyraziste 4-warstwowe rozblyski fajerwerkow
-     * w naroznikach oraz rozsiane swietliste iskierki w gornym pasie i przy krawedziach bocznych.
+     * Generuje dokladnie 4 rozne, plynnie przechodzace klatki fajerwerkow dla ViewFlippera (faza 0..3).
+     * Kazda klatka ma lekka rozdzielczosc dopasowana do limitow RemoteViews.
      */
-    fun renderBackgroundBitmap(
+    fun renderLoopFrames(
         context: Context,
         widthDp: Int,
         heightDp: Int,
         isCompact: Boolean = false
+    ): List<Bitmap> {
+        return List(LOOP_FRAME_COUNT) { frameIdx ->
+            renderLoopFrame(context, widthDp, heightDp, isCompact, frameIdx)
+        }
+    }
+
+    fun renderLoopFrame(
+        @Suppress("UNUSED_PARAMETER") context: Context,
+        widthDp: Int,
+        heightDp: Int,
+        isCompact: Boolean = false,
+        frameIndex: Int = 0
     ): Bitmap {
-        val density = context.resources.displayMetrics.density.coerceAtLeast(1f)
-        val (w, h) = computeBitmapSizePx(widthDp, heightDp, density, isCompact)
+        val phase = frameIndex.mod(LOOP_FRAME_COUNT)
+        val (w, h) = computeLoopFrameSizePx(widthDp, heightDp, isCompact)
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
         val pxPerDp = w / widthDp.coerceIn(140, 520).toFloat()
@@ -102,93 +123,107 @@ object NewYearWidgetOverlayRenderer {
         canvas.clipPath(clipPath)
 
         val minDim = min(w.toFloat(), h.toFloat())
+        // Fazy naprzemiennego rozblysku, rozszerzania i przygasania w 4 naroznikach
+        // Lewy gorny turkusowy rozblysk jest przesuniety wysoko i ciasno w sam naroznik (0.055w, 0.055h),
+        // aby jego najjasniejsze jadro nie wpadalo za napis „Ter.:” / „Nast.:”.
+        val trScale = floatArrayOf(1.00f, 1.12f, 0.66f, 0.88f)[phase]
+        val trInt   = floatArrayOf(1.00f, 0.58f, 0.80f, 0.94f)[phase]
+
+        val tlScale = floatArrayOf(1.06f, 0.92f, 1.04f, 0.64f)[phase]
+        val tlInt   = floatArrayOf(0.42f, 0.98f, 0.68f, 0.76f)[phase]
+
+        val brScale = floatArrayOf(0.62f, 0.80f, 1.02f, 1.10f)[phase]
+        val brInt   = floatArrayOf(0.55f, 0.82f, 0.96f, 0.48f)[phase]
+
+        val blScale = floatArrayOf(0.76f, 1.06f, 0.60f, 0.98f)[phase]
+        val blInt   = floatArrayOf(0.76f, 0.44f, 0.68f, 0.90f)[phase]
+
         if (!isCompact) {
-            // 1) Duzy zloto-bursztynowy rozblysk w prawym gornym narozniku i wzdluz gornej prawej krawedzi
-            drawFireworkBurst(
-                canvas = canvas,
-                cx = w * 0.855f,
-                cy = h * 0.145f,
-                radius = minDim * 0.42f,
-                pxPerDp = pxPerDp,
-                palette = PALETTE_GOLD_AMBER,
-                rayCount = 22,
-                seed = 8501,
-                intensity = 1.0f
-            )
-            // 2) Sredni zloto-turkusowy rozblysk w lewym gornym narozniku przy gornej krawedzi
-            drawFireworkBurst(
-                canvas = canvas,
-                cx = w * 0.145f,
-                cy = h * 0.135f,
-                radius = minDim * 0.34f,
-                pxPerDp = pxPerDp,
-                palette = PALETTE_GOLD_TEAL,
-                rayCount = 19,
-                seed = 8502,
-                intensity = 0.94f
-            )
-            // 3) Wyrazny akcent rozblysku i zlotych iskier w prawym dolnym narozniku
-            drawFireworkBurst(
-                canvas = canvas,
-                cx = w * 0.895f,
-                cy = h * 0.885f,
-                radius = minDim * 0.28f,
-                pxPerDp = pxPerDp,
-                palette = PALETTE_CHAMPAGNE,
-                rayCount = 17,
-                seed = 8503,
-                intensity = 0.86f
-            )
-            // 4) Subtelniejszy akcent w lewym dolnym narozniku
-            drawFireworkBurst(
-                canvas = canvas,
-                cx = w * 0.095f,
-                cy = h * 0.895f,
-                radius = minDim * 0.23f,
-                pxPerDp = pxPerDp,
-                palette = PALETTE_GOLD_TEAL,
-                rayCount = 16,
-                seed = 8504,
-                intensity = 0.78f
-            )
-            // 5) Rozrzucone swiecace zlote iskierki w gornym pasie i wzdluz krawedzi bocznych
-            drawAmbientEdgeSparks(canvas, w.toFloat(), h.toFloat(), pxPerDp, isCompact = false, seed = 8505)
-        } else {
-            // Proporcjonalnie wyraziste rozblyski dla widgetu kompaktowego 4x1
+            // 1) Prawy gorny naroznik — duzy zloto-bursztynowy rozblysk
             drawFireworkBurst(
                 canvas = canvas,
                 cx = w * 0.885f,
-                cy = h * 0.22f,
-                radius = minDim * 0.64f,
+                cy = h * 0.125f,
+                radius = minDim * 0.43f * trScale,
+                pxPerDp = pxPerDp,
+                palette = PALETTE_GOLD_AMBER,
+                rayCount = 20,
+                seed = 8601 + phase * 17,
+                intensity = trInt
+            )
+            // 2) Lewy gorny naroznik — turkusowo-zloty, przesuniety wysoko w sam rog (z dala od „Ter.:”/„Nast.:”)
+            drawFireworkBurst(
+                canvas = canvas,
+                cx = w * 0.055f,
+                cy = h * 0.055f,
+                radius = minDim * 0.34f * tlScale,
+                pxPerDp = pxPerDp,
+                palette = PALETTE_GOLD_TEAL,
+                rayCount = 18,
+                seed = 8602 + phase * 19,
+                intensity = tlInt
+            )
+            // 3) Prawy dolny naroznik — szampansko-zloty akcent
+            drawFireworkBurst(
+                canvas = canvas,
+                cx = w * 0.915f,
+                cy = h * 0.90f,
+                radius = minDim * 0.29f * brScale,
+                pxPerDp = pxPerDp,
+                palette = PALETTE_CHAMPAGNE,
+                rayCount = 17,
+                seed = 8603 + phase * 23,
+                intensity = brInt
+            )
+            // 4) Lewy dolny naroznik — turkusowo-zloty akcent
+            drawFireworkBurst(
+                canvas = canvas,
+                cx = w * 0.075f,
+                cy = h * 0.905f,
+                radius = minDim * 0.24f * blScale,
+                pxPerDp = pxPerDp,
+                palette = PALETTE_GOLD_TEAL,
+                rayCount = 16,
+                seed = 8604 + phase * 29,
+                intensity = blInt
+            )
+            drawAmbientEdgeSparks(canvas, w.toFloat(), h.toFloat(), pxPerDp, isCompact = false, seed = 8610 + phase * 31)
+        } else {
+            // Widget 4x1 kompaktowy
+            drawFireworkBurst(
+                canvas = canvas,
+                cx = w * 0.91f,
+                cy = h * 0.18f,
+                radius = minDim * 0.64f * trScale,
                 pxPerDp = pxPerDp,
                 palette = PALETTE_GOLD_AMBER,
                 rayCount = 18,
-                seed = 8601,
-                intensity = 0.98f
+                seed = 8701 + phase * 17,
+                intensity = trInt
             )
             drawFireworkBurst(
                 canvas = canvas,
-                cx = w * 0.105f,
-                cy = h * 0.20f,
-                radius = minDim * 0.56f,
+                cx = w * 0.045f,
+                cy = h * 0.11f,
+                radius = minDim * 0.56f * tlScale,
                 pxPerDp = pxPerDp,
                 palette = PALETTE_GOLD_TEAL,
                 rayCount = 17,
-                seed = 8602,
-                intensity = 0.92f
+                seed = 8702 + phase * 19,
+                intensity = tlInt
             )
             drawFireworkBurst(
                 canvas = canvas,
-                cx = w * 0.925f,
-                cy = h * 0.85f,
-                radius = minDim * 0.42f,
+                cx = w * 0.93f,
+                cy = h * 0.87f,
+                radius = minDim * 0.44f * brScale,
                 pxPerDp = pxPerDp,
                 palette = PALETTE_CHAMPAGNE,
                 rayCount = 16,
-                seed = 8603,
-                intensity = 0.82f
+                seed = 8703 + phase * 23,
+                intensity = brInt
             )
-            drawAmbientEdgeSparks(canvas, w.toFloat(), h.toFloat(), pxPerDp, isCompact = true, seed = 8604)
+            drawAmbientEdgeSparks(canvas, w.toFloat(), h.toFloat(), pxPerDp, isCompact = true, seed = 8710 + phase * 31)
         }
 
         canvas.restore()
@@ -196,77 +231,151 @@ object NewYearWidgetOverlayRenderer {
     }
 
     /**
-     * Cienka warstwa wierzchnia (foreground overlay) przy samych krawedziach i naroznikach:
-     * 2-warstwowa swiecaca szampansko-zlota ramka (miekki blask ~4.5 dp + ostry gradientowy rant
-     * #FFF3B0 -> #F5C542 -> #C88A20) oraz drobne swietliste iskry przy samym obramowaniu.
-     * Cale wnetrze widgetu pozostaje w 100% przezroczyste.
+     * Generuje pojedyncza klatke (step 0..3) wzmocnionej sekwencji celebracyjnej po odhaczeniu dawki
+     * na widgecie. Przy isFullDay == true dodaje finalowy zloto-szmaragdowy rozblysk wzdluz calej gornej ramki.
      */
-    fun renderForegroundBitmap(
-        context: Context,
+    fun renderCelebrationFrame(
+        @Suppress("UNUSED_PARAMETER") context: Context,
         widthDp: Int,
         heightDp: Int,
-        isCompact: Boolean = false
+        isCompact: Boolean,
+        stepIndex: Int,
+        isFullDay: Boolean
     ): Bitmap {
-        val density = context.resources.displayMetrics.density.coerceAtLeast(1f)
-        val (w, h) = computeBitmapSizePx(widthDp, heightDp, density, isCompact)
+        val step = stepIndex.coerceIn(0, CELEBRATION_STEP_COUNT - 1)
+        val (w, h) = computeLoopFrameSizePx(widthDp, heightDp, isCompact)
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
         val pxPerDp = w / widthDp.coerceIn(140, 520).toFloat()
         val cornerPx = 24f * pxPerDp
 
-        val outerRect = RectF(0f, 0f, w.toFloat(), h.toFloat())
         val clipPath = Path().apply {
-            addRoundRect(outerRect, cornerPx, cornerPx, Path.Direction.CW)
+            addRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), cornerPx, cornerPx, Path.Direction.CW)
         }
         canvas.save()
         canvas.clipPath(clipPath)
 
-        // Warstwa 1 ramki: miekki zloty blask ~4.5 dp wzdluz obramowania
-        val glowStrokePx = (4.6f * pxPerDp).coerceAtLeast(3.5f)
-        val glowInset = glowStrokePx * 0.35f
-        val glowRect = RectF(glowInset, glowInset, w - glowInset, h - glowInset)
-        val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = glowStrokePx
-            shader = LinearGradient(
-                0f, 0f, w.toFloat(), h.toFloat(),
-                intArrayOf(
-                    Color.argb(135, 255, 243, 176), // #FFF3B0
-                    Color.argb(120, 245, 197, 66),  // #F5C542
-                    Color.argb(95, 200, 138, 32)    // #C88A20
-                ),
-                floatArrayOf(0f, 0.5f, 1f),
-                Shader.TileMode.CLAMP
-            )
-            maskFilter = BlurMaskFilter((3.4f * pxPerDp).coerceAtLeast(2.2f), BlurMaskFilter.Blur.NORMAL)
-        }
-        canvas.drawRoundRect(glowRect, (cornerPx - glowInset).coerceAtLeast(4f), (cornerPx - glowInset).coerceAtLeast(4f), glowPaint)
+        val minDim = min(w.toFloat(), h.toFloat())
+        // Fazy celebracji: 0 = zaplon, 1 = szczytowy rozblysk, 2 = kaskada iskier, 3 = lagodne wygaszanie
+        val expand = floatArrayOf(0.72f, 1.14f, 1.24f, 1.30f)[step]
+        val power  = floatArrayOf(0.95f, 1.18f, 0.92f, 0.52f)[step]
+        val mainPalette = if (isFullDay) PALETTE_EMERALD_GOLD else PALETTE_GOLD_AMBER
 
-        // Warstwa 2 ramki: ostry, czysty gradientowy rant #FFF3B0 -> #F5C542 -> #C88A20
-        val sharpStrokePx = (1.65f * pxPerDp).coerceAtLeast(1.5f)
-        val sharpInset = sharpStrokePx * 0.55f
-        val sharpRect = RectF(sharpInset, sharpInset, w - sharpInset, h - sharpInset)
-        val sharpPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = sharpStrokePx
-            shader = LinearGradient(
-                0f, 0f, w.toFloat(), h.toFloat(),
-                intArrayOf(
-                    Color.parseColor("#FFF3B0"),
-                    Color.parseColor("#F5C542"),
-                    Color.parseColor("#C88A20")
-                ),
-                floatArrayOf(0f, 0.48f, 1f),
-                Shader.TileMode.CLAMP
+        if (!isCompact) {
+            // Wzmocnione rozblyski w obu gornych naroznikach
+            drawFireworkBurst(
+                canvas = canvas,
+                cx = w * 0.875f,
+                cy = h * 0.12f,
+                radius = minDim * 0.48f * expand,
+                pxPerDp = pxPerDp,
+                palette = mainPalette,
+                rayCount = 22,
+                seed = 9101 + step * 13,
+                intensity = power
             )
+            drawFireworkBurst(
+                canvas = canvas,
+                cx = w * 0.06f,
+                cy = h * 0.06f,
+                radius = minDim * 0.42f * expand,
+                pxPerDp = pxPerDp,
+                palette = if (isFullDay) PALETTE_EMERALD_GOLD else PALETTE_GOLD_TEAL,
+                rayCount = 20,
+                seed = 9102 + step * 17,
+                intensity = power * 0.96f
+            )
+            if (isFullDay) {
+                // Finalowy zloto-szmaragdowy rozblysk na calej szerokosci gornej ramki!
+                drawTopCrestGlow(canvas, w.toFloat(), h.toFloat(), power)
+                drawFireworkBurst(
+                    canvas = canvas,
+                    cx = w * 0.50f,
+                    cy = h * 0.075f,
+                    radius = minDim * 0.44f * expand,
+                    pxPerDp = pxPerDp,
+                    palette = PALETTE_EMERALD_GOLD,
+                    rayCount = 22,
+                    seed = 9103 + step * 23,
+                    intensity = power * 0.95f
+                )
+            }
+            // Wiecej swietlistych iskier celebracyjnych
+            drawFireworkBurst(
+                canvas = canvas,
+                cx = w * 0.91f,
+                cy = h * 0.89f,
+                radius = minDim * 0.30f * expand,
+                pxPerDp = pxPerDp,
+                palette = PALETTE_CHAMPAGNE,
+                rayCount = 16,
+                seed = 9104 + step * 29,
+                intensity = power * 0.82f
+            )
+            drawAmbientEdgeSparks(canvas, w.toFloat(), h.toFloat(), pxPerDp, isCompact = false, seed = 9150 + step * 37, extraCount = 14)
+        } else {
+            drawFireworkBurst(
+                canvas = canvas,
+                cx = w * 0.90f,
+                cy = h * 0.18f,
+                radius = minDim * 0.70f * expand,
+                pxPerDp = pxPerDp,
+                palette = mainPalette,
+                rayCount = 20,
+                seed = 9201 + step * 13,
+                intensity = power
+            )
+            drawFireworkBurst(
+                canvas = canvas,
+                cx = w * 0.05f,
+                cy = h * 0.12f,
+                radius = minDim * 0.64f * expand,
+                pxPerDp = pxPerDp,
+                palette = if (isFullDay) PALETTE_EMERALD_GOLD else PALETTE_GOLD_TEAL,
+                rayCount = 18,
+                seed = 9202 + step * 17,
+                intensity = power * 0.96f
+            )
+            if (isFullDay) {
+                drawTopCrestGlow(canvas, w.toFloat(), h.toFloat(), power)
+                drawFireworkBurst(
+                    canvas = canvas,
+                    cx = w * 0.50f,
+                    cy = h * 0.12f,
+                    radius = minDim * 0.62f * expand,
+                    pxPerDp = pxPerDp,
+                    palette = PALETTE_EMERALD_GOLD,
+                    rayCount = 20,
+                    seed = 9203 + step * 23,
+                    intensity = power * 0.92f
+                )
+            }
+            drawAmbientEdgeSparks(canvas, w.toFloat(), h.toFloat(), pxPerDp, isCompact = true, seed = 9250 + step * 37, extraCount = 10)
         }
-        canvas.drawRoundRect(sharpRect, (cornerPx - sharpInset).coerceAtLeast(4f), (cornerPx - sharpInset).coerceAtLeast(4f), sharpPaint)
-
-        // Drobne swietliste iskry i mikro-gwiazdki blasku przy samej krawedzi i w naroznikach
-        drawForegroundRimSparks(canvas, w.toFloat(), h.toFloat(), pxPerDp, isCompact)
 
         canvas.restore()
         return bmp
+    }
+
+    private fun drawTopCrestGlow(canvas: Canvas, w: Float, h: Float, power: Float) {
+        val alphaTop = (125 * power).toInt().coerceIn(40, 145)
+        val alphaMid = (75 * power).toInt().coerceIn(20, 95)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            shader = LinearGradient(
+                0f, 0f, w, 0f,
+                intArrayOf(
+                    Color.argb(alphaMid, 52, 211, 153),   // #34D399
+                    Color.argb(alphaTop, 253, 224, 71),   // #FDE047
+                    Color.argb(alphaTop, 52, 211, 153),   // #34D399
+                    Color.argb(alphaMid, 253, 224, 71)    // #FDE047
+                ),
+                floatArrayOf(0f, 0.35f, 0.68f, 1f),
+                Shader.TileMode.CLAMP
+            )
+            maskFilter = BlurMaskFilter((h * 0.14f).coerceAtLeast(6f), BlurMaskFilter.Blur.NORMAL)
+        }
+        canvas.drawRect(0f, 0f, w, h * 0.19f, paint)
     }
 
     private fun drawFireworkBurst(
@@ -280,14 +389,13 @@ object NewYearWidgetOverlayRenderer {
         seed: Int,
         intensity: Float
     ) {
+        if (radius <= 2f || intensity <= 0.05f) return
         val rng = Random(seed)
 
-        // -----------------------------------------------------------------
-        // WARSTWA 1: Miekka swietlista poswiata wybuchu (RadialGradient, 38-45% alpha)
-        // -----------------------------------------------------------------
+        // 1) Poswiata wybuchu (RadialGradient, 35-45% alpha w szczycie)
         val auraRadius = radius * 1.18f
-        val auraAlpha = (112 * intensity).toInt().coerceIn(55, 122) // ~42%
-        val midAlpha = (64 * intensity).toInt().coerceIn(30, 74)
+        val auraAlpha = (115 * intensity).toInt().coerceIn(40, 138)
+        val midAlpha = (64 * intensity).toInt().coerceIn(22, 82)
         val auraPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.FILL
             shader = RadialGradient(
@@ -297,21 +405,19 @@ object NewYearWidgetOverlayRenderer {
                     withAlpha(palette.outerColor, midAlpha),
                     withAlpha(palette.glowColor, 0)
                 ),
-                floatArrayOf(0f, 0.45f, 1f),
+                floatArrayOf(0f, 0.46f, 1f),
                 Shader.TileMode.CLAMP
             )
         }
         canvas.drawCircle(cx, cy, auraRadius, auraPaint)
 
-        // -----------------------------------------------------------------
-        // WARSTWA 2: Promienie z ogonem i grawitacyjnym ugieciem (zewnetrzny + wewnetrzny pierscien)
-        // -----------------------------------------------------------------
-        val outerWidthPx = (2.15f * pxPerDp).coerceAtLeast(1.9f)
+        // 2) Promienie z ogonem i lekkim opadaniem grawitacyjnym (zewnetrzny + wewnetrzny pierscien)
+        val outerWidthPx = (2.15f * pxPerDp).coerceAtLeast(1.7f)
         val rayBlurPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeCap = Paint.Cap.ROUND
-            strokeWidth = outerWidthPx * 2.15f
-            maskFilter = BlurMaskFilter((2.4f * pxPerDp).coerceAtLeast(1.8f), BlurMaskFilter.Blur.NORMAL)
+            strokeWidth = outerWidthPx * 2.1f
+            maskFilter = BlurMaskFilter((2.3f * pxPerDp).coerceAtLeast(1.6f), BlurMaskFilter.Blur.NORMAL)
         }
         val rayPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
@@ -322,7 +428,6 @@ object NewYearWidgetOverlayRenderer {
         }
         val path = Path()
 
-        // Zewnetrzny pierscien (16-22 dlugich promieni z lekkim opadaniem grawitacyjnym)
         for (i in 0 until rayCount) {
             val angle = (2.0 * Math.PI * i / rayCount) + (rng.nextDouble() - 0.5) * 0.14
             val len = radius * (0.64f + rng.nextFloat() * 0.40f)
@@ -337,29 +442,27 @@ object NewYearWidgetOverlayRenderer {
 
             val isAlt = (i % 3 == 1)
             val rayColor = if (isAlt) palette.innerColor else palette.outerColor
-            val tipAlpha = ((218 + rng.nextInt(30)) * intensity).toInt().coerceIn(165, 245) // ~85-95%
-            val startAlpha = (45 * intensity).toInt().coerceIn(22, 60)
+            val tipAlpha = ((218 + rng.nextInt(30)) * intensity).toInt().coerceIn(85, 248)
+            val startAlpha = (45 * intensity).toInt().coerceIn(18, 66)
 
             path.reset()
             path.moveTo(sx, sy)
             path.quadTo(ctrlX, ctrlY, ex, ey)
 
-            // Miekki blask pod promieniem
             rayBlurPaint.shader = LinearGradient(
                 sx, sy, ex, ey,
                 withAlpha(rayColor, (startAlpha * 0.4f).toInt()),
-                withAlpha(rayColor, (tipAlpha * 0.45f).toInt()),
+                withAlpha(rayColor, (tipAlpha * 0.46f).toInt()),
                 Shader.TileMode.CLAMP
             )
             canvas.drawPath(path, rayBlurPaint)
 
-            // Wlasciwy promien z gradientem od delikatnego srodka do jasnej koncowki
-            rayPaint.strokeWidth = outerWidthPx * (0.85f + rng.nextFloat() * 0.32f)
+            rayPaint.strokeWidth = outerWidthPx * (0.85f + rng.nextFloat() * 0.30f)
             rayPaint.shader = LinearGradient(
                 sx, sy, ex, ey,
                 intArrayOf(
                     withAlpha(rayColor, startAlpha),
-                    withAlpha(rayColor, (tipAlpha * 0.78f).toInt()),
+                    withAlpha(rayColor, (tipAlpha * 0.80f).toInt()),
                     withAlpha(palette.tipCoreColor, tipAlpha)
                 ),
                 floatArrayOf(0f, 0.72f, 1f),
@@ -367,11 +470,9 @@ object NewYearWidgetOverlayRenderer {
             )
             canvas.drawPath(path, rayPaint)
 
-            // -----------------------------------------------------------------
-            // WARSTWA 3a: Swiecaca iskra na czubku kazdego promienia (rdzen + poswiata)
-            // -----------------------------------------------------------------
-            val tipR = (1.85f + rng.nextFloat() * 1.05f) * pxPerDp
-            val tipHaloR = tipR * 2.85f
+            // 3a) Swiecaca iskra na czubku kazdego promienia
+            val tipR = (1.85f + rng.nextFloat() * 1.0f) * pxPerDp
+            val tipHaloR = tipR * 2.8f
             sparkGlowPaint.shader = RadialGradient(
                 ex, ey, tipHaloR.coerceAtLeast(2f),
                 intArrayOf(
@@ -385,8 +486,8 @@ object NewYearWidgetOverlayRenderer {
             canvas.drawCircle(ex, ey, tipHaloR, sparkGlowPaint)
         }
 
-        // Wewnetrzny pierscien krotszych, gestszych promieni dla glebi rozblysku
-        val innerCount = (rayCount * 0.6f).toInt().coerceAtLeast(10)
+        // Wewnetrzny pierscien krotszych promieni
+        val innerCount = (rayCount * 0.58f).toInt().coerceAtLeast(10)
         for (i in 0 until innerCount) {
             val angle = (2.0 * Math.PI * i / innerCount) + 0.16 + (rng.nextDouble() - 0.5) * 0.16
             val len = radius * (0.34f + rng.nextFloat() * 0.22f)
@@ -395,22 +496,22 @@ object NewYearWidgetOverlayRenderer {
             val droop = radius * 0.04f
             val ex = cx + (cos(angle) * len).toFloat()
             val ey = cy + (sin(angle) * len).toFloat() + droop
-            val tipAlpha = (205 * intensity).toInt().coerceIn(145, 232)
+            val tipAlpha = (205 * intensity).toInt().coerceIn(75, 238)
 
             path.reset()
             path.moveTo(sx, sy)
             path.quadTo((sx + ex) * 0.5f, (sy + ey) * 0.5f - droop * 0.3f, ex, ey)
 
-            rayPaint.strokeWidth = (1.55f * pxPerDp).coerceAtLeast(1.3f)
+            rayPaint.strokeWidth = (1.5f * pxPerDp).coerceAtLeast(1.2f)
             rayPaint.shader = LinearGradient(
                 sx, sy, ex, ey,
-                withAlpha(palette.innerColor, 35),
+                withAlpha(palette.innerColor, (34 * intensity).toInt().coerceIn(12, 55)),
                 withAlpha(palette.tipCoreColor, tipAlpha),
                 Shader.TileMode.CLAMP
             )
             canvas.drawPath(path, rayPaint)
 
-            val innerTipR = (2.4f * pxPerDp).coerceAtLeast(2f)
+            val innerTipR = (2.3f * pxPerDp).coerceAtLeast(2f)
             sparkGlowPaint.shader = RadialGradient(
                 ex, ey, innerTipR,
                 intArrayOf(
@@ -424,18 +525,15 @@ object NewYearWidgetOverlayRenderer {
             canvas.drawCircle(ex, ey, innerTipR, sparkGlowPaint)
         }
 
-        // -----------------------------------------------------------------
-        // WARSTWA 3b: Kilkanascie rozsypanych iskier (bokeh / pyl) wokol wybuchu
-        // -----------------------------------------------------------------
-        val dustCount = 16
-        for (i in 0 until dustCount) {
+        // 3b) Rozsypany pyl iskier (bokeh) wokol rozblysku
+        for (i in 0 until 14) {
             val ang = rng.nextDouble() * 2.0 * Math.PI
             val dist = radius * (0.42f + rng.nextFloat() * 0.78f)
             val dx = cx + (cos(ang) * dist).toFloat()
             val dy = cy + (sin(ang) * dist).toFloat() + radius * 0.05f
-            val dustR = (1.8f + rng.nextFloat() * 2.2f) * pxPerDp
+            val dustR = (1.7f + rng.nextFloat() * 2.0f) * pxPerDp
             val col = if (rng.nextFloat() < 0.7f) palette.outerColor else palette.innerColor
-            val da = ((125 + rng.nextInt(95)) * intensity).toInt().coerceIn(75, 220)
+            val da = ((125 + rng.nextInt(95)) * intensity).toInt().coerceIn(45, 230)
             sparkGlowPaint.shader = RadialGradient(
                 dx, dy, dustR.coerceAtLeast(2f),
                 intArrayOf(
@@ -449,17 +547,15 @@ object NewYearWidgetOverlayRenderer {
             canvas.drawCircle(dx, dy, dustR, sparkGlowPaint)
         }
 
-        // -----------------------------------------------------------------
-        // WARSTWA 4: Jasny blysk w centrum rozblysku
-        // -----------------------------------------------------------------
-        val coreR = (radius * 0.23f).coerceAtLeast(6f * pxPerDp)
+        // 4) Jasny blysk w centrum rozblysku
+        val coreR = (radius * 0.22f).coerceAtLeast(5f * pxPerDp)
         val corePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.FILL
             shader = RadialGradient(
                 cx, cy, coreR,
                 intArrayOf(
-                    Color.argb((235 * intensity).toInt().coerceIn(180, 245), 255, 253, 240),
-                    withAlpha(palette.glowColor, (155 * intensity).toInt().coerceIn(100, 175)),
+                    Color.argb((235 * intensity).toInt().coerceIn(95, 250), 255, 253, 240),
+                    withAlpha(palette.glowColor, (155 * intensity).toInt().coerceIn(55, 185)),
                     withAlpha(palette.glowColor, 0)
                 ),
                 floatArrayOf(0f, 0.38f, 1f),
@@ -475,112 +571,46 @@ object NewYearWidgetOverlayRenderer {
         h: Float,
         pxPerDp: Float,
         isCompact: Boolean,
-        seed: Int
+        seed: Int,
+        extraCount: Int = 0
     ) {
         val rng = Random(seed)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-        val count = if (isCompact) 14 else 22
+        val count = (if (isCompact) 14 else 20) + extraCount
         for (i in 0 until count) {
             val zone = i % 4
             val sx: Float
             val sy: Float
             when (zone) {
                 0, 1 -> {
-                    // Gorny pas wzdluz belki naglowka
-                    sx = w * (0.12f + rng.nextFloat() * 0.76f)
-                    sy = h * (0.04f + rng.nextFloat() * (if (isCompact) 0.24f else 0.15f))
+                    sx = w * (0.12f + rng.nextFloat() * 0.78f)
+                    sy = h * (0.03f + rng.nextFloat() * (if (isCompact) 0.24f else 0.14f))
                 }
                 2 -> {
-                    // Lewa krawedz boczna
-                    sx = w * (0.02f + rng.nextFloat() * 0.07f)
-                    sy = h * (0.20f + rng.nextFloat() * 0.65f)
+                    sx = w * (0.015f + rng.nextFloat() * 0.06f)
+                    sy = h * (0.18f + rng.nextFloat() * 0.68f)
                 }
                 else -> {
-                    // Prawa krawedz boczna
-                    sx = w * (0.91f + rng.nextFloat() * 0.07f)
-                    sy = h * (0.20f + rng.nextFloat() * 0.65f)
+                    sx = w * (0.925f + rng.nextFloat() * 0.06f)
+                    sy = h * (0.18f + rng.nextFloat() * 0.68f)
                 }
             }
-            val isTeal = rng.nextFloat() < 0.22f
+            val isTeal = rng.nextFloat() < 0.24f
             val baseCol = if (isTeal) Color.parseColor("#2DD4BF") else Color.parseColor("#FFD166")
             val coreCol = if (isTeal) Color.parseColor("#CCFBF1") else Color.parseColor("#FFFBEB")
             val r = (1.6f + rng.nextFloat() * 2.0f) * pxPerDp
-            val alpha = 120 + rng.nextInt(95)
+            val alpha = 125 + rng.nextInt(105)
             paint.shader = RadialGradient(
                 sx, sy, r.coerceAtLeast(2f),
                 intArrayOf(
                     withAlpha(coreCol, alpha),
-                    withAlpha(baseCol, (alpha * 0.5f).toInt()),
+                    withAlpha(baseCol, (alpha * 0.52f).toInt()),
                     withAlpha(baseCol, 0)
                 ),
                 floatArrayOf(0f, 0.42f, 1f),
                 Shader.TileMode.CLAMP
             )
             canvas.drawCircle(sx, sy, r, paint)
-        }
-    }
-
-    private fun drawForegroundRimSparks(
-        canvas: Canvas,
-        w: Float,
-        h: Float,
-        pxPerDp: Float,
-        isCompact: Boolean
-    ) {
-        // Punkty swietlistych iskier i mikro-glintow wylacznie przy samej krawedzi (nie zakrywaja tresci)
-        val glints = if (!isCompact) {
-            listOf(
-                Triple(w * 0.94f, h * 0.07f, 5.4f),
-                Triple(w * 0.87f, h * 0.032f, 3.6f),
-                Triple(w * 0.968f, h * 0.17f, 3.4f),
-                Triple(w * 0.06f, h * 0.07f, 4.6f),
-                Triple(w * 0.13f, h * 0.032f, 3.0f),
-                Triple(w * 0.945f, h * 0.935f, 4.4f),
-                Triple(w * 0.055f, h * 0.935f, 3.8f),
-                Triple(w * 0.52f, h * 0.025f, 3.0f)
-            )
-        } else {
-            listOf(
-                Triple(w * 0.955f, h * 0.13f, 4.8f),
-                Triple(w * 0.89f, h * 0.06f, 3.2f),
-                Triple(w * 0.045f, h * 0.13f, 4.2f),
-                Triple(w * 0.955f, h * 0.88f, 3.8f),
-                Triple(w * 0.045f, h * 0.88f, 3.4f)
-            )
-        }
-
-        val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-        val crossPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeCap = Paint.Cap.ROUND
-            color = Color.argb(225, 255, 251, 235)
-        }
-
-        glints.forEachIndexed { idx, (gx, gy, sizeDp) ->
-            val r = sizeDp * pxPerDp
-            val isTeal = idx == 3 || idx == 6
-            val col = if (isTeal) Color.parseColor("#2DD4BF") else Color.parseColor("#FFD166")
-            val core = if (isTeal) Color.parseColor("#CCFBF1") else Color.parseColor("#FFFBEB")
-
-            glowPaint.shader = RadialGradient(
-                gx, gy, r.coerceAtLeast(2f),
-                intArrayOf(
-                    withAlpha(core, 225),
-                    withAlpha(col, 130),
-                    withAlpha(col, 0)
-                ),
-                floatArrayOf(0f, 0.36f, 1f),
-                Shader.TileMode.CLAMP
-            )
-            canvas.drawCircle(gx, gy, r, glowPaint)
-
-            // Delikatny 4-ramienny blysk gwiazdkowy na najwiekszych blyskach w naroznikach
-            if (sizeDp >= 4.2f) {
-                crossPaint.strokeWidth = (1.1f * pxPerDp).coerceAtLeast(1f)
-                val arm = r * 0.72f
-                canvas.drawLine(gx - arm, gy, gx + arm, gy, crossPaint)
-                canvas.drawLine(gx, gy - arm, gx, gy + arm, crossPaint)
-            }
         }
     }
 

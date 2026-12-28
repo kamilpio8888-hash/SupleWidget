@@ -91,6 +91,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvVersionBadge: TextView
     private lateinit var ringDailyProgress: DailyProgressRingView
     private var lastKnownFullDay: Boolean? = null
+    private var lastKnownCompletedDoses: Int? = null
     private lateinit var tvHeroStreak: TextView
     private lateinit var tvHeroBest: TextView
     private lateinit var tvHeroRegularity: TextView
@@ -242,6 +243,12 @@ class MainActivity : AppCompatActivity() {
         newYearFireworksBg.setPaused(true)
         festiveSnowOverlay.setPaused(true)
         super.onPause()
+    }
+
+    override fun onStop() {
+        newYearFireworksBg.setPaused(true)
+        festiveSnowOverlay.setPaused(true)
+        super.onStop()
     }
 
     private fun setupBackNavigation() {
@@ -886,9 +893,17 @@ class MainActivity : AppCompatActivity() {
         applyAppFestiveAtmosphere()
 
         val wasFullBefore = lastKnownFullDay
+        val prevCompleted = lastKnownCompletedDoses
         lastKnownFullDay = todaySummary.isFull
+        lastKnownCompletedDoses = todaySummary.completedDoses
+        val activeThemeNow = settings.effectiveThemeMode()
+        if (prevCompleted != null && todaySummary.completedDoses > prevCompleted && hasAnySupps) {
+            if (activeThemeNow == AppThemeMode.NEW_YEAR && settings.festiveAnimationsEnabled) {
+                newYearFireworksBg.triggerCelebrationBurst(isFullDay = todaySummary.isFull)
+            }
+        }
         if (wasFullBefore == false && todaySummary.isFull && hasAnySupps) {
-            if (settings.effectiveThemeMode().isFestive && settings.festiveAnimationsEnabled) {
+            if (activeThemeNow.isFestive && settings.festiveAnimationsEnabled) {
                 festiveSnowOverlay.triggerCelebrationBurst()
             }
         }
@@ -926,13 +941,22 @@ class MainActivity : AppCompatActivity() {
             else -> R.drawable.bg_app_root
         }
         appRootContainer.setBackgroundResource(bgRes)
+        val isNewYearTheme = activeTheme == AppThemeMode.NEW_YEAR
         heroProgressCard.setBackgroundResource(
-            if (activeTheme == AppThemeMode.NEW_YEAR) {
+            if (isNewYearTheme) {
                 R.drawable.bg_obsidian_panel_new_year
             } else {
                 R.drawable.bg_obsidian_panel
             }
         )
+        val secondaryPanelRes = if (isNewYearTheme) {
+            R.drawable.bg_obsidian_panel_new_year_glass
+        } else {
+            R.drawable.bg_obsidian_panel
+        }
+        panelInteractions.setBackgroundResource(secondaryPanelRes)
+        panelLast7Card.setBackgroundResource(secondaryPanelRes)
+        panelStockCard.setBackgroundResource(secondaryPanelRes)
 
         val bottomSolidColor = when (activeTheme) {
             AppThemeMode.WINTER -> Color.parseColor("#FF060C15")
