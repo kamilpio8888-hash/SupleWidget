@@ -1,6 +1,11 @@
-# SupleWidget 7.6 — Dopracowanie UX, Czystsze Karty i Widget
+# SupleWidget 7.7 — Zbalansowany Pulpit, Równe Karty i Czysta Dolna Strefa
 
 Nowoczesna aplikacja do śledzenia suplementacji z inteligentnie skalowanymi widgetami (4×2 i 4×1), cyklowaniem, sumowaniem składników, szybkim licznikiem wody i podświetlaniem krawędziowym (*OLED Edge Lighting*).
+
+## Co nowego w v7.7
+- **Wyśrodkowana karta podsumowania na Pulpicie:** prawa kolumna obok pierścienia postępu jest równo wyśrodkowana pionowo i poziomo (pigułka `🔥 X DNI PASSA`, linia `🏆 Rekord: X dni • Miesiąc: XX%` oraz szeroki przycisk `❄️ Zamroź`), a zdublowany napis rekordu usunięto z karty „Ostatnie 7 dni”.
+- **Brak przebijania tekstu za dolnym paskiem nawigacji:** zwiększono krycie pływającego paska nawigacji do ~95% i dodano wygaszającą, nieprzezroczystą u dołu warstwę osłony sięgającą aż pod systemowy pasek przycisków Androida wraz z powiększonym dolnym odstępem we wszystkich 4 zakładkach.
+- **Czystsze i równe karty suplementów:** dla pojedynczych suplementów (1 pozycja) ukryto znacznik `1 w 1` oraz przycisk `▾ Rozwiń (0/1)` (zostają wyłącznie dla zestawów ≥ 2 składników), a sąsiednie karty w wierszu 2-kolumnowym mają teraz identyczną wysokość z paskiem postępu i przyciskami akcji dociśniętymi do dolnej krawędzi.
 
 ## Co nowego w v7.6
 - **Czystsze karty suplementów i Pulpit:** usunięto zdublowaną trzecią pigułkę godziny na zaliczonych kartach wielodawkowych (zostają wyłącznie ponumerowane godziny dla każdej dawki), zastąpiono ucięte „% •” obok przycisku „Zamroź” pełną etykietą `Miesiąc: XX%`, a z okna szczegółów dnia usunięto zbędne słowo „Niezamrożony” dla zwykłych dni.

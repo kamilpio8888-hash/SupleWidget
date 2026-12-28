@@ -318,6 +318,8 @@ data class SupplementItem(
 
     fun hasBundle(): Boolean = bundledItems.isNotEmpty()
 
+    fun isMultiItemBundle(): Boolean = bundledItems.size >= 2
+
     fun bundleNamesList(): String = bundledItems.joinToString(", ") { it.name }
 
     fun bundleDosePreview(omitMatchingTitle: String = ""): String {

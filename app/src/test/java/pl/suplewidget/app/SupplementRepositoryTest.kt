@@ -593,4 +593,30 @@ class SupplementRepositoryTest {
         assertEquals("1/1 ✓ • 1 porcja • Wieczór", genericPowder.getWidgetWorkingSubtitle(1, 1))
         assertEquals("1 porcja", genericPowder.bundledItems.first().displayDose())
     }
+
+    @Test
+    fun isMultiItemBundle_returnsTrueOnlyForTwoOrMoreBundledItems() {
+        val plain = SupplementItem(id = "p0", name = "Magnez", icon = "capsule")
+        assertFalse(plain.isMultiItemBundle())
+
+        val singleScanned = SupplementItem(
+            id = "p1",
+            name = "Kreatyna",
+            icon = "powder",
+            bundledItems = listOf(BundledSupplement("b1", "WK DZIK Kreatyna", "5 g"))
+        )
+        assertTrue(singleScanned.hasBundle())
+        assertFalse(singleScanned.isMultiItemBundle())
+
+        val multiStack = SupplementItem(
+            id = "p2",
+            name = "Witaminy",
+            icon = "capsule",
+            bundledItems = listOf(
+                BundledSupplement("b1", "Witamina D3", "2000 IU"),
+                BundledSupplement("b2", "Omega-3", "1 kaps.")
+            )
+        )
+        assertTrue(multiStack.isMultiItemBundle())
+    }
 }

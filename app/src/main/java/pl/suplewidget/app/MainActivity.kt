@@ -63,6 +63,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tabToolsContainer: LinearLayout
     private lateinit var tabHistoryContainer: LinearLayout
     private lateinit var tabSettingsContainer: LinearLayout
+    private lateinit var bottomNavScrim: View
     private lateinit var bottomNavDock: LinearLayout
     private lateinit var btnBottomHome: LinearLayout
     private lateinit var btnBottomTools: LinearLayout
@@ -257,7 +258,13 @@ class MainActivity : AppCompatActivity() {
     private fun applyScrollBottomPadding() {
         val d = resources.displayMetrics.density
         val dockHeight = bottomNavDock.height.takeIf { it > 0 } ?: (62 * d).toInt()
-        val bottomPad = dockHeight + lastSysBottomInset + (24 * d).toInt()
+        val scrimHeight = dockHeight + lastSysBottomInset + (34 * d).toInt()
+        val scrimLp = bottomNavScrim.layoutParams
+        if (scrimLp.height != scrimHeight) {
+            scrimLp.height = scrimHeight
+            bottomNavScrim.layoutParams = scrimLp
+        }
+        val bottomPad = dockHeight + lastSysBottomInset + (36 * d).toInt()
         listOf(mainScrollView, tabScrollTools, tabScrollHistory, tabScrollSettings).forEach { sv ->
             if (sv.paddingBottom != bottomPad) {
                 sv.setPadding(sv.paddingLeft, sv.paddingTop, sv.paddingRight, bottomPad)
@@ -300,6 +307,7 @@ class MainActivity : AppCompatActivity() {
         tabToolsContainer = findViewById(R.id.tab_tools_container)
         tabHistoryContainer = findViewById(R.id.tab_history_container)
         tabSettingsContainer = findViewById(R.id.tab_settings_container)
+        bottomNavScrim = findViewById(R.id.bottom_nav_scrim)
         bottomNavDock = findViewById(R.id.bottom_nav_dock)
         btnBottomHome = findViewById(R.id.btn_bottom_home)
         btnBottomTools = findViewById(R.id.btn_bottom_tools)
@@ -943,7 +951,7 @@ class MainActivity : AppCompatActivity() {
         val todayFrozen = todaySummary.isFrozen || repo.isExplicitlyFrozen(today)
         val waterVisible = settings.waterTrackerEnabled
 
-        // Adaptacyjny układ górnego bloku: 2 kolumny z wodą lub pełna szerokość ze statystykami serii bez wody
+        // Adaptacyjny układ górnego bloku: 2 kolumny z wodą lub pełna szerokość ze wyśrodkowaną kolumną statystyk
         if (waterVisible) {
             heroProgressCard.orientation = LinearLayout.VERTICAL
             heroProgressCard.gravity = Gravity.CENTER
@@ -957,7 +965,10 @@ class MainActivity : AppCompatActivity() {
             } else {
                 "🔥 ${PolishDateLabels.formatDays(streak)}"
             }
-            tvHeroBest.visibility = View.GONE
+            tvHeroBest.text = "🏆 Rekord: ${PolishDateLabels.formatDays(best)}"
+            tvHeroBest.visibility = View.VISIBLE
+            tvHeroRegularity.text = "Miesiąc: $monthlyPct%"
+            tvHeroRegularity.visibility = View.VISIBLE
         } else {
             heroProgressCard.orientation = LinearLayout.HORIZONTAL
             heroProgressCard.gravity = Gravity.CENTER_VERTICAL
@@ -965,19 +976,19 @@ class MainActivity : AppCompatActivity() {
                 0,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 1f
-            ).apply { marginStart = (14 * d).toInt() }
-            heroStreakBlock.gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            ).apply { marginStart = (16 * d).toInt() }
+            heroStreakBlock.gravity = Gravity.CENTER
             tvHeroStreak.text = if (todayFrozen || travelOn) {
                 "❄️ ${PolishDateLabels.formatDays(streak).uppercase()} PASSA"
             } else {
                 "🔥 ${PolishDateLabels.formatDays(streak).uppercase()} PASSA"
             }
-            tvHeroBest.text = "🏆 Rekord: ${PolishDateLabels.formatDays(best)}"
+            tvHeroBest.text = "🏆 Rekord: ${PolishDateLabels.formatDays(best)} • Miesiąc: $monthlyPct%"
             tvHeroBest.visibility = View.VISIBLE
+            tvHeroRegularity.visibility = View.GONE
         }
 
-        tvHeroRegularity.text = "Miesiąc: $monthlyPct%"
-        tvBestStreakStrip.text = "🏆 Rekord: ${PolishDateLabels.formatDays(best)}"
+        tvBestStreakStrip.visibility = View.GONE
 
         when {
             travelOn -> {
@@ -1204,6 +1215,7 @@ class MainActivity : AppCompatActivity() {
 
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
+                isBaselineAligned = false
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
@@ -1401,7 +1413,7 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(
                 0,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.MATCH_PARENT,
                 1f
             ).apply {
                 if (!isSingleInRow) {
@@ -1572,7 +1584,8 @@ class MainActivity : AppCompatActivity() {
             })
             topRow.addView(duePill)
         }
-        if (item.hasBundle()) {
+        val isMultiBundle = item.isMultiItemBundle()
+        if (isMultiBundle) {
             val badgeBundle = TextView(this).apply {
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -1607,8 +1620,8 @@ class MainActivity : AppCompatActivity() {
             ellipsize = TextUtils.TruncateAt.END
         })
 
-        // Podpis dawki lub rozwijana lista podpietych suplementow z indywidualnym odhaczaniem / pomijaniem
-        if (item.hasBundle()) {
+        // Podpis dawki lub rozwijana lista podpietych suplementow (wylacznie dla zestawow >= 2 skladnikow)
+        if (isMultiBundle) {
             val cycleInfo = item.cyclePhaseOn(today)
             if (!activeToday) {
                 card.addView(TextView(this).apply {
@@ -1834,7 +1847,18 @@ class MainActivity : AppCompatActivity() {
         } else {
             val cycleInfo = item.cyclePhaseOn(today)
             val blockPrefix = item.orderedTimeBlocks().joinToString(" / ") { "${it.emoji} ${it.shortLabel}" }
-            val doseHint = item.getDoseSubtitle(count, target)
+            val singleSub = item.bundledItems.singleOrNull()
+            val doseHint = if (singleSub != null) {
+                val subName = singleSub.name.trim()
+                val doseOnly = singleSub.displayDose()
+                if (subName.isNotBlank() && !subName.equals(item.name.trim(), ignoreCase = true)) {
+                    "$subName • $doseOnly"
+                } else {
+                    doseOnly
+                }
+            } else {
+                item.getDoseSubtitle(count, target)
+            }
             val blockAlreadyInHint = item.orderedTimeBlocks().any {
                 doseHint.contains(it.label, ignoreCase = true) || doseHint.contains(it.shortLabel, ignoreCase = true)
             }
@@ -1999,6 +2023,11 @@ class MainActivity : AppCompatActivity() {
             card.addView(dosesBox)
         }
 
+        // Elastyczny dystans dopycha pasek postepu i dolny pasek akcji do dolnej krawedzi karty (rowna wysokosc w wierszu)
+        card.addView(View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(1, 0, 1f)
+        })
+
         // Cienki pasek postepu wewnatrz kafelka
         val pct = if (target <= 0) 100 else ((count * 100) / target).coerceIn(0, 100)
         val progBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
@@ -2102,14 +2131,14 @@ class MainActivity : AppCompatActivity() {
         card.addView(bottomRow)
         if (!showDueGlow) return card
 
-        // Opakuj karte w FrameLayout, aby nalozony OLED promien swietlny obejmowal cala ramke
+        // Opakuj karte w FrameLayout, aby nalozony OLED promien swietlny obejmowal cala ramke o pelnej wysokosci wiersza
         val cardLp = card.layoutParams
         val wrapper = FrameLayout(this).apply {
             layoutParams = cardLp
         }
         card.layoutParams = FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,
-            FrameLayout.LayoutParams.WRAP_CONTENT
+            FrameLayout.LayoutParams.MATCH_PARENT
         )
         wrapper.addView(card)
         wrapper.addView(
