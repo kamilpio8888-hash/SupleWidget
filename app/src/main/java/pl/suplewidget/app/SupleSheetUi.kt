@@ -77,6 +77,11 @@ object SupleSheetUi {
             text = action.label
             textSize = 13f
             isAllCaps = false
+            gravity = Gravity.CENTER
+            maxLines = 1
+            isSingleLine = true
+            ellipsize = TextUtils.TruncateAt.END
+            includeFontPadding = false
             setTypeface(null, Typeface.BOLD)
             setPadding((14 * d).toInt(), 0, (14 * d).toInt(), 0)
             minHeight = (heightDp * d).toInt()

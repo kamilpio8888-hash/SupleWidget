@@ -585,7 +585,7 @@ class MainActivity : AppCompatActivity() {
             subtitle = sub,
             message = notes,
             actions = listOf(
-                SheetAction("🌐 Pobierz w przeglądarce", SheetActionStyle.PRIMARY) {
+                SheetAction("Pobierz APK", SheetActionStyle.PRIMARY) {
                     openExternalUrl(AppUpdateChecker.resolveDownloadUrl(info))
                 },
                 SheetAction("Strona wydania", SheetActionStyle.SECONDARY) {
@@ -4746,7 +4746,7 @@ class MainActivity : AppCompatActivity() {
         )
         root.addView(optGroup)
 
-        val primaryLabel = if (pending != null) "🌐 Pobierz v${pending.versionName}" else "🔍 Sprawdź aktualizację teraz"
+        val primaryLabel = if (pending != null) "Pobierz APK" else "Sprawdź teraz"
         SupleSheetUi.createSheet(
             context = this,
             title = "↻ Aktualizacja",

@@ -1,6 +1,9 @@
-# SupleWidget 8.2 — Aktualizacje przez Przeglądarkę (bez REQUEST_INSTALL_PACKAGES)
+# SupleWidget 8.3 — Dopracowane Przyciski Okna „Aktualizacja”
 
 Nowoczesna aplikacja do śledzenia suplementacji z inteligentnie skalowanymi widgetami (4×2 i 4×1), cyklowaniem, sumowaniem składników, szybkim licznikiem wody i podświetlaniem krawędziowym (*OLED Edge Lighting*).
+
+## Co nowego w v8.3
+- **Równe, jednolinijkowe przyciski akcji w oknie „Aktualizacja”:** skrócono etykiety głównego przycisku do czystych, spójnych nazw bez emoji (`Sprawdź teraz` oraz `Pobierz APK`) i wymuszono w `SupleSheetUi.makeActionButton` pojedynczą linię (`maxLines = 1`, `isSingleLine = true`, `ellipsize = END`) z wyśrodkowaniem pionowym (`Gravity.CENTER`, `includeFontPadding = false`), dzięki czemu przycisk zawsze ma identyczną wysokość i wyrównanie jak sąsiedni przycisk `Zamknij`.
 
 ## Co nowego w v8.2
 - **Usunięcie uprawnienia `REQUEST_INSTALL_PACKAGES` i wbudowanego instalatora APK:** całkowicie usunięto z całego projektu (w wariantach `direct` i `play`) uprawnienie `REQUEST_INSTALL_PACKAGES`, nieużywany `FileProvider` pod cache `.apk`, pobieranie plików APK w tle oraz uruchamianie systemowego instalatora pakietów — w celu ograniczenia fałszywych alertów Google Play Protect.
