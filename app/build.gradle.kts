@@ -11,8 +11,8 @@ android {
         applicationId = "pl.suplewidget.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 52
-        versionName = "8.8"
+        versionCode = 53
+        versionName = "8.9"
     }
 
     buildFeatures {

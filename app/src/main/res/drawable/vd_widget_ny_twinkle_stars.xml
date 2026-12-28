@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="38dp"
+    android:viewportWidth="320"
+    android:viewportHeight="38">
+    <path android:name="stars_a_halo" android:fillAlpha="0.45" android:fillColor="#44F5C542" android:pathData="M 102.00,6.80 A 3.20,3.20 0 1,1 102.00,13.20 A 3.20,3.20 0 1,1 102.00,6.80 Z M 176.00,11.40 A 3.60,3.60 0 1,1 176.00,18.60 A 3.60,3.60 0 1,1 176.00,11.40 Z M 246.00,6.00 A 3.00,3.00 0 1,1 246.00,12.00 A 3.00,3.00 0 1,1 246.00,6.00 Z" />
+    <path android:name="stars_a_core" android:fillAlpha="0.55" android:fillColor="#EEFFF3B0" android:pathData="M 102.00,7.50 L 102.65,9.35 L 104.50,10.00 L 102.65,10.65 L 102.00,12.50 L 101.35,10.65 L 99.50,10.00 L 101.35,9.35 Z M 176.00,12.20 L 176.72,14.28 L 178.80,15.00 L 176.72,15.72 L 176.00,17.80 L 175.28,15.72 L 173.20,15.00 L 175.28,14.28 Z M 246.00,6.70 L 246.60,8.40 L 248.30,9.00 L 246.60,9.60 L 246.00,11.30 L 245.40,9.60 L 243.70,9.00 L 245.40,8.40 Z" />
+    <path android:name="stars_b_halo" android:fillAlpha="0.22" android:fillColor="#44FDE68A" android:pathData="M 140.00,18.00 A 3.00,3.00 0 1,1 140.00,24.00 A 3.00,3.00 0 1,1 140.00,18.00 Z M 212.00,14.60 A 3.40,3.40 0 1,1 212.00,21.40 A 3.40,3.40 0 1,1 212.00,14.60 Z" />
+    <path android:name="stars_b_core" android:fillAlpha="0.28" android:fillColor="#EEFFFBEB" android:pathData="M 140.00,18.60 L 140.62,20.38 L 142.40,21.00 L 140.62,21.62 L 140.00,23.40 L 139.38,21.62 L 137.60,21.00 L 139.38,20.38 Z M 212.00,15.30 L 212.70,17.30 L 214.70,18.00 L 212.70,18.70 L 212.00,20.70 L 211.30,18.70 L 209.30,18.00 L 211.30,17.30 Z" />
+</vector>

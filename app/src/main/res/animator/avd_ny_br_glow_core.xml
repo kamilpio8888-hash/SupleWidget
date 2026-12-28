@@ -7,11 +7,11 @@
         android:propertyName="fillAlpha"
         android:valueType="floatType">
         <keyframe android:fraction="0" android:value="0" />
-        <keyframe android:fraction="0.5" android:value="0" />
-        <keyframe android:fraction="0.548" android:value="1" />
-        <keyframe android:fraction="0.636" android:value="0.42" />
-        <keyframe android:fraction="0.732" android:value="0" />
-        <keyframe android:fraction="0.9" android:value="0" />
+        <keyframe android:fraction="0.4" android:value="0" />
+        <keyframe android:fraction="0.448" android:value="1" />
+        <keyframe android:fraction="0.536" android:value="0.48" />
+        <keyframe android:fraction="0.624" android:value="0" />
+        <keyframe android:fraction="0.8" android:value="0" />
         <keyframe android:fraction="1" android:value="0" />
     </propertyValuesHolder>
 </objectAnimator>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/vd_widget_ny_twinkle_stars">
+    <target android:name="stars_a_halo" android:animation="@animator/avd_ny_stars_a" />
+    <target android:name="stars_a_core" android:animation="@animator/avd_ny_stars_a" />
+    <target android:name="stars_b_halo" android:animation="@animator/avd_ny_stars_b" />
+    <target android:name="stars_b_core" android:animation="@animator/avd_ny_stars_b" />
+</animated-vector>

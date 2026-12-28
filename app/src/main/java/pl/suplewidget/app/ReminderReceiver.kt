@@ -11,6 +11,7 @@ class ReminderReceiver : BroadcastReceiver() {
         val repo = SupplementRepository(context)
         when (intent.action) {
             Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_DATE_CHANGED,
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED -> {
                 AlarmScheduler.scheduleAll(context)

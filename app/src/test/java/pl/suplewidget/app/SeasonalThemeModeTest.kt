@@ -147,7 +147,7 @@ class SeasonalThemeModeTest {
     }
 
     @Test
-    fun `NewYearWidgetOverlayRenderer defines synchronized 4400ms AVD corner phase windows`() {
+    fun `NewYearWidgetOverlayRenderer defines synchronized 4400ms AVD phases with t=0 bloom for Battery Saver`() {
         assertEquals(4400, NewYearWidgetOverlayRenderer.AVD_LOOP_DURATION_MS)
         assertEquals(4, NewYearWidgetOverlayRenderer.FULL_WIDGET_AVD_CORNERS)
         assertEquals(2, NewYearWidgetOverlayRenderer.COMPACT_WIDGET_AVD_CORNERS)
@@ -155,14 +155,103 @@ class SeasonalThemeModeTest {
         val phases = NewYearWidgetOverlayRenderer.AVD_CORNER_PHASES
         assertEquals(4, phases.size)
         assertEquals(listOf("tr", "tl", "br", "bl"), phases.map { it.id })
-        assertEquals(0.00f, phases[0].startFraction, 0.0001f)
-        assertEquals(0.40f, phases[0].endFraction, 0.0001f)
-        assertEquals(0.25f, phases[1].startFraction, 0.0001f)
-        assertEquals(0.65f, phases[1].endFraction, 0.0001f)
-        assertEquals(0.50f, phases[2].startFraction, 0.0001f)
-        assertEquals(0.90f, phases[2].endFraction, 0.0001f)
-        assertEquals(0.70f, phases[3].startFraction, 0.0001f)
-        assertEquals(1.00f, phases[3].endFraction, 0.0001f)
+        // Prawy gorny rozblysk zawija sie przez t=0 (0.86..1.26), gwarantujac widoczny rozkwit w trybie oszczedzania baterii
+        org.junit.Assert.assertTrue(phases[0].activeAtZero)
+        assertEquals(0.86f, phases[0].startFraction, 0.0001f)
+        assertEquals(1.26f, phases[0].endFraction, 0.0001f)
+        org.junit.Assert.assertFalse(phases[1].activeAtZero)
+        org.junit.Assert.assertFalse(phases[2].activeAtZero)
+        org.junit.Assert.assertFalse(phases[3].activeAtZero)
+    }
+
+    @Test
+    fun `formatNewYearFullDayHeaderText returns dynamic year and holiday wording across dates`() {
+        assertEquals("100% • Szczęśliwego 2027!", WidgetUpdater.formatNewYearFullDayHeaderText(LocalDate.of(2026, 12, 30)))
+        assertEquals("100% • Szczęśliwego 2027!", WidgetUpdater.formatNewYearFullDayHeaderText(LocalDate.of(2026, 12, 31)))
+        assertEquals("100% • Szczęśliwego 2027!", WidgetUpdater.formatNewYearFullDayHeaderText(LocalDate.of(2027, 1, 1)))
+        assertEquals("100% • Mocny start 2027!", WidgetUpdater.formatNewYearFullDayHeaderText(LocalDate.of(2027, 1, 2)))
+        assertEquals("100% • Mocny start 2027!", WidgetUpdater.formatNewYearFullDayHeaderText(LocalDate.of(2027, 1, 3)))
+        // Tryb NEW_YEAR wymuszony recznie poza 2-3 stycznia
+        assertEquals("100% • Szczęśliwego 2027!", WidgetUpdater.formatNewYearFullDayHeaderText(LocalDate.of(2026, 12, 28)))
+        assertEquals("100% • Szczęśliwego 2027!", WidgetUpdater.formatNewYearFullDayHeaderText(LocalDate.of(2027, 5, 15)))
+        assertEquals("100% • Szczęśliwego 2028!", WidgetUpdater.formatNewYearFullDayHeaderText(LocalDate.of(2027, 12, 31)))
+    }
+
+    @Test
+    fun `formatAutoLiveStatus returns exact Polish live status for every date range in the year`() {
+        assertEquals(
+            "Teraz: Zimowy mróz • od 30.12: Nowy Rok",
+            SeasonalThemeMode.formatAutoLiveStatus(LocalDate.of(2026, 12, 1))
+        )
+        assertEquals(
+            "Teraz: Zimowy mróz • od 30.12: Nowy Rok",
+            SeasonalThemeMode.formatAutoLiveStatus(LocalDate.of(2026, 12, 28))
+        )
+        assertEquals(
+            "Teraz: Zimowy mróz • od 30.12: Nowy Rok",
+            SeasonalThemeMode.formatAutoLiveStatus(LocalDate.of(2026, 12, 29))
+        )
+        assertEquals(
+            "Teraz: Nowy Rok • od 04.01: Zimowy mróz",
+            SeasonalThemeMode.formatAutoLiveStatus(LocalDate.of(2026, 12, 30))
+        )
+        assertEquals(
+            "Teraz: Nowy Rok • od 04.01: Zimowy mróz",
+            SeasonalThemeMode.formatAutoLiveStatus(LocalDate.of(2026, 12, 31))
+        )
+        assertEquals(
+            "Teraz: Nowy Rok • od 04.01: Zimowy mróz",
+            SeasonalThemeMode.formatAutoLiveStatus(LocalDate.of(2027, 1, 1))
+        )
+        assertEquals(
+            "Teraz: Nowy Rok • od 04.01: Zimowy mróz",
+            SeasonalThemeMode.formatAutoLiveStatus(LocalDate.of(2027, 1, 3))
+        )
+        assertEquals(
+            "Teraz: Zimowy mróz • od 01.03: Klasyczny",
+            SeasonalThemeMode.formatAutoLiveStatus(LocalDate.of(2027, 1, 4))
+        )
+        assertEquals(
+            "Teraz: Zimowy mróz • od 01.03: Klasyczny",
+            SeasonalThemeMode.formatAutoLiveStatus(LocalDate.of(2027, 2, 28))
+        )
+        assertEquals(
+            "Teraz: Klasyczny • od 01.12: Zimowy mróz",
+            SeasonalThemeMode.formatAutoLiveStatus(LocalDate.of(2027, 3, 1))
+        )
+        assertEquals(
+            "Teraz: Klasyczny • od 01.12: Zimowy mróz",
+            SeasonalThemeMode.formatAutoLiveStatus(LocalDate.of(2027, 7, 15))
+        )
+        assertEquals(
+            "Teraz: Klasyczny • od 01.12: Zimowy mróz",
+            SeasonalThemeMode.formatAutoLiveStatus(LocalDate.of(2027, 11, 30))
+        )
+    }
+
+    @Test
+    fun `midnight rollover switches AUTO theme cleanly on Dec 30 and Jan 4`() {
+        val autoSettings = WidgetSettings(
+            themeMode = AppThemeMode.DARK,
+            seasonalThemeMode = SeasonalThemeMode.AUTO,
+            autoSeasonalThemeEnabled = true
+        )
+
+        // Polnoc 29.12 -> 30.12: Zimowy mroz -> Nowy Rok
+        val dec29 = LocalDate.of(2026, 12, 29)
+        val dec30 = dec29.plusDays(1)
+        assertEquals(AppThemeMode.WINTER, autoSettings.effectiveThemeMode(dec29))
+        assertEquals(AppThemeMode.NEW_YEAR, autoSettings.effectiveThemeMode(dec30))
+        assertEquals("Teraz: Zimowy mróz • od 30.12: Nowy Rok", autoSettings.seasonalPhaseDescription(dec29))
+        assertEquals("Teraz: Nowy Rok • od 04.01: Zimowy mróz", autoSettings.seasonalPhaseDescription(dec30))
+
+        // Polnoc 03.01 -> 04.01: Nowy Rok -> Zimowy mroz
+        val jan3 = LocalDate.of(2027, 1, 3)
+        val jan4 = jan3.plusDays(1)
+        assertEquals(AppThemeMode.NEW_YEAR, autoSettings.effectiveThemeMode(jan3))
+        assertEquals(AppThemeMode.WINTER, autoSettings.effectiveThemeMode(jan4))
+        assertEquals("Teraz: Nowy Rok • od 04.01: Zimowy mróz", autoSettings.seasonalPhaseDescription(jan3))
+        assertEquals("Teraz: Zimowy mróz • od 01.03: Klasyczny", autoSettings.seasonalPhaseDescription(jan4))
     }
 
     @Test

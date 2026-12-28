@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background">
+        <shape android:shape="rectangle">
+            <solid android:color="#44101B2E" />
+            <corners android:radius="99dp" />
+        </shape>
+    </item>
+    <item android:id="@android:id/progress">
+        <clip>
+            <layer-list>
+                <!-- Szmaragdowo-zloty gradient finału 100%: #10B981 -> #34D399 -> #F5C542 -> #FDE68A -->
+                <item>
+                    <shape android:shape="rectangle">
+                        <gradient
+                            android:angle="0"
+                            android:startColor="#10B981"
+                            android:centerColor="#34D399"
+                            android:endColor="#F5C542"
+                            android:centerX="0.42" />
+                        <corners android:radius="99dp" />
+                    </shape>
+                </item>
+                <item>
+                    <shape android:shape="rectangle">
+                        <gradient
+                            android:angle="0"
+                            android:startColor="#0010B981"
+                            android:centerColor="#55F5C542"
+                            android:endColor="#FFFDE68A"
+                            android:centerX="0.70" />
+                        <corners android:radius="99dp" />
+                    </shape>
+                </item>
+            </layer-list>
+        </clip>
+    </item>
+</layer-list>

@@ -89,15 +89,33 @@ object WidgetUpdater {
     )
 
     private val FULL_NY_AVD_IDS = intArrayOf(
+        R.id.pb_widget_ny_stars,
         R.id.pb_widget_ny_tr, R.id.pb_widget_ny_tl,
         R.id.pb_widget_ny_br, R.id.pb_widget_ny_bl
     )
 
     private val COMPACT_NY_AVD_IDS = intArrayOf(
+        R.id.pb_c_widget_ny_stars,
         R.id.pb_c_widget_ny_tr, R.id.pb_c_widget_ny_tl
     )
 
     private val CELEBRATION_STEP_DELAYS_MS = longArrayOf(240L, 300L, 260L)
+
+    /**
+     * Okolicznosciowy podpis na gornej belce widgetu przy 100% dawek w motywie Nowy Rok.
+     * - W grudniu wylicza rok = bieżący rok + 1; w styczniu (i innych miesiacach) bieżący rok.
+     * - 2-3 stycznia: „100% • Mocny start <ROK>!”
+     * - 30-31 grudnia, 1 stycznia oraz recznie wymuszony NEW_YEAR poza 2-3 stycznia: „100% • Szczęśliwego <ROK>!”
+     */
+    internal fun formatNewYearFullDayHeaderText(date: LocalDate): String {
+        val celebrationYear = if (date.monthValue == 12) date.year + 1 else date.year
+        val isJan2Or3 = date.monthValue == 1 && (date.dayOfMonth == 2 || date.dayOfMonth == 3)
+        return if (isJan2Or3) {
+            "100% • Mocny start $celebrationYear!"
+        } else {
+            "100% • Szczęśliwego $celebrationYear!"
+        }
+    }
 
     private val celebrationSeqToken = AtomicLong(0L)
     private val celebrationExecutor by lazy { Executors.newCachedThreadPool() }
@@ -346,6 +364,10 @@ object WidgetUpdater {
     }
 
     fun updateAll(context: Context) {
+        try {
+            AlarmScheduler.scheduleMidnightReset(context)
+        } catch (_: Exception) {
+        }
         val manager = AppWidgetManager.getInstance(context)
 
         val fullIds = manager.getAppWidgetIds(
@@ -467,9 +489,11 @@ object WidgetUpdater {
 
         val nowTime = LocalTime.now()
         val nextPending = activeToday.firstOrNull { repo.getCount(it.id, today) < it.targetPerDay }
+        val isNewYearFinale = isNewYear && activeToday.isNotEmpty() && !todaySummary.isFrozen && (nextPending == null || todaySummary.isFull)
         val statusText = when {
             todaySummary.isFrozen -> "❄️ Passa zamrożona"
             activeToday.isEmpty() -> "Dzień wolny ✓"
+            isNewYearFinale -> formatNewYearFullDayHeaderText(today)
             nextPending == null -> "Komplet na dziś ✓"
             else -> {
                 val c = repo.getCount(nextPending.id, today)
@@ -485,14 +509,20 @@ object WidgetUpdater {
             }
         }
         views.setTextViewText(R.id.tv_header_status, statusText)
+        views.setTextColor(
+            R.id.tv_header_status,
+            if (isNewYearFinale) Color.parseColor("#FDE68A") else palette.textPrimary
+        )
 
-        // Pasek dziennego postepu
-        views.setViewVisibility(R.id.pb_widget_daily, if (!isWinter && !isChristmas) View.VISIBLE else View.GONE)
+        // Pasek dziennego postepu (z finalowym gradientem szmaragd-zloto przy 100% w Nowy Rok)
+        views.setViewVisibility(R.id.pb_widget_daily, if (!isWinter && !isChristmas && !isNewYearFinale) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.pb_widget_daily_winter, if (isWinter) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.pb_widget_daily_christmas, if (isChristmas) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.pb_widget_daily_new_year_finale, if (isNewYearFinale) View.VISIBLE else View.GONE)
         val activePbId = when {
             isWinter -> R.id.pb_widget_daily_winter
             isChristmas -> R.id.pb_widget_daily_christmas
+            isNewYearFinale -> R.id.pb_widget_daily_new_year_finale
             else -> R.id.pb_widget_daily
         }
         views.setProgressBar(activePbId, 100, dailyPct, false)
@@ -856,7 +886,11 @@ object WidgetUpdater {
             views.setTextViewText(R.id.tv_last7_summary, summaryLabel)
             views.setTextColor(
                 R.id.tv_last7_summary,
-                if (dailyPct >= 100) Color.parseColor("#34D399") else Color.parseColor("#38BDF8")
+                when {
+                    isNewYearFinale -> Color.parseColor("#FDE68A")
+                    dailyPct >= 100 -> Color.parseColor("#34D399")
+                    else -> Color.parseColor("#38BDF8")
+                }
             )
         }
 
@@ -904,7 +938,6 @@ object WidgetUpdater {
 
         val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
         val widgetWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 280)
-        val widgetHeightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 72)
 
         views.setImageViewResource(R.id.c_bg_layer, palette.widgetBgDrawable)
         views.setInt(R.id.c_bg_layer, "setImageAlpha", opacityToAlpha(settings.opacityPercent))
@@ -927,7 +960,10 @@ object WidgetUpdater {
         views.setViewVisibility(R.id.c_iv_lights_static, if (isChristmas && !animOn) View.VISIBLE else View.GONE)
 
         val activeToday = repo.getWidgetSupplements(today)
+        val todaySummary = repo.getDaySummary(today, today)
         val streak = repo.getCurrentStreak(today)
+        val isCompactNewYearFinale = isNewYear && activeToday.isNotEmpty() && !todaySummary.isFrozen && todaySummary.isFull
+        views.setViewVisibility(R.id.pb_c_widget_ny_finale, if (isCompactNewYearFinale) View.VISIBLE else View.GONE)
 
         val cStreakIcon = when {
             isNewYear -> "✨"

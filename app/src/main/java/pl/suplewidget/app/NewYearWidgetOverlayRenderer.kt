@@ -40,14 +40,15 @@ object NewYearWidgetOverlayRenderer {
     data class CornerPhaseWindow(
         val id: String,
         val startFraction: Float,
-        val endFraction: Float
+        val endFraction: Float,
+        val activeAtZero: Boolean = false
     )
 
     val AVD_CORNER_PHASES: List<CornerPhaseWindow> = listOf(
-        CornerPhaseWindow("tr", 0.00f, 0.40f),
-        CornerPhaseWindow("tl", 0.25f, 0.65f),
-        CornerPhaseWindow("br", 0.50f, 0.90f),
-        CornerPhaseWindow("bl", 0.70f, 1.00f)
+        CornerPhaseWindow("tr", 0.86f, 1.26f, activeAtZero = true),
+        CornerPhaseWindow("tl", 0.15f, 0.55f, activeAtZero = false),
+        CornerPhaseWindow("br", 0.40f, 0.80f, activeAtZero = false),
+        CornerPhaseWindow("bl", 0.60f, 0.90f, activeAtZero = false)
     )
 
     private data class BurstPalette(

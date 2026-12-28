@@ -6,6 +6,7 @@
     <target android:name="glow_halo_1" android:animation="@animator/avd_ny_tl_glow_halo" />
     <target android:name="glow_halo_2" android:animation="@animator/avd_ny_tl_glow_halo" />
     <target android:name="glow_halo_3" android:animation="@animator/avd_ny_tl_glow_halo" />
+    <target android:name="rocket_trail" android:animation="@animator/avd_ny_tl_rocket" />
     <target android:name="rays_group" android:animation="@animator/avd_ny_tl_rays_group" />
     <target android:name="ray_o_0" android:animation="@animator/avd_ny_tl_rays_outer" />
     <target android:name="ray_o_1" android:animation="@animator/avd_ny_tl_rays_outer" />

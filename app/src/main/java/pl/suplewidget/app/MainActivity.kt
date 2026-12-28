@@ -3454,7 +3454,7 @@ class MainActivity : AppCompatActivity() {
             }
             tvThemeBadge.text = if (seasonalMode == SeasonalThemeMode.AUTO) "Auto sezonowy" else "Motyw ręczny"
             tvSeasonalSub?.text = if (seasonalMode == SeasonalThemeMode.AUTO) {
-                "Auto • aktywny: ${currentSettings.effectiveSeasonalMode().shortLabel}"
+                SeasonalThemeMode.formatAutoLiveStatus()
             } else {
                 seasonalMode.description
             }
@@ -4593,9 +4593,17 @@ class MainActivity : AppCompatActivity() {
                 setTextColor(Color.parseColor("#F8FAFC"))
             })
             textCol.addView(TextView(this).apply {
-                text = mode.description
+                text = if (mode == SeasonalThemeMode.AUTO) {
+                    SeasonalThemeMode.formatAutoLiveStatus()
+                } else {
+                    mode.description
+                }
                 textSize = 11f
                 setTextColor(Color.parseColor("#94A3B8"))
+                if (mode == SeasonalThemeMode.AUTO) {
+                    maxLines = 1
+                    ellipsize = TextUtils.TruncateAt.END
+                }
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT

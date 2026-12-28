@@ -1,6 +1,12 @@
-# SupleWidget 8.8 — Płynne Fajerwerki 60 FPS (Hybrydowy AVD + ProgressBar) na Widgetach 4×2 i 4×1
+# SupleWidget 8.9 — Wierzbowe Fajerwerki AVD z Rakietami, Finał 100% na Nowy Rok i Pewne Przełączanie o Północy
 
 Nowoczesna aplikacja do śledzenia suplementacji z inteligentnie skalowanymi widgetami (4×2 i 4×1), cyklowaniem, sumowaniem składników, szybkim licznikiem wody i podświetlaniem krawędziowym (*OLED Edge Lighting*).
+
+## Co nowego w v8.9
+- **Naturalne wierzbowe fajerwerki 60 FPS + ochrona pod tryb oszczędzania baterii:** powiększono narożne wektory `AnimatedVectorDrawable` o ok. 25–30%, zastąpiono proste promienie zakrzywionymi w dół krzywymi Beziera `C` o zróżnicowanych długościach, dodano krótką smugę wznoszącej się rakiety (~175 ms) w obu górnych wybuchach, wzmocniono wielowarstwowy błysk zapłonu oraz wydłużono opadanie i migotanie iskier o ~320 ms. Fazę pętli głównego złotego rozbłysku przesunięto z płynnym zawinięciem (`0.86 → 1.00 → 0.26`), dzięki czemu w punkcie `t = 0%` widget prezentuje subtelny rozkwit nawet przy zamrożeniu animacji przez oszczędzanie baterii One UI.
+- **Lepsza kompozycja, ciemniejsza winieta i migoczące mikro-gwiazdki:** przesunięto prawy górny wybuch w otwartą przestrzeń na lewo od pigułki procentów (`marginEnd="56dp"` na 4×2 i `46dp` na 4×1), wysunięto lewy górny wybuch spod pigułki passy, przyciemniono bazę szkła o ~8–10% z subtelną winietą (`bg_widget_new_year.xml`) oraz dodano 5 powoli migoczących złotych mikro-gwiazdek AVD w górnym pasie (`avd_widget_ny_twinkle_stars.xml`).
+- **Finał 100% na Nowy Rok:** po domknięciu 100% dawek pasek postępu przechodzi w szmaragdowo-złoty gradient (`#10B981 → #34D399 → #F5C542 → #FDE68A`), etykieta `Dziś: X/X (100%)` otrzymuje złoty akcent `#FDE68A`, a górna belka wyświetla dynamiczny podpis `100% • Szczęśliwego <ROK>!` (30–31.12, 1.01 i tryb wymuszony) lub `100% • Mocny start <ROK>!` (2–3.01).
+- **Pewne przełączanie o północy i żywy status w Ustawieniach:** dodano nasłuch `ACTION_DATE_CHANGED` w `AndroidManifest.xml` i `ReminderReceiver`, ustawiono alarm północy na `00:00:05` (uzbrajany przy każdym `WidgetUpdater.updateAll`) oraz wprowadzono dynamiczny status trybu `Auto sezonowy` w Ustawieniach i Bottom Sheet (np. `Teraz: Zimowy mróz • od 30.12: Nowy Rok`).
 
 ## Co nowego w v8.8
 - **Płynny, hybrydowy system fajerwerków 60 FPS na widgetach 4×2 i 4×1 (zamiast skokowego `ViewFlippera`):** zastąpiono 6-klatkowy `ViewFlipper` bitmapowy 3-warstwową architekturą o zerowym koszcie bitmapowym w normalnym odświeżaniu (`0 B` bitmap noworocznych w `RemoteViews`):

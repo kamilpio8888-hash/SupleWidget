@@ -19,6 +19,7 @@
     <target android:name="ray_o_9" android:animation="@animator/avd_ny_bl_rays_outer" />
     <target android:name="ray_o_10" android:animation="@animator/avd_ny_bl_rays_outer" />
     <target android:name="ray_o_11" android:animation="@animator/avd_ny_bl_rays_outer" />
+    <target android:name="ray_o_12" android:animation="@animator/avd_ny_bl_rays_outer" />
     <target android:name="ray_i_0" android:animation="@animator/avd_ny_bl_rays_inner" />
     <target android:name="ray_i_1" android:animation="@animator/avd_ny_bl_rays_inner" />
     <target android:name="ray_i_2" android:animation="@animator/avd_ny_bl_rays_inner" />

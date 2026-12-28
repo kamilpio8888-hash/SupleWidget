@@ -88,6 +88,20 @@ enum class SeasonalThemeMode(
         fun fromKey(key: String?): SeasonalThemeMode {
             return entries.firstOrNull { it.key == key } ?: AUTO
         }
+
+        /**
+         * Dynamiczny, jednoliniowy status trybu AUTO pokazujacy obecny motyw i date najblizszej zmiany.
+         */
+        fun formatAutoLiveStatus(date: LocalDate = LocalDate.now()): String {
+            val m = date.monthValue
+            val d = date.dayOfMonth
+            return when {
+                m == 12 && d < 30 -> "Teraz: Zimowy mróz • od 30.12: Nowy Rok"
+                (m == 12 && d >= 30) || (m == 1 && d <= 3) -> "Teraz: Nowy Rok • od 04.01: Zimowy mróz"
+                (m == 1 && d >= 4) || m == 2 -> "Teraz: Zimowy mróz • od 01.03: Klasyczny"
+                else -> "Teraz: Klasyczny • od 01.12: Zimowy mróz"
+            }
+        }
     }
 }
 
@@ -955,10 +969,9 @@ data class WidgetSettings(
     fun seasonalPhaseDescription(date: LocalDate = LocalDate.now()): String {
         val active = effectiveThemeMode(date)
         return when (seasonalThemeMode) {
-            SeasonalThemeMode.AUTO ->
-                "Aktywny teraz: ${active.label} • 30.12–3.01: ✨ Nowy Rok, pozostałe dni zimy (gru–lut): ❄️ Zimowy mróz, mar–lis: ${baseNonFestiveTheme().label}."
+            SeasonalThemeMode.AUTO -> SeasonalThemeMode.formatAutoLiveStatus(date)
             SeasonalThemeMode.NEW_YEAR ->
-                "Wybrano ręcznie: ✨ Nowy Rok (Fajerwerki) — szampańsko-złota ramka i delikatne iskierki."
+                "Wybrano ręcznie: ✨ Nowy Rok (Fajerwerki) — szampańsko-złota ramka i płynne fajerwerki."
             SeasonalThemeMode.WINTER_FROST ->
                 "Wybrano ręcznie: ❄️ Zimowy mróz — nordycki szron i subtelna zorza polarna."
             SeasonalThemeMode.CLASSIC ->

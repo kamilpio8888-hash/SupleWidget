@@ -101,7 +101,7 @@ object AlarmScheduler {
     }
 
     fun scheduleMidnightReset(context: Context) {
-        val tomorrowReset = LocalDateTime.of(LocalDate.now().plusDays(1), LocalTime.of(0, 1))
+        val tomorrowReset = LocalDateTime.of(LocalDate.now().plusDays(1), LocalTime.of(0, 0, 5))
         val triggerMillis = tomorrowReset.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
         val intent = Intent(context, ReminderReceiver::class.java).apply {

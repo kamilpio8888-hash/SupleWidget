@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<objectAnimator xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="4400"
+    android:repeatCount="infinite"
+    android:repeatMode="restart">
+    <propertyValuesHolder
+        android:propertyName="trimPathEnd"
+        android:valueType="floatType">
+        <keyframe android:fraction="0" android:value="0" />
+        <keyframe android:fraction="0.15" android:value="0" />
+        <keyframe android:fraction="0.186" android:value="1" />
+        <keyframe android:fraction="0.202" android:value="1" />
+        <keyframe android:fraction="0.214" android:value="0" />
+        <keyframe android:fraction="0.55" android:value="0" />
+        <keyframe android:fraction="1" android:value="0" />
+    </propertyValuesHolder>
+    <propertyValuesHolder
+        android:propertyName="trimPathStart"
+        android:valueType="floatType">
+        <keyframe android:fraction="0" android:value="0" />
+        <keyframe android:fraction="0.15" android:value="0" />
+        <keyframe android:fraction="0.162" android:value="0" />
+        <keyframe android:fraction="0.198" android:value="1" />
+        <keyframe android:fraction="0.214" android:value="0" />
+        <keyframe android:fraction="0.55" android:value="0" />
+        <keyframe android:fraction="1" android:value="0" />
+    </propertyValuesHolder>
+    <propertyValuesHolder
+        android:propertyName="strokeAlpha"
+        android:valueType="floatType">
+        <keyframe android:fraction="0" android:value="0" />
+        <keyframe android:fraction="0.15" android:value="0" />
+        <keyframe android:fraction="0.158" android:value="0.95" />
+        <keyframe android:fraction="0.186" android:value="1" />
+        <keyframe android:fraction="0.202" android:value="0" />
+        <keyframe android:fraction="0.55" android:value="0" />
+        <keyframe android:fraction="1" android:value="0" />
+    </propertyValuesHolder>
+</objectAnimator>
