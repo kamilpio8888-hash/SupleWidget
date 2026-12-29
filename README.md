@@ -1,6 +1,16 @@
-# SupleWidget 9.7 — Porządki Ustawień, Spójne Zaokrąglenia i Wektory UI (Grupa C2)
+# SupleWidget 9.8 — Bezpieczna Refaktoryzacja MainActivity (Etap 6)
 
 Nowoczesna aplikacja do śledzenia suplementacji z inteligentnie skalowanymi widgetami (4×2 i 4×1), cyklowaniem, sumowaniem składników, szybkim licznikiem wody i podświetlaniem krawędziowym (*OLED Edge Lighting*).
+
+## Co nowego w v9.8
+- **Modułowy podział `MainActivity.kt` (czysta refaktoryzacja bez zmian wizualnych ani funkcjonalnych):** rozbito monolityczny plik `MainActivity.kt` (~7,4 tys. linii) na lekki orkiestrator cyklu życia/nawigacji oraz 7 czytelnych, niezależnych modułów z kontraktem wywołań zwrotnych `MainUiHost` (bez statycznych referencji do `Activity`/`Context` i bez dodatkowych bibliotek DI):
+  - `SettingsTabController.kt` — zakładka Ustawienia, kopia zapasowa, aktualizacja, O aplikacji, tryb przypomnień, skala widgetu i reset wyuczonych godzin,
+  - `HistoryTabController.kt` — zakładka Historia, kalendarz miesięczny, podgląd/edycja dnia, raport 7 dni i pasek obręczy,
+  - `ToolsTabController.kt` — zakładka Narzędzia, analiza składników/interakcji i zarządzanie cyklami,
+  - `SupplementEditorSheet.kt` — edytor suplementu/zestawu, skanowanie EAN i potwierdzenie usuwania,
+  - `MainSheets.kt` — arkusze wyboru motywu, zamrożenia passy, przypinania widgetów, nawodnienia, uzupełniania zapasu, zawartości zestawu, aktualizacji i wyjaśnienia powiadomień,
+  - `DashboardCardsRenderer.kt` — siatka Bento, szybkie odhaczanie pór dnia, szablony startowe i lista zapasów.
+- **Bezpieczeństwo cyklu życia Androida:** wszystkie `registerForActivityResult` (aparat/skaner, powiadomienia, eksport i import JSON) pozostały w `MainActivity` wraz z dokładną kolejnością `onCreate`/`onResume`/`onPause`/`onStop`/`onNewIntent`.
 
 ## Co nowego w v9.7
 - **Porządki i szlif językowy w Ustawieniach:** usunięto zdublowany wiersz „Dodaj widget 4×2 / 4×1” z sekcji `SYSTEM` oraz zdublowany badge wersji przy „O aplikacji”, usunięto powtarzany prefix `Auto sezonowy •` / `Ręczny •` z podpisu kafelka „Wygląd i motywy” (pełna nazwa np. `Teraz: Zimowy mróz` bez ucinania + bezpieczne 2 linie), przeniesiono akcję „Resetuj wyuczone godziny przypomnień” na koniec sekcji `POWIADOMIENIA I WIDOCZNOŚĆ` (wszystkie przełączniki razem) oraz uproszczono opisy dla nietechnicznych użytkowników.
