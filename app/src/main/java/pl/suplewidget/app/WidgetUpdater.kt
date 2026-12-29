@@ -442,21 +442,11 @@ object WidgetUpdater {
         views.setInt(
             R.id.tv_streak,
             "setBackgroundResource",
-            when (activeTheme) {
-                AppThemeMode.WINTER -> R.drawable.bg_streak_badge_winter
-                AppThemeMode.NEW_YEAR -> R.drawable.bg_streak_badge_new_year
-                AppThemeMode.CHRISTMAS -> R.drawable.bg_streak_badge_christmas
-                else -> R.drawable.bg_streak_badge
-            }
+            resolveStreakBadgeBackgroundRes(activeTheme)
         )
         views.setTextColor(
             R.id.tv_streak,
-            when (activeTheme) {
-                AppThemeMode.WINTER -> Color.parseColor("#CCFBF1")
-                AppThemeMode.NEW_YEAR -> Color.parseColor("#FDE68A")
-                AppThemeMode.CHRISTMAS -> Color.parseColor("#FEF3C7")
-                else -> Color.parseColor("#FDBA74")
-            }
+            resolveStreakTextColor(activeTheme)
         )
         views.setTextColor(R.id.tv_header_status, palette.textPrimary)
         val density = context.resources.displayMetrics.density
@@ -636,7 +626,7 @@ object WidgetUpdater {
                         slot.hintId,
                         when {
                             showResetConfirm -> if (activeTheme == AppThemeMode.LIGHT) Color.parseColor("#9F1239") else Color.parseColor("#FECDD3")
-                            !showSlotMeta && item.isLowStock() -> Color.parseColor("#F59E0B")
+                            !showSlotMeta && item.isLowStock() -> resolveLowStockTextColor(activeTheme)
                             else -> palette.textSecondary
                         }
                     )
@@ -650,14 +640,14 @@ object WidgetUpdater {
                     }
                     views.setInt(slot.cardId, "setBackgroundResource", bgRes)
 
-                    val (badgeText, badgeColor) = when {
-                        isDone -> if (isChristmas) Pair("★", Color.parseColor("#FDE68A")) else Pair("✓", Color.parseColor("#34D399"))
-                        target == 2 && isPartial -> Pair("● ○", Color.parseColor("#FBBF24"))
-                        target == 2 -> Pair("○ ○", palette.textSecondary)
-                        target > 2 && isPartial -> Pair("$count/$target", Color.parseColor("#FBBF24"))
-                        target > 2 -> Pair("0/$target", palette.textSecondary)
-                        else -> Pair("○", palette.textSecondary)
-                    }
+                    val (badgeText, badgeColor) = resolveFullCardBadgeStyle(
+                        mode = activeTheme,
+                        isDone = isDone,
+                        isPartial = isPartial,
+                        count = count,
+                        target = target,
+                        fallbackPendingColor = palette.textSecondary
+                    )
                     views.setTextViewText(slot.badgeId, badgeText)
                     views.setTextColor(slot.badgeId, badgeColor)
 
@@ -748,7 +738,7 @@ object WidgetUpdater {
                         views.setTextViewText(slot.metaId, metaText)
                         views.setTextColor(
                             slot.metaId,
-                            if (item.isLowStock()) Color.parseColor("#F59E0B") else palette.textMuted
+                            if (item.isLowStock()) resolveLowStockTextColor(activeTheme) else palette.textMuted
                         )
                     } else {
                         views.setViewVisibility(slot.metaId, View.GONE)
@@ -987,21 +977,11 @@ object WidgetUpdater {
         views.setInt(
             R.id.c_tv_streak,
             "setBackgroundResource",
-            when (activeTheme) {
-                AppThemeMode.WINTER -> R.drawable.bg_streak_badge_winter
-                AppThemeMode.NEW_YEAR -> R.drawable.bg_streak_badge_new_year
-                AppThemeMode.CHRISTMAS -> R.drawable.bg_streak_badge_christmas
-                else -> R.drawable.bg_streak_badge
-            }
+            resolveStreakBadgeBackgroundRes(activeTheme)
         )
         views.setTextColor(
             R.id.c_tv_streak,
-            when (activeTheme) {
-                AppThemeMode.WINTER -> Color.parseColor("#CCFBF1")
-                AppThemeMode.NEW_YEAR -> Color.parseColor("#FDE68A")
-                AppThemeMode.CHRISTMAS -> Color.parseColor("#FEF3C7")
-                else -> Color.parseColor("#FDBA74")
-            }
+            resolveStreakTextColor(activeTheme)
         )
         views.setOnClickPendingIntent(R.id.c_tv_streak, buildOpenAppIntent(context, 104))
 
@@ -1061,15 +1041,17 @@ object WidgetUpdater {
                         views.setViewVisibility(slot.titleId, View.GONE)
                     }
 
-                    val (stText, stColor) = when {
-                        showResetConfirm -> Pair("Reset?", if (activeTheme == AppThemeMode.LIGHT) Color.parseColor("#BE123C") else Color.parseColor("#FDA4AF"))
-                        isDone -> if (isChristmas) Pair("★", Color.parseColor("#FDE68A")) else Pair("✓", Color.parseColor("#34D399"))
-                        showDueGlow && target == 1 && slotCount <= 2 -> Pair("TERAZ", Color.parseColor("#FDE68A"))
-                        showDueGlow -> Pair("$count/$target", Color.parseColor("#FDE68A"))
-                        isPartial -> Pair("$count/$target", Color.parseColor("#FBBF24"))
-                        target > 1 -> Pair("0/$target", palette.textSecondary)
-                        else -> Pair("0/1", palette.textSecondary)
-                    }
+                    val (stText, stColor) = resolveCompactStatusStyle(
+                        mode = activeTheme,
+                        showResetConfirm = showResetConfirm,
+                        isDone = isDone,
+                        showDueGlow = showDueGlow,
+                        isPartial = isPartial,
+                        count = count,
+                        target = target,
+                        slotCount = slotCount,
+                        fallbackSecondaryColor = palette.textSecondary
+                    )
                     views.setTextViewText(slot.statusId, stText)
                     views.setTextColor(slot.statusId, stColor)
                     views.setTextViewTextSize(
@@ -1300,6 +1282,82 @@ object WidgetUpdater {
                 textSecondary = Color.parseColor("#94A3B8"),
                 textMuted = Color.parseColor("#94A3B8")
             )
+        }
+    }
+
+    internal fun resolveStreakBadgeBackgroundRes(mode: AppThemeMode): Int = when (mode) {
+        AppThemeMode.LIGHT -> R.drawable.bg_streak_badge_light
+        AppThemeMode.WINTER -> R.drawable.bg_streak_badge_winter
+        AppThemeMode.NEW_YEAR -> R.drawable.bg_streak_badge_new_year
+        AppThemeMode.CHRISTMAS -> R.drawable.bg_streak_badge_christmas
+        else -> R.drawable.bg_streak_badge
+    }
+
+    internal fun resolveStreakTextColor(mode: AppThemeMode): Int = when (mode) {
+        AppThemeMode.LIGHT -> 0xFF9A3412.toInt()
+        AppThemeMode.WINTER -> 0xFFCCFBF1.toInt()
+        AppThemeMode.NEW_YEAR -> 0xFFFDE68A.toInt()
+        AppThemeMode.CHRISTMAS -> 0xFFFEF3C7.toInt()
+        else -> 0xFFFDBA74.toInt()
+    }
+
+    internal fun resolveLowStockTextColor(mode: AppThemeMode): Int =
+        if (mode == AppThemeMode.LIGHT) 0xFFB45309.toInt() else 0xFFF59E0B.toInt()
+
+    internal fun resolveFullCardBadgeStyle(
+        mode: AppThemeMode,
+        isDone: Boolean,
+        isPartial: Boolean,
+        count: Int,
+        target: Int,
+        fallbackPendingColor: Int
+    ): Pair<String, Int> {
+        val isLight = mode == AppThemeMode.LIGHT
+        val isChristmas = mode == AppThemeMode.CHRISTMAS
+        val doneColor = when {
+            isChristmas -> 0xFFFDE68A.toInt()
+            isLight -> 0xFF047857.toInt()
+            else -> 0xFF34D399.toInt()
+        }
+        val partialColor = if (isLight) 0xFF92400E.toInt() else 0xFFFBBF24.toInt()
+        return when {
+            isDone -> if (isChristmas) Pair("★", doneColor) else Pair("✓", doneColor)
+            target == 2 && isPartial -> Pair("● ○", partialColor)
+            target == 2 -> Pair("○ ○", fallbackPendingColor)
+            target > 2 && isPartial -> Pair("$count/$target", partialColor)
+            target > 2 -> Pair("0/$target", fallbackPendingColor)
+            else -> Pair("○", fallbackPendingColor)
+        }
+    }
+
+    internal fun resolveCompactStatusStyle(
+        mode: AppThemeMode,
+        showResetConfirm: Boolean,
+        isDone: Boolean,
+        showDueGlow: Boolean,
+        isPartial: Boolean,
+        count: Int,
+        target: Int,
+        slotCount: Int,
+        fallbackSecondaryColor: Int
+    ): Pair<String, Int> {
+        val isLight = mode == AppThemeMode.LIGHT
+        val isChristmas = mode == AppThemeMode.CHRISTMAS
+        val dueColor = if (isLight) 0xFF92400E.toInt() else 0xFFFDE68A.toInt()
+        val partialColor = if (isLight) 0xFFB45309.toInt() else 0xFFFBBF24.toInt()
+        val doneColor = when {
+            isChristmas -> 0xFFFDE68A.toInt()
+            isLight -> 0xFF047857.toInt()
+            else -> 0xFF34D399.toInt()
+        }
+        return when {
+            showResetConfirm -> Pair("Reset?", if (isLight) 0xFFBE123C.toInt() else 0xFFFDA4AF.toInt())
+            isDone -> if (isChristmas) Pair("★", doneColor) else Pair("✓", doneColor)
+            showDueGlow && target == 1 && slotCount <= 2 -> Pair("TERAZ", dueColor)
+            showDueGlow -> Pair("$count/$target", dueColor)
+            isPartial -> Pair("$count/$target", partialColor)
+            target > 1 -> Pair("0/$target", fallbackSecondaryColor)
+            else -> Pair("0/1", fallbackSecondaryColor)
         }
     }
 

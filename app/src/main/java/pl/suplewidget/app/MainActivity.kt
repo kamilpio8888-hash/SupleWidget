@@ -178,13 +178,11 @@ class MainActivity : AppCompatActivity() {
         if (uri == null) return@registerForActivityResult
         try {
             val content = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-            if (content != null && repo.importFromJson(content)) {
-                AlarmScheduler.scheduleAll(this)
-                refreshAll()
-                Toast.makeText(this, "Przywrócono dane z kopii zapasowej ✓", Toast.LENGTH_SHORT).show()
-            } else {
+            if (content.isNullOrBlank()) {
                 Toast.makeText(this, "Nieprawidłowy plik kopii zapasowej", Toast.LENGTH_LONG).show()
+                return@registerForActivityResult
             }
+            showConfirmImportBackupSheet(content)
         } catch (e: Exception) {
             Toast.makeText(this, "Błąd importu: ${e.message}", Toast.LENGTH_LONG).show()
         }
@@ -1467,10 +1465,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         val btnEdit = TextView(this).apply {
-            layoutParams = LinearLayout.LayoutParams((28 * d).toInt(), (28 * d).toInt())
+            layoutParams = LinearLayout.LayoutParams((36 * d).toInt(), (36 * d).toInt())
             gravity = Gravity.CENTER
             text = "✎"
-            textSize = 14f
+            textSize = 15f
             setTextColor(Color.parseColor("#94A3B8"))
             setBackgroundResource(R.drawable.bg_circle_btn)
             setOnClickListener { showSupplementEditorDialog(item) }
@@ -2024,12 +2022,12 @@ class MainActivity : AppCompatActivity() {
 
         if (count > 0) {
             bottomRow.addView(TextView(this).apply {
-                layoutParams = LinearLayout.LayoutParams((26 * d).toInt(), (26 * d).toInt()).apply {
-                    marginEnd = (5 * d).toInt()
+                layoutParams = LinearLayout.LayoutParams((36 * d).toInt(), (36 * d).toInt()).apply {
+                    marginEnd = (6 * d).toInt()
                 }
                 gravity = Gravity.CENTER
                 text = "−"
-                textSize = 15f
+                textSize = 17f
                 setTypeface(null, Typeface.BOLD)
                 setTextColor(Color.parseColor("#CBD5E1"))
                 setBackgroundResource(R.drawable.bg_circle_btn)
@@ -2043,10 +2041,10 @@ class MainActivity : AppCompatActivity() {
 
         if (!isDone) {
             bottomRow.addView(TextView(this).apply {
-                layoutParams = LinearLayout.LayoutParams((26 * d).toInt(), (26 * d).toInt())
+                layoutParams = LinearLayout.LayoutParams((36 * d).toInt(), (36 * d).toInt())
                 gravity = Gravity.CENTER
                 text = "+"
-                textSize = 15f
+                textSize = 17f
                 setTypeface(null, Typeface.BOLD)
                 setTextColor(Color.parseColor("#38BDF8"))
                 setBackgroundResource(R.drawable.bg_circle_btn)
@@ -3265,14 +3263,18 @@ class MainActivity : AppCompatActivity() {
             setTextColor(Color.parseColor("#F8FAFC"))
         }
         val btnPrev = AppCompatButton(this).apply {
-            layoutParams = LinearLayout.LayoutParams((38 * d).toInt(), (36 * d).toInt())
+            layoutParams = LinearLayout.LayoutParams((44 * d).toInt(), (44 * d).toInt())
             text = "◀"
+            textSize = 15f
+            setPadding(0, 0, 0, 0)
             setTextColor(Color.parseColor("#F8FAFC"))
             setBackgroundResource(R.drawable.bg_input)
         }
         val btnNext = AppCompatButton(this).apply {
-            layoutParams = LinearLayout.LayoutParams((38 * d).toInt(), (36 * d).toInt())
+            layoutParams = LinearLayout.LayoutParams((44 * d).toInt(), (44 * d).toInt())
             text = "▶"
+            textSize = 15f
+            setPadding(0, 0, 0, 0)
             setTextColor(Color.parseColor("#F8FAFC"))
             setBackgroundResource(R.drawable.bg_input)
         }
@@ -3428,8 +3430,6 @@ class MainActivity : AppCompatActivity() {
         lateinit var tvThemeBadge: TextView
         lateinit var tvScaleBadge: TextView
         lateinit var tvOpacityVal: TextView
-        lateinit var tvNotifModeVal: TextView
-        lateinit var tvNotifModeBadge: TextView
         var tvUpdateSub: TextView? = null
         var tvUpdatePill: TextView? = null
 
@@ -3454,10 +3454,6 @@ class MainActivity : AppCompatActivity() {
             tvThemeBadge.text = if (seasonalMode == SeasonalThemeMode.AUTO) "Auto sezonowy" else "Motyw ręczny"
             tvScaleBadge.text = currentSettings.widgetScaleMode.label
             tvOpacityVal.text = "${currentSettings.opacityPercent}%"
-
-            val deliveryMode = currentSettings.reminderDeliveryMode
-            tvNotifModeVal.text = deliveryMode.shortBadge
-            tvNotifModeBadge.text = if (deliveryMode == ReminderDeliveryMode.OFF) "Wyłączone" else "Tryb alertu"
 
             if (BuildConfig.ENABLE_SELF_UPDATE) {
                 val pending = latestAvailableUpdate
@@ -3694,7 +3690,7 @@ class MainActivity : AppCompatActivity() {
         })
         bentoRow2.addView(cardOpacity)
 
-        val cardNotifShortcut = LinearLayout(this).apply {
+        val cardAddWidgetShortcut = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, (126 * d).toInt(), 1f).apply {
                 marginStart = (6 * d).toInt()
@@ -3702,18 +3698,18 @@ class MainActivity : AppCompatActivity() {
             setBackgroundResource(R.drawable.bg_obsidian_panel)
             setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
         }
-        val notifIconWrap = FrameLayout(this).apply {
+        val widgetIconWrap = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams((36 * d).toInt(), (36 * d).toInt())
             setBackgroundResource(R.drawable.bg_obsidian_icon_circle)
             addView(ImageView(this@MainActivity).apply {
                 layoutParams = FrameLayout.LayoutParams((19 * d).toInt(), (19 * d).toInt(), Gravity.CENTER)
-                setImageResource(R.drawable.ic_ui_bell)
-                ImageViewCompat.setImageTintList(this, ColorStateList.valueOf(Color.parseColor("#38BDF8")))
+                setImageResource(R.drawable.ic_ui_widget)
+                ImageViewCompat.setImageTintList(this, ColorStateList.valueOf(Color.parseColor("#818CF8")))
             })
         }
-        cardNotifShortcut.addView(notifIconWrap)
-        cardNotifShortcut.addView(TextView(this).apply {
-            text = "Powiadomienia"
+        cardAddWidgetShortcut.addView(widgetIconWrap)
+        cardAddWidgetShortcut.addView(TextView(this).apply {
+            text = "Dodaj widget"
             textSize = 13.5f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#F8FAFC"))
@@ -3724,7 +3720,8 @@ class MainActivity : AppCompatActivity() {
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = (8 * d).toInt() }
         })
-        tvNotifModeVal = TextView(this).apply {
+        cardAddWidgetShortcut.addView(TextView(this).apply {
+            text = "4×2 i 4×1"
             textSize = 11.5f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#34D399"))
@@ -3734,9 +3731,9 @@ class MainActivity : AppCompatActivity() {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = (2 * d).toInt() }
-        }
-        cardNotifShortcut.addView(tvNotifModeVal)
-        tvNotifModeBadge = TextView(this).apply {
+        })
+        cardAddWidgetShortcut.addView(TextView(this).apply {
+            text = "Ekran główny"
             textSize = 10f
             setTextColor(Color.parseColor("#94A3B8"))
             setBackgroundResource(R.drawable.bg_pill_neutral)
@@ -3745,12 +3742,11 @@ class MainActivity : AppCompatActivity() {
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = (6 * d).toInt() }
+        })
+        cardAddWidgetShortcut.setOnClickListener {
+            showPinWidgetsSheet()
         }
-        cardNotifShortcut.addView(tvNotifModeBadge)
-        cardNotifShortcut.setOnClickListener {
-            showReminderModeSheet { renderSettingsTab() }
-        }
-        bentoRow2.addView(cardNotifShortcut)
+        bentoRow2.addView(cardAddWidgetShortcut)
         root.addView(bentoRow2)
 
         val notifGroup = SupleSheetUi.createGroupCard(this, "Powiadomienia i widoczność").apply {
@@ -4343,7 +4339,7 @@ class MainActivity : AppCompatActivity() {
             modes.forEachIndexed { idx, mode ->
                 val card = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
-                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
                         if (idx > 0) marginStart = (8 * d).toInt()
                     }
                     setPadding((8 * d).toInt(), (8 * d).toInt(), (8 * d).toInt(), (8 * d).toInt())
@@ -4419,6 +4415,21 @@ class MainActivity : AppCompatActivity() {
                         LinearLayout.LayoutParams.WRAP_CONTENT
                     ).apply { topMargin = (6 * d).toInt() }
                 })
+
+                if (mode == AppThemeMode.LIGHT || mode == AppThemeMode.MATERIAL_YOU) {
+                    card.addView(TextView(this).apply {
+                        text = "Widget"
+                        textSize = 9.5f
+                        gravity = Gravity.CENTER
+                        setTextColor(Color.parseColor("#94A3B8"))
+                        maxLines = 1
+                        ellipsize = TextUtils.TruncateAt.END
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { topMargin = (1 * d).toInt() }
+                    })
+                }
 
                 card.setOnClickListener {
                     currentSettings = repo.getSettings().withManualThemeSelection(mode)
@@ -4777,8 +4788,8 @@ class MainActivity : AppCompatActivity() {
             SupleSheetUi.createChevronRow(
                 context = this,
                 iconText = "📤",
-                title = "Eksportuj kopię JSON",
-                subtitle = "Zapisz plik zapasowy w pamięci telefonu lub na Dysku"
+                title = "Eksportuj kopię",
+                subtitle = "Zapisz plik kopii zapasowej w pamięci telefonu lub na Dysku"
             ) {
                 dialogRef?.dismiss()
                 exportBackupLauncher.launch("SupleWidget-kopia-${LocalDate.now()}.json")
@@ -4789,7 +4800,7 @@ class MainActivity : AppCompatActivity() {
             SupleSheetUi.createChevronRow(
                 context = this,
                 iconText = "📥",
-                title = "Importuj kopię JSON",
+                title = "Importuj kopię",
                 subtitle = "Przywróć zapisane suplementy, historię i ustawienia"
             ) {
                 dialogRef?.dismiss()
@@ -4800,8 +4811,8 @@ class MainActivity : AppCompatActivity() {
 
         val dialog = SupleSheetUi.createSheet(
             context = this,
-            title = "💾 Kopia zapasowa",
-            subtitle = "Eksport i import lokalnego pliku JSON",
+            title = "Kopia zapasowa",
+            subtitle = "Eksport i import lokalnego pliku kopii",
             bodyView = root,
             actions = listOf(SheetAction("Zamknij", SheetActionStyle.SECONDARY))
         )
@@ -5091,7 +5102,7 @@ class MainActivity : AppCompatActivity() {
         extraToolsGroup.addView(
             SupleSheetUi.createChevronRow(
                 context = this,
-                title = "Kopia zapasowa JSON",
+                title = "Kopia zapasowa",
                 subtitle = "Eksport i import suplementów, historii oraz ustawień",
                 iconRes = R.drawable.ic_ui_backup,
                 iconTintHex = "#38BDF8"
@@ -5320,13 +5331,17 @@ class MainActivity : AppCompatActivity() {
         tvOffWeeksVal = tOff
         cycleWeeksBox.addView(rOff)
         cycleWeeksBox.addView(AppCompatButton(this).apply {
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, (32 * d).toInt()).apply { topMargin = (6 * d).toInt() }
-            text = "↻ Zacznij cykl od dziś"
-            textSize = 11f
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (6 * d).toInt() }
+            minHeight = (36 * d).toInt()
+            text = "Zacznij cykl od dziś"
+            textSize = 11.5f
             isAllCaps = false
             setTextColor(Color.parseColor("#BAE6FD"))
             setBackgroundResource(R.drawable.bg_sheet_btn_secondary)
-            setPadding((10 * d).toInt(), 0, (10 * d).toInt(), 0)
+            setPadding((12 * d).toInt(), (6 * d).toInt(), (12 * d).toInt(), (6 * d).toInt())
             setOnClickListener {
                 draftCycleStartDate = LocalDate.now().toString()
                 HapticHelper.triggerClick(this@MainActivity)
@@ -6113,20 +6128,26 @@ class MainActivity : AppCompatActivity() {
         }
 
         val btnAddSubScan = AppCompatButton(this).apply {
-            layoutParams = LinearLayout.LayoutParams(0, (38 * d).toInt(), 1.25f).apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.15f).apply {
                 marginEnd = (5 * d).toInt()
             }
+            minHeight = (40 * d).toInt()
             text = "📷 Skanuj kod"
             textSize = 11.5f
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
             isAllCaps = false
             setTextColor(Color.parseColor("#F8FAFC"))
             setBackgroundResource(R.drawable.bg_card_due)
         }
 
         val btnAddSubEan = AppCompatButton(this).apply {
-            layoutParams = LinearLayout.LayoutParams(0, (38 * d).toInt(), 1f)
-            text = "⌨ Wpisz EAN"
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.15f)
+            minHeight = (40 * d).toInt()
+            text = "Wpisz kod kreskowy"
             textSize = 11.5f
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
             isAllCaps = false
             setTextColor(Color.parseColor("#E2E8F0"))
             setBackgroundResource(R.drawable.bg_card_pending)
@@ -6502,7 +6523,7 @@ class MainActivity : AppCompatActivity() {
             }
             SupleSheetUi.createSheet(
                 context = this@MainActivity,
-                title = "⌨️ Kod kreskowy (EAN)",
+                title = "Kod kreskowy",
                 subtitle = "Wpisz numer z opakowania (min. 6 cyfr)",
                 bodyView = wrap,
                 actions = listOf(
@@ -7062,22 +7083,22 @@ class MainActivity : AppCompatActivity() {
                 row.addView(textCol)
 
                 row.addView(TextView(this@MainActivity).apply {
-                    layoutParams = LinearLayout.LayoutParams((28 * d).toInt(), (28 * d).toInt()).apply {
-                        marginEnd = (4 * d).toInt()
+                    layoutParams = LinearLayout.LayoutParams((36 * d).toInt(), (36 * d).toInt()).apply {
+                        marginEnd = (6 * d).toInt()
                     }
                     gravity = Gravity.CENTER
                     text = "✎"
-                    textSize = 13f
+                    textSize = 15f
                     setTextColor(Color.parseColor("#CBD5E1"))
                     setBackgroundResource(R.drawable.bg_circle_btn)
                     setOnClickListener { showBundledSubItemDialog(idx, null) }
                 })
 
                 row.addView(TextView(this@MainActivity).apply {
-                    layoutParams = LinearLayout.LayoutParams((28 * d).toInt(), (28 * d).toInt())
+                    layoutParams = LinearLayout.LayoutParams((36 * d).toInt(), (36 * d).toInt())
                     gravity = Gravity.CENTER
                     text = "✕"
-                    textSize = 12f
+                    textSize = 14f
                     setTextColor(Color.parseColor("#FCA5A5"))
                     setBackgroundResource(R.drawable.bg_circle_btn)
                     setOnClickListener {
@@ -7161,13 +7182,8 @@ class MainActivity : AppCompatActivity() {
         )
         if (!isNew && existing != null) {
             editorActions.add(
-                SheetAction("🗑 Usuń", SheetActionStyle.DANGER) {
-                    AlarmScheduler.cancelSupplementReminders(this, existing.id)
-                    NotificationHelper.cancelAllForSupplement(this, existing.id)
-                    repo.deleteSupplement(existing.id)
-                    AlarmScheduler.scheduleAll(this)
-                    refreshAll()
-                    Toast.makeText(this, "Usunięto ${existing.name}", Toast.LENGTH_SHORT).show()
+                SheetAction("Usuń", SheetActionStyle.DANGER) {
+                    showConfirmDeleteSupplementSheet(existing)
                 }
             )
         }
@@ -7179,6 +7195,72 @@ class MainActivity : AppCompatActivity() {
             subtitle = if (isNew) "Dodaj pojedynczy suplement lub zestaw" else "Zmień nazwę, ikony, pory dnia lub zapas",
             bodyView = root,
             actions = editorActions
+        ).show()
+    }
+
+    private fun showConfirmDeleteSupplementSheet(item: SupplementItem) {
+        val d = resources.displayMetrics.density
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, (4 * d).toInt(), 0, (6 * d).toInt())
+        }
+        body.addView(TextView(this).apply {
+            text = "Czy na pewno chcesz usunąć suplement „${item.name}” z listy i widgetu? Tej operacji nie można cofnąć."
+            textSize = 13.5f
+            setTextColor(Color.parseColor("#CBD5E1"))
+            setLineSpacing(0f, 1.25f)
+        })
+
+        SupleSheetUi.createSheet(
+            context = this,
+            title = "Usunąć suplement?",
+            subtitle = item.name,
+            bodyView = body,
+            actions = listOf(
+                SheetAction("Usuń", SheetActionStyle.DANGER) {
+                    AlarmScheduler.cancelSupplementReminders(this, item.id)
+                    NotificationHelper.cancelAllForSupplement(this, item.id)
+                    repo.deleteSupplement(item.id)
+                    AlarmScheduler.scheduleAll(this)
+                    refreshAll()
+                    Toast.makeText(this, "Usunięto ${item.name}", Toast.LENGTH_SHORT).show()
+                },
+                SheetAction("Anuluj", SheetActionStyle.SECONDARY)
+            )
+        ).show()
+    }
+
+    private fun showConfirmImportBackupSheet(content: String) {
+        val d = resources.displayMetrics.density
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, (4 * d).toInt(), 0, (6 * d).toInt())
+        }
+        body.addView(TextView(this).apply {
+            text = "Import pliku kopii zapasowej nadpisze obecne suplementy, historię dawek, passę oraz ustawienia na tym urządzeniu.\n\nCzy chcesz kontynuować?"
+            textSize = 13.5f
+            setTextColor(Color.parseColor("#CBD5E1"))
+            setLineSpacing(0f, 1.25f)
+        })
+
+        SupleSheetUi.createSheet(
+            context = this,
+            title = "Przywrócić kopię zapasową?",
+            subtitle = "Obecne dane zostaną zastąpione danymi z pliku",
+            bodyView = body,
+            actions = listOf(
+                SheetAction("Importuj", SheetActionStyle.DANGER) {
+                    if (repo.importFromJson(content)) {
+                        HapticHelper.triggerClick(this)
+                        AlarmScheduler.scheduleAll(this)
+                        refreshAll()
+                        Toast.makeText(this, "Przywrócono dane z kopii zapasowej ✓", Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(this, "Nieprawidłowy plik kopii zapasowej", Toast.LENGTH_LONG).show()
+                    }
+                },
+                SheetAction("Anuluj", SheetActionStyle.SECONDARY)
+            )
         ).show()
     }
 

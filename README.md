@@ -1,6 +1,12 @@
-# SupleWidget 9.3 — Strona Pobierania GitHub Pages w Udostępnianiu i Podgląd Open Graph
+# SupleWidget 9.4 — Kontrast Motywu Jasnego, Potwierdzenia Bezpieczeństwa i Większe Pola Dotyku
 
 Nowoczesna aplikacja do śledzenia suplementacji z inteligentnie skalowanymi widgetami (4×2 i 4×1), cyklowaniem, sumowaniem składników, szybkim licznikiem wody i podświetlaniem krawędziowym (*OLED Edge Lighting*).
+
+## Co nowego w v9.4
+- **Czytelny kontrast motywu Jasny (`AppThemeMode.LIGHT`) na widgetach 4×2 i 4×1:** dodano dedykowane jasne tło pigułki passy (`bg_streak_badge_light.xml`) z głębokim bursztynowym tekstem (`#9A3412`) oraz kontrastowe warianty kolorów dla zaliczonych dawek (`#047857`), stanu `TERAZ` i częściowych dawek (`#92400E` / `#B45309`) oraz ostrzeżeń o kończącym się zapasie. Ujednolicono `android:indeterminateOnly="true"` na wszystkich 4 slotach ramki `TERAZ` w widgecie 4×1 oraz poprawiono zawijanie pigułek `TERAZ` (`singleLine="true"`, `9sp`) w widgecie 4×2.
+- **Potwierdzenia przed destrukcyjnymi akcjami:** usunięcie suplementu w edytorze oraz przywracanie kopii zapasowej z pliku wymagają teraz krótkiego potwierdzenia w spójnym oknie Bottom Sheet (z nazwą usuwanego suplementu i ostrzeżeniem o nadpisaniu danych przy imporcie).
+- **Wygodniejsze pola dotyku i odporność na dużą czcionkę systemową:** powiększono przyciski `−` / `+` na kartach suplementów (`36×36 dp`), przyciski edycji `✎` (`36×36 dp`), strzałki zmiany miesięcy w Historii (`44×44 dp`), przyciski wody (`minHeight="40dp"`) oraz zamieniono sztywną wysokość `btn_streak_freeze` na `wrap_content` z `minHeight="36dp"` (plus elastyczna legenda 7 dni).
+- **Porządek w Ustawieniach i czystsze polskie etykiety:** zastąpiono zdublowany kafelek „Powiadomienia” w górnej siatce 2×2 Ustawień praktycznym skrótem „Dodaj widget”, oznaczono motywy „Jasny” i „Material You” dyskretną adnotacją `Widget`, zaktualizowano opisy widgetów 4×2 i 4×1 w `strings.xml` oraz uproszczono techniczne nazwy i etykiety akcji bez zbędnych emotek.
 
 ## Co nowego w v9.3
 - **Przyjazny link udostępniania w wariancie `direct` (`AppShareHelper.SHARE_URL_DIRECT`):** przycisk „Udostępnij aplikację” w wersji direct wysyła teraz adres strony pobierania `https://kamilpio8888-hash.github.io/SupleWidget/` zamiast surowego linku do GitHub Releases. Mechanizm sprawdzania aktualizacji w aplikacji pozostał całkowicie rozdzielony i nadal korzysta z GitHub Releases (`AppUpdateChecker.RELEASES_URL`), a wariant `play` bez zmian kieruje do Google Play.

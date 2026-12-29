@@ -425,11 +425,13 @@
                                             android:id="@+id/tv_due_now_0"
                                             android:layout_width="wrap_content"
                                             android:layout_height="wrap_content"
+                                            android:ellipsize="end"
                                             android:includeFontPadding="false"
                                             android:maxLines="1"
+                                            android:singleLine="true"
                                             android:text="TERAZ"
                                             android:textColor="#041614"
-                                            android:textSize="8.5sp"
+                                            android:textSize="9sp"
                                             android:textStyle="bold" />
                                     </LinearLayout>
                                 </LinearLayout>
@@ -591,11 +593,13 @@
                                             android:id="@+id/tv_due_now_1"
                                             android:layout_width="wrap_content"
                                             android:layout_height="wrap_content"
+                                            android:ellipsize="end"
                                             android:includeFontPadding="false"
                                             android:maxLines="1"
+                                            android:singleLine="true"
                                             android:text="TERAZ"
                                             android:textColor="#041614"
-                                            android:textSize="8.5sp"
+                                            android:textSize="9sp"
                                             android:textStyle="bold" />
                                     </LinearLayout>
                                 </LinearLayout>
@@ -767,11 +771,13 @@
                                             android:id="@+id/tv_due_now_2"
                                             android:layout_width="wrap_content"
                                             android:layout_height="wrap_content"
+                                            android:ellipsize="end"
                                             android:includeFontPadding="false"
                                             android:maxLines="1"
+                                            android:singleLine="true"
                                             android:text="TERAZ"
                                             android:textColor="#041614"
-                                            android:textSize="8.5sp"
+                                            android:textSize="9sp"
                                             android:textStyle="bold" />
                                     </LinearLayout>
                                 </LinearLayout>
@@ -933,11 +939,13 @@
                                             android:id="@+id/tv_due_now_3"
                                             android:layout_width="wrap_content"
                                             android:layout_height="wrap_content"
+                                            android:ellipsize="end"
                                             android:includeFontPadding="false"
                                             android:maxLines="1"
+                                            android:singleLine="true"
                                             android:text="TERAZ"
                                             android:textColor="#041614"
-                                            android:textSize="8.5sp"
+                                            android:textSize="9sp"
                                             android:textStyle="bold" />
                                     </LinearLayout>
                                 </LinearLayout>

@@ -3,6 +3,6 @@
     <string name="app_name">SupleWidget</string>
     <string name="widget_full_label">SupleWidget (Pełny 4×2)</string>
     <string name="widget_compact_label">SupleWidget (Kompakt 4×1)</string>
-    <string name="widget_description">Fluid 3D widget do codziennego odhaczania suplementów z passą i historią 7 dni</string>
-    <string name="widget_compact_description">Kompaktowy pasek 4×1 z ikonami 3D i passą</string>
+    <string name="widget_description">Widget 4×2 do codziennego odhaczania witamin i suplementów z passą, paskiem postępu i historią 7 dni</string>
+    <string name="widget_compact_description">Kompaktowy pasek 4×1 do szybkiego odhaczania dawek i podglądu passy na ekranie głównym</string>
 </resources>
