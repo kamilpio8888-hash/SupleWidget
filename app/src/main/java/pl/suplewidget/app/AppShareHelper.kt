@@ -10,16 +10,17 @@ object AppShareHelper {
 
     const val CHOOSER_TITLE = "Udostępnij aplikację"
     const val SHARE_PREVIEW_TITLE = "SupleWidget — poleć aplikację"
+    const val SHARE_URL_DIRECT = "https://kamilpio8888-hash.github.io/SupleWidget/"
     const val PLAY_STORE_URL_PREFIX = "https://play.google.com/store/apps/details?id="
     private const val DEFAULT_PACKAGE_NAME = "pl.suplewidget.app"
 
     fun resolveShareUrl(
         isDirectFlavor: Boolean,
         packageName: String,
-        directDownloadUrl: String = AppUpdateChecker.RELEASES_URL
+        directDownloadUrl: String = SHARE_URL_DIRECT
     ): String {
         return if (isDirectFlavor) {
-            directDownloadUrl.trim().ifBlank { AppUpdateChecker.RELEASES_URL }
+            directDownloadUrl.trim().ifBlank { SHARE_URL_DIRECT }
         } else {
             val safePackage = packageName.trim().ifBlank { DEFAULT_PACKAGE_NAME }
             "$PLAY_STORE_URL_PREFIX$safePackage"
@@ -29,7 +30,7 @@ object AppShareHelper {
     fun buildShareMessage(
         isDirectFlavor: Boolean,
         packageName: String,
-        directDownloadUrl: String = AppUpdateChecker.RELEASES_URL
+        directDownloadUrl: String = SHARE_URL_DIRECT
     ): String {
         val link = resolveShareUrl(
             isDirectFlavor = isDirectFlavor,

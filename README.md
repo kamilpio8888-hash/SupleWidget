@@ -1,6 +1,10 @@
-# SupleWidget 9.2 — Natywne Udostępnianie Aplikacji (Android Sharesheet)
+# SupleWidget 9.3 — Strona Pobierania GitHub Pages w Udostępnianiu i Podgląd Open Graph
 
 Nowoczesna aplikacja do śledzenia suplementacji z inteligentnie skalowanymi widgetami (4×2 i 4×1), cyklowaniem, sumowaniem składników, szybkim licznikiem wody i podświetlaniem krawędziowym (*OLED Edge Lighting*).
+
+## Co nowego w v9.3
+- **Przyjazny link udostępniania w wariancie `direct` (`AppShareHelper.SHARE_URL_DIRECT`):** przycisk „Udostępnij aplikację” w wersji direct wysyła teraz adres strony pobierania `https://kamilpio8888-hash.github.io/SupleWidget/` zamiast surowego linku do GitHub Releases. Mechanizm sprawdzania aktualizacji w aplikacji pozostał całkowicie rozdzielony i nadal korzysta z GitHub Releases (`AppUpdateChecker.RELEASES_URL`), a wariant `play` bez zmian kieruje do Google Play.
+- **Karta podglądu linku (Open Graph + Twitter Card) w `index.html`:** dodano pełny zestaw metadanych `og:type`, `og:url`, `og:title`, `og:description`, `og:image` oraz `twitter:card="summary_large_image"` wraz z dedykowanym banerem `og-preview.png` (`1200×630`) w stylu ciemnego szkła SupleWidget, aby udostępniany link wyświetlał estetyczną kartę w Messengerze i WhatsAppie. Przycisk pobierania na `index.html` dynamicznie pobiera najnowszy plik APK z GitHub Releases API z fallbackiem na `/releases/latest`.
 
 ## Co nowego w v9.2
 - **Natywne „Udostępnij aplikację” w Ustawieniach (`AppShareHelper`):** w dolnej sekcji „System” dodano wiersz **„Udostępnij aplikację”** z wektorową ikoną udostępniania (`ic_ui_share.xml`), który jednym kliknięciem otwiera systemowy Android Sharesheet (`Intent.ACTION_SEND` + `Intent.createChooser` z `EXTRA_TEXT` i `EXTRA_TITLE`, bez żadnych dodatkowych uprawnień ani pośredniego okna).

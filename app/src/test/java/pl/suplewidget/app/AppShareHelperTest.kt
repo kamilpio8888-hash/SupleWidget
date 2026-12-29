@@ -9,12 +9,16 @@ import org.junit.Test
 class AppShareHelperTest {
 
     @Test
-    fun `direct flavor uses shared GitHub Releases URL and builds valid Polish message`() {
+    fun `direct flavor uses GitHub Pages download URL and keeps update checker URL independent`() {
+        val expectedUrl = "https://kamilpio8888-hash.github.io/SupleWidget/"
+        assertEquals(expectedUrl, AppShareHelper.SHARE_URL_DIRECT)
+        assertNotEquals(AppUpdateChecker.RELEASES_URL, AppShareHelper.SHARE_URL_DIRECT)
+
         val url = AppShareHelper.resolveShareUrl(
             isDirectFlavor = true,
             packageName = "pl.suplewidget.app"
         )
-        assertEquals(AppUpdateChecker.RELEASES_URL, url)
+        assertEquals(expectedUrl, url)
         assertTrue(url.startsWith("https://"))
         assertFalse(url.isBlank())
 
@@ -23,7 +27,7 @@ class AppShareHelperTest {
             packageName = "pl.suplewidget.app"
         )
         assertTrue(message.contains("SupleWidget"))
-        assertTrue(message.endsWith("\n${AppUpdateChecker.RELEASES_URL}"))
+        assertTrue(message.endsWith("\n$expectedUrl"))
         assertFalse(message.contains("play.google.com"))
     }
 
@@ -46,7 +50,7 @@ class AppShareHelperTest {
         )
         assertTrue(message.contains("SupleWidget"))
         assertTrue(message.endsWith("\n$expectedUrl"))
-        assertFalse(message.contains("github.com"))
+        assertFalse(message.contains("github.io"))
     }
 
     @Test
@@ -61,7 +65,7 @@ class AppShareHelperTest {
             packageName = "   "
         )
 
-        assertEquals(AppUpdateChecker.RELEASES_URL, directUrl)
+        assertEquals("https://kamilpio8888-hash.github.io/SupleWidget/", directUrl)
         assertEquals("https://play.google.com/store/apps/details?id=pl.suplewidget.app", playUrl)
         assertNotEquals(directUrl, playUrl)
     }
