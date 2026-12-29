@@ -619,4 +619,211 @@ class SupplementRepositoryTest {
         )
         assertTrue(multiStack.isMultiItemBundle())
     }
+
+    // =========================================================================
+    // ADAPTACYJNE GODZINY PER DOSE_INDEX, MEDIANA ODPORNA NA ODCHYLENIA, MIGRACJA I RESET (v9.1)
+    // =========================================================================
+
+    @Test
+    fun adaptivePrediction_multiDose_predictsDose1AndDose2SeparatelyWithoutAveraging() {
+        val vitamins = SupplementItem(
+            id = "vitamins_multi",
+            name = "Witaminy",
+            icon = "capsule",
+            targetPerDay = 2,
+            timeBlocks = setOf(TimeOfDayBlock.MORNING, TimeOfDayBlock.EVENING)
+        )
+        repo.saveSupplements(listOf(vitamins))
+
+        val weekdays = listOf(
+            LocalDate.of(2026, 5, 4), // Mon
+            LocalDate.of(2026, 5, 5), // Tue
+            LocalDate.of(2026, 5, 6), // Wed
+            LocalDate.of(2026, 5, 7), // Thu
+            LocalDate.of(2026, 5, 8)  // Fri
+        )
+        val dose1Times = listOf(
+            LocalTime.of(10, 15),
+            LocalTime.of(10, 25),
+            LocalTime.of(10, 30),
+            LocalTime.of(10, 35),
+            LocalTime.of(10, 45)
+        )
+        val dose2Times = listOf(
+            LocalTime.of(17, 45),
+            LocalTime.of(17, 55),
+            LocalTime.of(18, 0),
+            LocalTime.of(18, 10),
+            LocalTime.of(18, 15)
+        )
+
+        weekdays.indices.forEach { i ->
+            repo.recordIntakeSampleForDate(vitamins.id, doseIndex = 0, date = weekdays[i], time = dose1Times[i])
+            repo.recordIntakeSampleForDate(vitamins.id, doseIndex = 1, date = weekdays[i], time = dose2Times[i])
+        }
+
+        val testDay = LocalDate.of(2026, 5, 11) // Mon
+        val nextAtZero = repo.getNextResolvedReminder(vitamins, currentCount = 0, date = testDay)
+        val nextAtOne = repo.getNextResolvedReminder(vitamins, currentCount = 1, date = testDay)
+
+        assertNotNull(nextAtZero)
+        assertNotNull(nextAtOne)
+        assertEquals(0, nextAtZero!!.doseIndex)
+        assertEquals(LocalTime.of(10, 30), nextAtZero.habitTime)
+        assertEquals(1, nextAtOne!!.doseIndex)
+        assertEquals(LocalTime.of(18, 0), nextAtOne.habitTime)
+    }
+
+    @Test
+    fun computeRobustTypicalMinute_resistsSingleLateOutlierAndAvoidsBimodalMidpoint() {
+        val vitamins = SupplementItem(
+            id = "vit_outlier",
+            name = "Witaminy",
+            icon = "capsule",
+            targetPerDay = 2
+        )
+        repo.saveSupplements(listOf(vitamins))
+
+        val weekdays = listOf(
+            LocalDate.of(2026, 5, 4),
+            LocalDate.of(2026, 5, 5),
+            LocalDate.of(2026, 5, 6),
+            LocalDate.of(2026, 5, 7),
+            LocalDate.of(2026, 5, 8),
+            LocalDate.of(2026, 5, 11)
+        )
+        // 5 porannych przyjec (10:15..10:45) + 1 pojedyncze skrajne wieczorne odchylenie (22:30)
+        val samples = listOf(
+            weekdays[0] to (10 * 60 + 15),
+            weekdays[1] to (10 * 60 + 20),
+            weekdays[2] to (10 * 60 + 30),
+            weekdays[3] to (10 * 60 + 40),
+            weekdays[4] to (10 * 60 + 45),
+            weekdays[5] to (22 * 60 + 30)
+        )
+        seedLearnedSamples(vitamins.id, 0, "wd", samples)
+
+        val resolved = repo.getResolvedReminder(vitamins, doseIndex = 0, date = LocalDate.of(2026, 5, 12))
+        assertNotNull(resolved)
+        // Odrzucenie 22:30 (> +3h od mediany) -> mediana inlierow pozostaje dokladnie 10:30
+        assertEquals(LocalTime.of(10, 30), resolved!!.habitTime)
+
+        // Nawet przy rownym podziale bimodalnym [10:15, 10:30, 18:00, 18:15] nigdy nie zwraca sztucznego srodka ~14:15
+        val bimodal = repo.computeRobustTypicalMinute(
+            listOf(10 * 60 + 15, 10 * 60 + 30, 18 * 60, 18 * 60 + 15)
+        )
+        assertNotNull(bimodal)
+        assertTrue(
+            "Expected bimodal typical minute to stay in a real cluster instead of midpoint ~14:15, got $bimodal",
+            bimodal!! <= 11 * 60 || bimodal >= 17 * 60
+        )
+    }
+
+    @Test
+    fun setCount_decrementSameDay_removesLearningSampleForRevertedDose() {
+        val today = LocalDate.now()
+        val bucket = bucketFor(today)
+        val todayStr = today.format(isoDate)
+        val vitamins = SupplementItem(
+            id = "vit_undo_day",
+            name = "Witaminy",
+            icon = "capsule",
+            targetPerDay = 2
+        )
+        repo.saveSupplements(listOf(vitamins))
+
+        // Odhaczenie dawki #1 o 10:20, potem przypadkowe klikniecie dawki #2 o 10:21 i cofniecie tego samego dnia
+        repo.setCount(vitamins.id, 1, today, adjustStock = false, recordLearningTime = true, intakeTime = LocalTime.of(10, 20))
+        repo.setCount(vitamins.id, 2, today, adjustStock = false, recordLearningTime = true, intakeTime = LocalTime.of(10, 21))
+        assertEquals(listOf(Pair(todayStr, 10 * 60 + 21)), readLearnedDates(vitamins.id, 1, bucket))
+
+        repo.setCount(vitamins.id, 1, today, adjustStock = false, recordLearningTime = true)
+        assertTrue(readLearnedDates(vitamins.id, 1, bucket).isEmpty())
+        assertEquals(listOf(Pair(todayStr, 10 * 60 + 20)), readLearnedDates(vitamins.id, 0, bucket))
+    }
+
+    @Test
+    fun migrateLearningProfiles_rebuildsPerDoseProfilesFromCleanDtimeLogs_andClearsLegacyKeys() {
+        val legacyPrefs = InMemorySharedPreferences()
+        val vitamins = SupplementItem(
+            id = "vitamins",
+            name = "Witaminy",
+            icon = "capsule",
+            targetPerDay = 2,
+            timeBlocks = setOf(TimeOfDayBlock.MORNING, TimeOfDayBlock.EVENING)
+        )
+        // Zapisz suplement i stare nieindeksowane / zanieczyszczone klucze learn_* + czyste logi dtime_*
+        val editor = legacyPrefs.edit()
+        editor.putString(
+            "supplements_json_v3",
+            """[{"id":"vitamins","name":"Witaminy","icon":"capsule","targetPerDay":2,"timeBlocks":["morning","evening"]}]"""
+        )
+        editor.putString("learn_vitamins_wd", """[{"d":"2026-05-04","m":630},{"d":"2026-05-05","m":1090}]""")
+        editor.putString(
+            "learn_vitamins_0_wd",
+            """[{"d":"2026-05-04","m":630},{"d":"2026-05-05","m":1090},{"d":"2026-05-06","m":625},{"d":"2026-05-07","m":1085},{"d":"2026-05-08","m":635}]"""
+        )
+        val days = listOf(
+            "2026-05-04" to ("10:20" to "17:55"),
+            "2026-05-05" to ("10:30" to "18:00"),
+            "2026-05-06" to ("10:25" to "18:05"),
+            "2026-05-07" to ("10:35" to "18:10"),
+            "2026-05-08" to ("10:40" to "17:50")
+        )
+        days.forEach { (dStr, times) ->
+            editor.putInt("dose_vitamins_$dStr", 2)
+            editor.putString("dtime_vitamins_${dStr}_0", times.first)
+            editor.putString("dtime_vitamins_${dStr}_1", times.second)
+        }
+        editor.apply()
+
+        val migratedRepo = SupplementRepository(FakePrefsContext(legacyPrefs))
+        assertNull(legacyPrefs.getString("learn_vitamins_wd", null))
+        assertTrue(legacyPrefs.getBoolean("learning_schema_v2_migrated", false))
+
+        val testDay = LocalDate.of(2026, 5, 11)
+        val dose1 = migratedRepo.getNextResolvedReminder(vitamins, currentCount = 0, date = testDay)
+        val dose2 = migratedRepo.getNextResolvedReminder(vitamins, currentCount = 1, date = testDay)
+        assertNotNull(dose1)
+        assertNotNull(dose2)
+        assertEquals(LocalTime.of(10, 30), dose1!!.habitTime)
+        assertEquals(LocalTime.of(18, 0), dose2!!.habitTime)
+    }
+
+    @Test
+    fun clearAllLearnedTimes_removesOnlyAdaptiveProfiles_preservingHistoryStreakAndSupplements() {
+        val today = LocalDate.now()
+        val item = SupplementItem(
+            id = "vit_reset",
+            name = "Witaminy",
+            icon = "capsule",
+            targetPerDay = 2
+        )
+        repo.saveSupplements(listOf(item))
+        repo.setCount(item.id, 2, today, adjustStock = false, recordLearningTime = true, intakeTime = LocalTime.of(10, 30))
+        seedLearnedSamples(
+            item.id,
+            0,
+            "wd",
+            listOf(
+                LocalDate.of(2026, 5, 4) to (10 * 60 + 30),
+                LocalDate.of(2026, 5, 5) to (10 * 60 + 30),
+                LocalDate.of(2026, 5, 6) to (10 * 60 + 30),
+                LocalDate.of(2026, 5, 7) to (10 * 60 + 30),
+                LocalDate.of(2026, 5, 8) to (10 * 60 + 30)
+            )
+        )
+        assertTrue(repo.hasLearnedSamples(item.id))
+
+        val removedKeys = repo.clearAllLearnedTimes()
+        assertTrue(removedKeys >= 1)
+        assertFalse(repo.hasLearnedSamples(item.id))
+        // Suplementy, dzisiejsza historia dawek, dtime oraz passa sa nietkniete
+        assertEquals(1, repo.getSupplements().size)
+        assertEquals(2, repo.getCount(item.id, today))
+        assertEquals(1, repo.getCurrentStreak())
+        // Ponowne utworzenie repozytorium nie uruchamia ponownie migracji na wyczyszczonym profilu
+        val reloadedRepo = SupplementRepository(FakePrefsContext(prefs))
+        assertFalse(reloadedRepo.hasLearnedSamples(item.id))
+    }
 }

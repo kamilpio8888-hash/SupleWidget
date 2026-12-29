@@ -489,7 +489,17 @@ object WidgetUpdater {
         views.setInt(R.id.tv_header_stats, "setBackgroundResource", palette.headerStatPillBg)
 
         val nowTime = LocalTime.now()
-        val nextPending = activeToday.firstOrNull { repo.getCount(it.id, today) < it.targetPerDay }
+        val pendingItems = activeToday.filter { repo.getCount(it.id, today) < it.targetPerDay }
+        val nextPending = pendingItems.minByOrNull { item ->
+            val c = repo.getCount(item.id, today)
+            val resolved = repo.getNextResolvedReminder(item, c, today)
+            resolved?.habitTime?.let { it.hour * 60 + it.minute } ?: when (resolveTargetBlockForDose(item, c)) {
+                TimeOfDayBlock.MORNING -> 8 * 60
+                TimeOfDayBlock.POST_WORKOUT -> 14 * 60
+                TimeOfDayBlock.EVENING -> 20 * 60
+                null -> 23 * 60 + 59
+            }
+        }
         val isNewYearFinale = isNewYear && activeToday.isNotEmpty() && !todaySummary.isFrozen && (nextPending == null || todaySummary.isFull)
         val statusText = when {
             todaySummary.isFrozen -> "❄️ Passa zamrożona"
@@ -724,6 +734,7 @@ object WidgetUpdater {
                             lowSummary != null -> lowSummary
                             isDone && lastTakenTime != null && item.hasBundle() -> "✓ Zestaw (${item.bundledItems.size}) wzięty o $lastTakenTime"
                             isDone && lastTakenTime != null -> "✓ Wzięte o $lastTakenTime"
+                            target > 1 && isPartial && nextTimeLabel != null -> "Pozostało ${target - count}× • $nextTimeLabel"
                             target > 1 && isPartial -> "Zatwierdź jeszcze ${target - count}× (wzięto $count/$target)"
                             item.hasBundle() && nextTimeLabel != null -> "📦 Zestaw (${item.bundledItems.size} skł.) • $nextTimeLabel"
                             item.hasBundle() -> if (isDone) "✓ Wszystkie (${item.bundledItems.size}) zaliczone" else "📦 Zestaw (${item.bundledItems.size} skł.) • 1 klik = wszystkie"
@@ -1292,7 +1303,7 @@ object WidgetUpdater {
         }
     }
 
-    internal const val UPCOMING_NEAR_WINDOW_MINUTES = 60L
+    internal const val UPCOMING_TER_LEAD_MINUTES = 30L
 
     internal fun isTimeInBlock(now: LocalTime, block: TimeOfDayBlock): Boolean {
         val hour = now.hour
@@ -1320,11 +1331,16 @@ object WidgetUpdater {
         isDoseDueNow: Boolean = false
     ): String {
         if (isDoseDueNow) return "Ter.:"
+        if (expectedTime != null) {
+            val activeWindowStart = if (expectedTime.isBefore(LocalTime.of(0, UPCOMING_TER_LEAD_MINUTES.toInt()))) {
+                LocalTime.MIDNIGHT
+            } else {
+                expectedTime.minusMinutes(UPCOMING_TER_LEAD_MINUTES)
+            }
+            return if (!now.isBefore(activeWindowStart)) "Ter.:" else "Nast.:"
+        }
         val targetBlock = resolveTargetBlockForDose(item, currentCount)
         if (targetBlock != null && isTimeInBlock(now, targetBlock)) {
-            return "Ter.:"
-        }
-        if (expectedTime != null && abs(ChronoUnit.MINUTES.between(now, expectedTime)) <= UPCOMING_NEAR_WINDOW_MINUTES) {
             return "Ter.:"
         }
         return "Nast.:"

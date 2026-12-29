@@ -1992,6 +1992,11 @@ class MainActivity : AppCompatActivity() {
             !activeToday -> Triple("Wolne", R.drawable.bg_pill_neutral, "#94A3B8")
             isDone && lastTakenAt != null -> Triple("✓ $lastTakenAt", R.drawable.bg_pill_done, "#34D399")
             isDone -> Triple("ZALICZONE ✓", R.drawable.bg_pill_done, "#34D399")
+            isPartial && nextResolved != null -> Triple(
+                "$count/$target • ${if (nextResolved.isLearned) "~" else ""}${nextResolved.formattedHabitTime()}",
+                R.drawable.bg_pill_amber,
+                "#FBBF24"
+            )
             isPartial -> Triple("$count/$target", R.drawable.bg_pill_amber, "#FBBF24")
             nextResolved != null && nextResolved.isLearned -> Triple("🧠 ~${nextResolved.formattedHabitTime()}", R.drawable.bg_pill_neutral, "#7DD3FC")
             nextResolved != null -> Triple("⏰ ${nextResolved.formattedHabitTime()}", R.drawable.bg_pill_neutral, "#CBD5E1")
@@ -3800,6 +3805,18 @@ class MainActivity : AppCompatActivity() {
             refreshAll(rebuildSettingsTab = false)
         }
         notifGroup.addView(rowHighlightDue)
+        notifGroup.addView(SupleSheetUi.createDivider(this))
+
+        val rowResetLearnedTimes = SupleSheetUi.createChevronRow(
+            context = this,
+            title = "Resetuj wyuczone godziny przypomnień",
+            subtitle = "Czyści profil adaptacyjny — historia dni, passa i suplementy zostają",
+            iconRes = R.drawable.ic_ui_cycle,
+            iconTintHex = "#94A3B8"
+        ) {
+            showResetLearnedTimesSheet()
+        }
+        notifGroup.addView(rowResetLearnedTimes)
         notifGroup.addView(SupleSheetUi.createDivider(this))
 
         val (rowShowWater, _) = SupleSheetUi.createToggleRow(
@@ -7148,6 +7165,38 @@ class MainActivity : AppCompatActivity() {
             subtitle = if (isNew) "Dodaj pojedynczy suplement lub zestaw" else "Zmień nazwę, ikony, pory dnia lub zapas",
             bodyView = root,
             actions = editorActions
+        ).show()
+    }
+
+    private fun showResetLearnedTimesSheet() {
+        val d = resources.displayMetrics.density
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, (4 * d).toInt(), 0, (6 * d).toInt())
+        }
+        body.addView(TextView(this).apply {
+            text = "Wyczyści wyłącznie zapamiętane godziny adaptacyjne (~HH:MM) dla wszystkich suplementów i dawek.\n\nTwoje suplementy, historia zaliczonych dni, seria (passa) i ręczne przypomnienia pozostaną nietknięte."
+            textSize = 13.5f
+            setTextColor(Color.parseColor("#CBD5E1"))
+            setLineSpacing(0f, 1.25f)
+        })
+
+        SupleSheetUi.createSheet(
+            context = this,
+            title = "Resetować wyuczone godziny?",
+            subtitle = "Aplikacja zacznie uczyć się typowych godzin od nowa",
+            bodyView = body,
+            actions = listOf(
+                SheetAction("Resetuj godziny", SheetActionStyle.DANGER) {
+                    repo.clearAllLearnedTimes()
+                    HapticHelper.triggerClick(this)
+                    AlarmScheduler.scheduleAll(this)
+                    refreshAll()
+                    WidgetUpdater.updateAll(this)
+                    Toast.makeText(this, "Wyuczone godziny przypomnień zostały wyczyszczone", Toast.LENGTH_SHORT).show()
+                },
+                SheetAction("Anuluj", SheetActionStyle.SECONDARY)
+            )
         ).show()
     }
 

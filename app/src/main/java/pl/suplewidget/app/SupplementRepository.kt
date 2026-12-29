@@ -14,6 +14,10 @@ class SupplementRepository(context: Context) {
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val dateFormatter = DateTimeFormatter.ISO_LOCAL_DATE
 
+    init {
+        migrateLearningProfilesIfNeeded()
+    }
+
     fun getSupplements(): List<SupplementItem> {
         val raw = prefs.getString(KEY_SUPPLEMENTS_JSON, null)
         if (raw == null) {
@@ -376,7 +380,8 @@ class SupplementRepository(context: Context) {
         newCount: Int,
         date: LocalDate = LocalDate.now(),
         adjustStock: Boolean = true,
-        recordLearningTime: Boolean = true
+        recordLearningTime: Boolean = true,
+        intakeTime: LocalTime = LocalTime.now()
     ): Int {
         val item = getSupplementById(supplementId) ?: return 0
         val target = getTargetForDate(item, date)
@@ -388,9 +393,8 @@ class SupplementRepository(context: Context) {
             .putInt(doseKey(supplementId, date), clamped)
             .putInt(targetKey(supplementId, date), target)
 
-        val nowTime = LocalTime.now()
         if (date == LocalDate.now() && clamped > oldCount) {
-            val hhmm = String.format("%02d:%02d", nowTime.hour, nowTime.minute)
+            val hhmm = String.format("%02d:%02d", intakeTime.hour, intakeTime.minute)
             for (doseIdx in oldCount until clamped) {
                 editor.putString(doseTimeKey(supplementId, date, doseIdx), hhmm)
             }
@@ -401,12 +405,12 @@ class SupplementRepository(context: Context) {
         }
         editor.apply()
 
-        // Nauka godzin: zapisujemy realne dzisiejsze odhaczenia w gore
+        // Nauka godzin: zapisujemy realne dzisiejsze odhaczenia w gore osobno dla kazdego doseIndex
         // i od razu kasujemy dzisiejsza probke przy cofnieciu dawki w dol.
         if (date == LocalDate.now()) {
             if (recordLearningTime && clamped > oldCount) {
                 for (doseIdx in oldCount until clamped) {
-                    recordIntakeTimeSample(supplementId, doseIdx, date, nowTime)
+                    recordIntakeTimeSample(supplementId, doseIdx, date, intakeTime)
                 }
             } else if (clamped < oldCount) {
                 for (doseIdx in clamped until maxOf(oldCount, target)) {
@@ -568,7 +572,7 @@ class SupplementRepository(context: Context) {
                 newCount = target,
                 date = date,
                 adjustStock = false,
-                recordLearningTime = (date == LocalDate.now())
+                recordLearningTime = (date == LocalDate.now() && (target - oldCount) == 1)
             )
             if (allTaken) {
                 clearBundledSubStatuses(supplementId, date)
@@ -630,7 +634,7 @@ class SupplementRepository(context: Context) {
     }
 
     // =========================================================================
-    // AUTOMATYCZNE UCZENIE GODZIN (Pn-Pt: 5 probek, So-Nd: 3 probki, bufor +15m)
+    // AUTOMATYCZNE UCZENIE GODZIN PER DOSE_INDEX (odporna mediana +/-3h, max 14 probek)
     // =========================================================================
 
     private fun isWeekend(date: LocalDate): Boolean {
@@ -641,6 +645,139 @@ class SupplementRepository(context: Context) {
 
     private fun learnKey(supplementId: String, doseIndex: Int, bucket: String): String {
         return "${KEY_LEARN_PREFIX}${supplementId}_${doseIndex}_$bucket"
+    }
+
+    /**
+     * Jednorazowa migracja (v9.1):
+     * - wykrywa stare klucze learn_* bez rozrozniania numeru dawki lub znieksztalcone probki
+     *   wielodawkowe (np. rozrzut > 6h albo zduplikowane identyczne godziny na roznych doseIndex tego samego dnia),
+     * - przelicza czyste profile per (supplementId, doseIndex, bucket) z realnych logow dtime_*,
+     *   grupujac po dacie i sortujac chronologicznie po kolejnosci dawki w dniu,
+     * - jesli brak czystych logow dla znieksztalconego klucza, bezpiecznie go czysci.
+     */
+    internal fun migrateLearningProfilesIfNeeded() {
+        if (prefs.getBoolean(KEY_LEARN_MIGRATED_V2, false)) return
+
+        val allKeys = prefs.all.keys.toList()
+        val existingLearnKeys = allKeys.filter { it.startsWith(KEY_LEARN_PREFIX) }
+        val existingDtimeKeys = allKeys.filter { it.startsWith("dtime_") }
+
+        if (existingLearnKeys.isEmpty() && existingDtimeKeys.isEmpty()) {
+            prefs.edit().putBoolean(KEY_LEARN_MIGRATED_V2, true).apply()
+            return
+        }
+
+        val indexedKeyRegex = Regex("^${KEY_LEARN_PREFIX}(.+)_(\\d+)_(wd|we)$")
+        val legacyNonIndexedKeys = existingLearnKeys.filter { !indexedKeyRegex.matches(it) }
+
+        // Zbierz realne logi dtime_<id>_<yyyy-MM-dd>_<doseIdx> pogrupowane po (id, data)
+        val dtimeRegex = Regex("^dtime_(.+)_(\\d{4}-\\d{2}-\\d{2})_(\\d+)$")
+        val logsBySupAndDate = mutableMapOf<Pair<String, LocalDate>, MutableList<Pair<Int, Int>>>()
+        existingDtimeKeys.forEach { key ->
+            val m = dtimeRegex.matchEntire(key) ?: return@forEach
+            val supId = m.groupValues[1]
+            val parsedDate = try {
+                LocalDate.parse(m.groupValues[2], dateFormatter)
+            } catch (_: Exception) {
+                return@forEach
+            }
+            val rawIdx = m.groupValues[3].toIntOrNull() ?: return@forEach
+            val hhmm = prefs.getString(key, null) ?: return@forEach
+            val parts = hhmm.split(":")
+            if (parts.size != 2) return@forEach
+            val h = parts[0].toIntOrNull() ?: return@forEach
+            val min = parts[1].toIntOrNull() ?: return@forEach
+            if (h !in 0..23 || min !in 0..59) return@forEach
+            logsBySupAndDate.getOrPut(Pair(supId, parsedDate)) { mutableListOf() }
+                .add(Pair(rawIdx, h * 60 + min))
+        }
+
+        // Wykryj znieksztalcone klucze wielodawkowe (duzy rozrzut > 6h lub skopiowane identyczne czasy miedzy dawkami)
+        val pollutedSupIds = mutableSetOf<String>()
+        legacyNonIndexedKeys.forEach { key ->
+            val stripped = key.removePrefix(KEY_LEARN_PREFIX)
+                .removeSuffix("_$BUCKET_WEEKDAY")
+                .removeSuffix("_$BUCKET_WEEKEND")
+            if (stripped.isNotBlank()) pollutedSupIds.add(stripped)
+        }
+
+        val indexedBySup = mutableMapOf<String, MutableList<Pair<Int, String>>>()
+        existingLearnKeys.forEach { key ->
+            val m = indexedKeyRegex.matchEntire(key) ?: return@forEach
+            val supId = m.groupValues[1]
+            val doseIdx = m.groupValues[2].toIntOrNull() ?: return@forEach
+            val bucket = m.groupValues[3]
+            indexedBySup.getOrPut(supId) { mutableListOf() }.add(Pair(doseIdx, bucket))
+        }
+
+        indexedBySup.forEach { (supId, entries) ->
+            val doseIndices = entries.map { it.first }.distinct()
+            entries.forEach { (doseIdx, bucket) ->
+                val samples = readLearnedSamples(supId, doseIdx, bucket).map { it.second }
+                if (samples.size >= 2) {
+                    val spread = (samples.maxOrNull() ?: 0) - (samples.minOrNull() ?: 0)
+                    if (spread > MIGRATION_CORRUPT_SPREAD_MINUTES) {
+                        pollutedSupIds.add(supId)
+                    }
+                }
+            }
+            // Jesli dla wielodawkowego suplementu tego samego dnia doseIndex=0 i doseIndex=1 maja identyczny czas
+            if (doseIndices.size > 1) {
+                for (bucket in listOf(BUCKET_WEEKDAY, BUCKET_WEEKEND)) {
+                    val s0 = readLearnedSamples(supId, 0, bucket).toMap()
+                    val s1 = readLearnedSamples(supId, 1, bucket).toMap()
+                    val hasDuplicateSameDay = s0.any { (d, min0) -> s1[d] == min0 }
+                    if (hasDuplicateSameDay) {
+                        pollutedSupIds.add(supId)
+                    }
+                }
+            }
+        }
+
+        val editor = prefs.edit()
+        // Usun stare klucze bez doseIndex
+        legacyNonIndexedKeys.forEach { editor.remove(it) }
+
+        // Dla kazdego suplementu ze starym lub znieksztalconym profilem: wyczysc stare learn_* i odbuduj z dtime_*
+        pollutedSupIds.forEach { supId ->
+            val prefix = "${KEY_LEARN_PREFIX}${supId}_"
+            existingLearnKeys.filter { it.startsWith(prefix) }.forEach { editor.remove(it) }
+
+            val rebuilt = mutableMapOf<Pair<Int, String>, MutableList<Pair<String, Int>>>()
+            logsBySupAndDate.entries
+                .filter { it.key.first == supId }
+                .sortedBy { it.key.second }
+                .forEach dayLoop@{ (keyPair, dayEntries) ->
+                    val date = keyPair.second
+                    val dateStr = date.format(dateFormatter)
+                    val bucket = bucketFor(date)
+                    // Posortuj dawki w danym dniu chronologicznie; jesli wszystkie dawki maja identyczny czas
+                    // (stary masowy klik wielodawkowy), pomin ten dzien, aby nie zanieczyszczac profili
+                    val sortedMinutes = dayEntries.map { it.second }.sorted()
+                    if (sortedMinutes.size > 1 && sortedMinutes.distinct().size == 1) {
+                        return@dayLoop
+                    }
+                    sortedMinutes.forEachIndexed { orderedDoseIdx, minuteOfDay ->
+                        rebuilt.getOrPut(Pair(orderedDoseIdx, bucket)) { mutableListOf() }
+                            .add(Pair(dateStr, minuteOfDay))
+                    }
+                }
+
+            rebuilt.forEach { (doseBucket, list) ->
+                val trimmed = list.takeLast(MAX_LEARNING_SAMPLES)
+                val arr = JSONArray()
+                trimmed.forEach { (d, m) ->
+                    arr.put(JSONObject().apply {
+                        put("d", d)
+                        put("m", m)
+                    })
+                }
+                editor.putString(learnKey(supId, doseBucket.first, doseBucket.second), arr.toString())
+            }
+        }
+
+        editor.putBoolean(KEY_LEARN_MIGRATED_V2, true)
+        editor.apply()
     }
 
     private fun readLearnedSamples(supplementId: String, doseIndex: Int, bucket: String): MutableList<Pair<String, Int>> {
@@ -659,6 +796,15 @@ class SupplementRepository(context: Context) {
         } catch (_: Exception) {
         }
         return result
+    }
+
+    internal fun recordIntakeSampleForDate(
+        supplementId: String,
+        doseIndex: Int,
+        date: LocalDate,
+        time: LocalTime
+    ) {
+        recordIntakeTimeSample(supplementId, doseIndex, date, time)
     }
 
     private fun recordIntakeTimeSample(
@@ -742,14 +888,51 @@ class SupplementRepository(context: Context) {
         editor.apply()
     }
 
-    private fun computeMedianMinute(minutes: List<Int>): Int? {
+    /**
+     * Wyznacza odporna na odchylenia typowa godzine danej dawki z maks. 14 ostatnich przyjec:
+     * 1) Liczy wstepna mediane, chroniac przed usrednianiem dwoch odleglych klastrow (> 3h),
+     * 2) Odrzuca pojedyncze skrajne odchylenia spoza okna +/- 3h od mediany,
+     * 3) Zwraca mediane z pozostalych typowych probek.
+     */
+    internal fun computeRobustTypicalMinute(minutes: List<Int>): Int? {
         if (minutes.isEmpty()) return null
-        val sorted = minutes.sorted()
+        val recent = if (minutes.size > MAX_LEARNING_SAMPLES) minutes.takeLast(MAX_LEARNING_SAMPLES) else minutes
+        if (recent.size == 1) return recent[0]
+
+        val sorted = recent.sorted()
         val mid = sorted.size / 2
-        return if (sorted.size % 2 == 1) {
+        val anchor = if (sorted.size % 2 == 1) {
             sorted[mid]
         } else {
-            (sorted[mid - 1] + sorted[mid]) / 2
+            val low = sorted[mid - 1]
+            val high = sorted[mid]
+            if (high - low <= OUTLIER_WINDOW_MINUTES) {
+                (low + high) / 2
+            } else {
+                // Rozdzial bimodalny (> 3h roznicy): nie usredniaj 10:30 i 18:15 w 14:22!
+                // Wybierz bardziej zwarty klaster, a przy remisie ten zawierajacy najnowsza probke.
+                val lowerCluster = sorted.take(mid)
+                val upperCluster = sorted.drop(mid)
+                val lowerSpread = lowerCluster.last() - lowerCluster.first()
+                val upperSpread = upperCluster.last() - upperCluster.first()
+                val latest = recent.last()
+                val chosen = when {
+                    lowerSpread < upperSpread -> lowerCluster
+                    upperSpread < lowerSpread -> upperCluster
+                    kotlin.math.abs(latest - lowerCluster.last()) <= kotlin.math.abs(latest - upperCluster.first()) -> lowerCluster
+                    else -> upperCluster
+                }
+                chosen[chosen.size / 2]
+            }
+        }
+
+        val inliers = sorted.filter { kotlin.math.abs(it - anchor) <= OUTLIER_WINDOW_MINUTES }
+        val pool = if (inliers.isNotEmpty()) inliers else sorted
+        val pMid = pool.size / 2
+        return if (pool.size % 2 == 1) {
+            pool[pMid]
+        } else {
+            (pool[pMid - 1] + pool[pMid]) / 2
         }
     }
 
@@ -771,6 +954,19 @@ class SupplementRepository(context: Context) {
         editor.apply()
     }
 
+    /**
+     * Czysci wylacznie historie wyuczonych godzin przypomnien dla wszystkich suplementow,
+     * nie ruszajac historii zaliczonych dni (dose_*, dtime_*), passy ani listy suplementow.
+     */
+    fun clearAllLearnedTimes(): Int {
+        val keys = prefs.all.keys.filter { it.startsWith(KEY_LEARN_PREFIX) }
+        if (keys.isEmpty()) return 0
+        val editor = prefs.edit()
+        keys.forEach { editor.remove(it) }
+        editor.apply()
+        return keys.size
+    }
+
     fun hasLearnedSamples(supplementId: String): Boolean {
         val prefix = "${KEY_LEARN_PREFIX}${supplementId}_"
         return prefs.all.keys.any { key ->
@@ -785,8 +981,8 @@ class SupplementRepository(context: Context) {
             val wd = readLearnedSamples(item.id, doseIdx, BUCKET_WEEKDAY).map { it.second }
             val we = readLearnedSamples(item.id, doseIdx, BUCKET_WEEKEND).map { it.second }
 
-            val wdMedian = if (wd.size >= MIN_WEEKDAY_SAMPLES) computeMedianMinute(wd) else null
-            val weMedian = if (we.size >= MIN_WEEKEND_SAMPLES) computeMedianMinute(we) else null
+            val wdMedian = if (wd.size >= MIN_WEEKDAY_SAMPLES) computeRobustTypicalMinute(wd) else null
+            val weMedian = if (we.size >= MIN_WEEKEND_SAMPLES) computeRobustTypicalMinute(we) else null
 
             DoseLearningStatus(
                 doseIndex = doseIdx,
@@ -826,11 +1022,13 @@ class SupplementRepository(context: Context) {
         }
 
         val weekend = isWeekend(date)
-        val wdMinutes = readLearnedSamples(item.id, doseIndex, BUCKET_WEEKDAY).map { it.second }
-        val weMinutes = readLearnedSamples(item.id, doseIndex, BUCKET_WEEKEND).map { it.second }
+        val wdSamples = readLearnedSamples(item.id, doseIndex, BUCKET_WEEKDAY)
+        val weSamples = readLearnedSamples(item.id, doseIndex, BUCKET_WEEKEND)
+        val wdMinutes = wdSamples.map { it.second }
+        val weMinutes = weSamples.map { it.second }
 
         if (!weekend && wdMinutes.size >= MIN_WEEKDAY_SAMPLES) {
-            val median = computeMedianMinute(wdMinutes)
+            val median = computeRobustTypicalMinute(wdMinutes)
             if (median != null) {
                 return ResolvedReminder(
                     doseIndex = doseIndex,
@@ -843,7 +1041,7 @@ class SupplementRepository(context: Context) {
         }
 
         if (weekend && weMinutes.size >= MIN_WEEKEND_SAMPLES) {
-            val median = computeMedianMinute(weMinutes)
+            val median = computeRobustTypicalMinute(weMinutes)
             if (median != null) {
                 return ResolvedReminder(
                     doseIndex = doseIndex,
@@ -856,7 +1054,7 @@ class SupplementRepository(context: Context) {
         }
 
         // Dopoki nie zebrano wystarczajacej liczby probek dla danego typu dnia:
-        // najpierw szanujemy reczna godzine (jesli wpisana), a gdy jej brak — ogolna mediane.
+        // najpierw szanujemy reczna godzine (jesli wpisana), a gdy jej brak — ogolna mediane dla TEGO samego doseIndex.
         if (manualTime != null) {
             return ResolvedReminder(
                 doseIndex = doseIndex,
@@ -867,9 +1065,12 @@ class SupplementRepository(context: Context) {
             )
         }
 
-        val combined = wdMinutes + weMinutes
+        val combined = (wdSamples + weSamples)
+            .sortedBy { it.first }
+            .takeLast(MAX_LEARNING_SAMPLES)
+            .map { it.second }
         if (combined.size >= MIN_WEEKDAY_SAMPLES) {
-            val median = computeMedianMinute(combined)
+            val median = computeRobustTypicalMinute(combined)
             if (median != null) {
                 return ResolvedReminder(
                     doseIndex = doseIndex,
@@ -2124,6 +2325,7 @@ class SupplementRepository(context: Context) {
         private const val KEY_TRAVEL_MODE_START = "travel_mode_start_v1"
         private const val KEY_BEST_STREAK = "best_streak"
         private const val KEY_LEARN_PREFIX = "learn_"
+        private const val KEY_LEARN_MIGRATED_V2 = "learning_schema_v2_migrated"
         private const val BUCKET_WEEKDAY = "wd"
         private const val BUCKET_WEEKEND = "we"
 
@@ -2140,6 +2342,8 @@ class SupplementRepository(context: Context) {
         const val MIN_WEEKDAY_SAMPLES = 5
         const val MIN_WEEKEND_SAMPLES = 3
         const val MAX_LEARNING_SAMPLES = 14
+        const val OUTLIER_WINDOW_MINUTES = 180
+        const val MIGRATION_CORRUPT_SPREAD_MINUTES = 360
         const val SMART_BUFFER_MINUTES = 15
         const val WIDGET_RESET_CONFIRM_MS = 4500L
         const val WIDGET_UNDO_WINDOW_MS = 10000L
