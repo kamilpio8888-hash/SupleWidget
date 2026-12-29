@@ -5,6 +5,6 @@
         android:startColor="#CC060B15"
         android:centerColor="#B809101E"
         android:endColor="#8809101E" />
-    <corners android:radius="99dp" />
+    <corners android:radius="@dimen/radius_pill" />
     <stroke android:width="0.6dp" android:color="#2EF5D07A" />
 </shape>

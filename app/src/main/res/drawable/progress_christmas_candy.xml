@@ -3,7 +3,7 @@
     <item android:id="@android:id/background">
         <shape android:shape="rectangle">
             <solid android:color="#44451A2B" />
-            <corners android:radius="99dp" />
+            <corners android:radius="@dimen/radius_pill" />
         </shape>
     </item>
     <item android:id="@android:id/progress">
@@ -14,7 +14,7 @@
                     android:startColor="#DC2626"
                     android:centerColor="#FEF3C7"
                     android:endColor="#F59E0B" />
-                <corners android:radius="99dp" />
+                <corners android:radius="@dimen/radius_pill" />
             </shape>
         </clip>
     </item>

@@ -4,7 +4,7 @@
     <item>
         <shape android:shape="rectangle">
             <solid android:color="@android:color/transparent" />
-            <corners android:radius="24dp" />
+            <corners android:radius="@dimen/radius_panel" />
             <stroke android:width="4.5dp" android:color="#3CF5C542" />
         </shape>
     </item>
@@ -12,7 +12,7 @@
     <item>
         <shape android:shape="rectangle">
             <solid android:color="@android:color/transparent" />
-            <corners android:radius="24dp" />
+            <corners android:radius="@dimen/radius_panel" />
             <stroke android:width="2.6dp" android:color="#66F5C542" />
         </shape>
     </item>
@@ -20,7 +20,7 @@
     <item>
         <shape android:shape="rectangle">
             <solid android:color="@android:color/transparent" />
-            <corners android:radius="24dp" />
+            <corners android:radius="@dimen/radius_panel" />
             <stroke android:width="1.5dp" android:color="#E8F5C542" />
         </shape>
     </item>
@@ -32,7 +32,7 @@
         android:top="1dp">
         <shape android:shape="rectangle">
             <solid android:color="@android:color/transparent" />
-            <corners android:radius="23dp" />
+            <corners android:radius="@dimen/radius_panel_inner" />
             <stroke android:width="0.8dp" android:color="#77FFF3B0" />
         </shape>
     </item>

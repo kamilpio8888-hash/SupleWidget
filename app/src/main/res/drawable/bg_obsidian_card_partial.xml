@@ -8,8 +8,8 @@
                 android:centerColor="#E80D1829"
                 android:endColor="#F009111D"
                 android:type="linear" />
-            <corners android:radius="20dp" />
-            <stroke android:width="1.1dp" android:color="#667DD3FC" />
+            <corners android:radius="@dimen/radius_card" />
+            <stroke android:width="1.2dp" android:color="#667DD3FC" />
         </shape>
     </item>
     <item android:top="1dp" android:left="1dp" android:right="1dp">
@@ -20,7 +20,7 @@
                 android:centerColor="#03FFFFFF"
                 android:endColor="#00FFFFFF"
                 android:type="linear" />
-            <corners android:radius="19dp" />
+            <corners android:radius="@dimen/radius_card_inner" />
         </shape>
     </item>
 </layer-list>

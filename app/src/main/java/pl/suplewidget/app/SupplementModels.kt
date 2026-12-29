@@ -959,9 +959,9 @@ data class WidgetSettings(
             AppThemeMode.MATERIAL_YOU -> "Material You"
         }
         return if (seasonalThemeMode == SeasonalThemeMode.AUTO) {
-            "Auto sezonowy • Teraz: $activeName"
+            "Teraz: $activeName"
         } else {
-            "Ręczny • $activeName"
+            activeName
         }
     }
 

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ujednolicone promienie zaokraglen (system 4-stopniowy) -->
+    <!-- 1. Panele glowne, sekcje ustawien, karty zbiorcze, Bottom Sheety i zewnetrzne ramy widgetow -->
+    <dimen name="radius_panel">24dp</dimen>
+    <dimen name="radius_panel_inner">23dp</dimen>
+
+    <!-- 2. Karty suplementow, kafelki bento 2x2, kafelki i panele wewnetrzne widgetow -->
+    <dimen name="radius_card">16dp</dimen>
+    <dimen name="radius_card_inner">15dp</dimen>
+
+    <!-- 3. Mniejsze elementy wewnetrzne, pola tekstowe, przyciski prostokatne i probki motywow -->
+    <dimen name="radius_control">12dp</dimen>
+
+    <!-- 4. Pigulki, badge, paski postepu i zaokraglone przelaczniki -->
+    <dimen name="radius_pill">999dp</dimen>
+</resources>

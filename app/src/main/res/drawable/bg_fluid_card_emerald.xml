@@ -6,6 +6,6 @@
         android:centerColor="#CC10222B"
         android:endColor="#CC0E1924"
         android:type="linear" />
-    <corners android:radius="20dp" />
+    <corners android:radius="@dimen/radius_card" />
     <stroke android:width="1.2dp" android:color="#6634D399" />
 </shape>

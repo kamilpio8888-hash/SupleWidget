@@ -240,12 +240,14 @@ object GoogleWebBarcodeDialog {
 
         val tvTitle = TextView(context).apply {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            text = "🌐 Auto-import z Google ($barcode)"
+            text = "Auto-import z Google ($barcode)"
             textSize = 13f
+            gravity = Gravity.CENTER_VERTICAL
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#F8FAFC"))
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
+            SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_globe, "#38BDF8", sizeDp = 15, paddingDp = 6)
         }
 
         val btnRescan = AppCompatButton(context).apply {
@@ -253,12 +255,13 @@ object GoogleWebBarcodeDialog {
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 (32 * d).toInt()
             ).apply { marginEnd = (6 * d).toInt() }
-            text = "🔄 Odczytaj"
+            text = "Odczytaj"
             textSize = 11f
             isAllCaps = false
             setPadding((10 * d).toInt(), 0, (10 * d).toInt(), 0)
             setTextColor(Color.parseColor("#7DD3FC"))
             setBackgroundResource(R.drawable.bg_card_pending)
+            SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_cycle, "#7DD3FC", sizeDp = 13, paddingDp = 5)
         }
 
         val btnClose = AppCompatButton(context).apply {
@@ -337,7 +340,7 @@ object GoogleWebBarcodeDialog {
             }
 
             if (candidates.isEmpty()) {
-                tvExtractStatus.text = "ℹ Jeśli wyniki są już widoczne, dotknij „🔄 Odczytaj” u góry (albo kliknij wybrany sklep i potem „🔄 Odczytaj”)."
+                tvExtractStatus.text = "Jeśli wyniki są już widoczne, dotknij „Odczytaj” u góry (albo kliknij wybrany sklep i potem „Odczytaj”)."
                 tvExtractStatus.setTextColor(Color.parseColor("#94A3B8"))
                 return
             }
@@ -379,13 +382,15 @@ object GoogleWebBarcodeDialog {
                 })
 
                 card.addView(TextView(context).apply {
-                    val doseTag = if (draft.doseConfirmedFromSource) "💊 Dawka:" else "💊 Sugerowana dawka:"
+                    val doseTag = if (draft.doseConfirmedFromSource) "Dawka:" else "Sugerowana dawka:"
                     text = "$doseTag ${draft.effectiveDoseLabel()}"
                     textSize = 11.5f
+                    gravity = Gravity.CENTER_VERTICAL
                     setTypeface(null, Typeface.BOLD)
                     setTextColor(Color.parseColor("#7DD3FC"))
                     maxLines = 1
                     ellipsize = TextUtils.TruncateAt.END
+                    SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_pill, "#7DD3FC", sizeDp = 12, paddingDp = 5)
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT

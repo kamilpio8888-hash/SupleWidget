@@ -4,5 +4,5 @@
         android:angle="0"
         android:startColor="#10B981"
         android:endColor="#0EA5E9" />
-    <corners android:radius="11dp" />
+    <corners android:radius="@dimen/radius_control" />
 </shape>

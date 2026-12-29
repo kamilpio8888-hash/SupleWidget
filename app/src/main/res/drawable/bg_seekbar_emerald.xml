@@ -3,7 +3,7 @@
     <item android:id="@android:id/background" android:gravity="center_vertical">
         <shape android:shape="rectangle">
             <size android:height="6dp" />
-            <corners android:radius="99dp" />
+            <corners android:radius="@dimen/radius_pill" />
             <solid android:color="#1E324B" />
         </shape>
     </item>
@@ -11,7 +11,7 @@
         <clip>
             <shape android:shape="rectangle">
                 <size android:height="6dp" />
-                <corners android:radius="99dp" />
+                <corners android:radius="@dimen/radius_pill" />
                 <gradient
                     android:angle="0"
                     android:startColor="#10B981"

@@ -189,16 +189,16 @@ class SeasonalThemeModeTest {
             seasonalThemeMode = SeasonalThemeMode.AUTO,
             autoSeasonalThemeEnabled = true
         )
-        assertEquals("Auto sezonowy • Teraz: Zimowy mróz", autoSettings.formatThemeEntrySummary(dec28))
-        assertEquals("Auto sezonowy • Teraz: Nowy Rok", autoSettings.formatThemeEntrySummary(dec31))
-        assertEquals("Auto sezonowy • Teraz: Klasyczny", autoSettings.formatThemeEntrySummary(may15))
+        assertEquals("Teraz: Zimowy mróz", autoSettings.formatThemeEntrySummary(dec28))
+        assertEquals("Teraz: Nowy Rok", autoSettings.formatThemeEntrySummary(dec31))
+        assertEquals("Teraz: Klasyczny", autoSettings.formatThemeEntrySummary(may15))
 
         // Klikniecie kafelka Nowy Rok automatycznie wylacza AUTO
         val manualNewYear = autoSettings.withManualThemeSelection(AppThemeMode.NEW_YEAR)
         assertEquals(SeasonalThemeMode.NEW_YEAR, manualNewYear.seasonalThemeMode)
         org.junit.Assert.assertFalse(manualNewYear.autoSeasonalThemeEnabled)
         assertEquals(AppThemeMode.NEW_YEAR, manualNewYear.effectiveThemeMode(may15))
-        assertEquals("Ręczny • Nowy Rok", manualNewYear.formatThemeEntrySummary(may15))
+        assertEquals("Nowy Rok", manualNewYear.formatThemeEntrySummary(may15))
 
         // Klikniecie kafelka Lampki (CHRISTMAS) wylacza AUTO i zachowuje motyw CHRISTMAS niezaleznie od daty
         val manualChristmas = autoSettings.withManualThemeSelection(AppThemeMode.CHRISTMAS)
@@ -207,7 +207,7 @@ class SeasonalThemeModeTest {
         org.junit.Assert.assertFalse(manualChristmas.autoSeasonalThemeEnabled)
         assertEquals(AppThemeMode.CHRISTMAS, manualChristmas.effectiveThemeMode(dec31))
         assertEquals(AppThemeMode.CHRISTMAS, manualChristmas.effectiveThemeMode(may15))
-        assertEquals("Ręczny • Lampki", manualChristmas.formatThemeEntrySummary(dec31))
+        assertEquals("Lampki", manualChristmas.formatThemeEntrySummary(dec31))
 
         // Ponowne wlaczenie przelacznika Auto sezonowy przywraca logike kalendarzowa
         val backToAuto = manualChristmas.withAutoSeasonalEnabled(true, dec31)

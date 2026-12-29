@@ -16,6 +16,7 @@ import android.widget.TextView
 import androidx.appcompat.widget.AppCompatButton
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -109,6 +110,27 @@ object SupleSheetUi {
         }
     }
 
+    fun setCompoundIconStart(
+        textView: TextView,
+        iconRes: Int?,
+        tintHex: String,
+        sizeDp: Int = 15,
+        paddingDp: Int = 6
+    ) {
+        if (iconRes == null) {
+            textView.setCompoundDrawablesRelative(null, null, null, null)
+            return
+        }
+        val d = textView.resources.displayMetrics.density
+        val px = (sizeDp * d).toInt().coerceAtLeast(1)
+        val drawable = ContextCompat.getDrawable(textView.context, iconRes)?.mutate() ?: return
+        val wrapped = DrawableCompat.wrap(drawable)
+        DrawableCompat.setTint(wrapped, Color.parseColor(tintHex))
+        wrapped.setBounds(0, 0, px, px)
+        textView.compoundDrawablePadding = (paddingDp * d).toInt()
+        textView.setCompoundDrawablesRelative(wrapped, null, null, null)
+    }
+
     fun createSheet(
         context: Context,
         title: String,
@@ -118,7 +140,9 @@ object SupleSheetUi {
         actions: List<SheetAction> = emptyList(),
         cancelable: Boolean = true,
         wrapInScroll: Boolean = true,
-        showCloseButton: Boolean = true
+        showCloseButton: Boolean = true,
+        titleIconRes: Int? = null,
+        titleIconTintHex: String = "#34D399"
     ): BottomSheetDialog {
         val d = context.resources.displayMetrics.density
         val dialog = BottomSheetDialog(context, R.style.Theme_SupleWidget_BottomSheet)
@@ -155,6 +179,15 @@ object SupleSheetUi {
         val titleLine = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+        }
+        if (titleIconRes != null) {
+            titleLine.addView(ImageView(context).apply {
+                layoutParams = LinearLayout.LayoutParams((20 * d).toInt(), (20 * d).toInt()).apply {
+                    marginEnd = (8 * d).toInt()
+                }
+                setImageResource(titleIconRes)
+                ImageViewCompat.setImageTintList(this, ColorStateList.valueOf(Color.parseColor(titleIconTintHex)))
+            })
         }
         titleLine.addView(TextView(context).apply {
             text = title
@@ -328,7 +361,9 @@ object SupleSheetUi {
         title: String,
         message: String,
         subtitle: String? = null,
-        actions: List<SheetAction> = listOf(SheetAction("OK", SheetActionStyle.PRIMARY))
+        actions: List<SheetAction> = listOf(SheetAction("OK", SheetActionStyle.PRIMARY)),
+        titleIconRes: Int? = null,
+        titleIconTintHex: String = "#34D399"
     ): BottomSheetDialog {
         val d = context.resources.displayMetrics.density
         val box = LinearLayout(context).apply {
@@ -352,7 +387,9 @@ object SupleSheetUi {
             title = title,
             subtitle = subtitle,
             bodyView = box,
-            actions = actions
+            actions = actions,
+            titleIconRes = titleIconRes,
+            titleIconTintHex = titleIconTintHex
         )
         dialog.show()
         return dialog
@@ -363,6 +400,9 @@ object SupleSheetUi {
         title: String,
         subtitle: String? = null,
         items: List<Pair<String, String>>,
+        titleIconRes: Int? = null,
+        titleIconTintHex: String = "#34D399",
+        itemIcons: List<Pair<Int, String>?>? = null,
         onSelect: (Int) -> Unit
     ): BottomSheetDialog {
         val d = context.resources.displayMetrics.density
@@ -374,12 +414,15 @@ object SupleSheetUi {
         val group = createGroupCard(context, null)
         items.forEachIndexed { idx, (label, sub) ->
             if (idx > 0) group.addView(createDivider(context))
+            val iconSpec = itemIcons?.getOrNull(idx)
             group.addView(
                 createChevronRow(
                     context = context,
                     iconText = null,
                     title = label,
-                    subtitle = sub.ifBlank { null }
+                    subtitle = sub.ifBlank { null },
+                    iconRes = iconSpec?.first,
+                    iconTintHex = iconSpec?.second ?: "#38BDF8"
                 ) {
                     dialogRef?.dismiss()
                     onSelect(idx)
@@ -392,7 +435,9 @@ object SupleSheetUi {
             title = title,
             subtitle = subtitle,
             bodyView = box,
-            actions = listOf(SheetAction("Anuluj", SheetActionStyle.SECONDARY))
+            actions = listOf(SheetAction("Anuluj", SheetActionStyle.SECONDARY)),
+            titleIconRes = titleIconRes,
+            titleIconTintHex = titleIconTintHex
         )
         dialogRef = dialog
         dialog.show()

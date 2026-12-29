@@ -24,7 +24,7 @@ class DueEdgeGlowView @JvmOverloads constructor(
     defStyleAttr: Int = 0
 ) : View(context, attrs, defStyleAttr) {
 
-    var cornerRadiusDp: Float = 20f
+    var cornerRadiusDp: Float = 16f
         set(value) {
             field = value
             invalidate()

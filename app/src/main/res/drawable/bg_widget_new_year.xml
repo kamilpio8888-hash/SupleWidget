@@ -9,7 +9,7 @@
                 android:centerColor="#F7080F1C"
                 android:endColor="#FA03060E"
                 android:type="linear" />
-            <corners android:radius="24dp" />
+            <corners android:radius="@dimen/radius_panel" />
             <stroke android:width="1dp" android:color="#55D4AF37" />
         </shape>
     </item>
@@ -24,7 +24,7 @@
                 android:startColor="#0002050A"
                 android:centerColor="#1602050A"
                 android:endColor="#4802040A" />
-            <corners android:radius="24dp" />
+            <corners android:radius="@dimen/radius_panel" />
         </shape>
     </item>
     <!-- Delikatna, nieruchoma poswiata ambientowa w prawym gornym pasie (szampanskie zloto) -->
@@ -38,7 +38,7 @@
                 android:startColor="#24F5C542"
                 android:centerColor="#0FF5D07A"
                 android:endColor="#00040811" />
-            <corners android:radius="24dp" />
+            <corners android:radius="@dimen/radius_panel" />
         </shape>
     </item>
     <!-- Subtelna poswiata ambientowa w lewym gornym narozniku (turkus) -->
@@ -52,7 +52,7 @@
                 android:startColor="#1C2DD4BF"
                 android:centerColor="#0B2DD4BF"
                 android:endColor="#00040811" />
-            <corners android:radius="24dp" />
+            <corners android:radius="@dimen/radius_panel" />
         </shape>
     </item>
     <!-- Subtelny cieply akcent ambientowy w prawym dolnym narozniku -->
@@ -66,7 +66,7 @@
                 android:startColor="#16FBBF24"
                 android:centerColor="#08FBBF24"
                 android:endColor="#00040811" />
-            <corners android:radius="24dp" />
+            <corners android:radius="@dimen/radius_panel" />
         </shape>
     </item>
 </layer-list>

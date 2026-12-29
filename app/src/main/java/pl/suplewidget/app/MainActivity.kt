@@ -102,7 +102,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvHeroStreak: TextView
     private lateinit var tvHeroBest: TextView
     private lateinit var tvHeroRegularity: TextView
-    private lateinit var btnStreakFreeze: AppCompatButton
+    private lateinit var btnStreakFreeze: LinearLayout
+    private lateinit var ivStreakFreezeIcon: ImageView
+    private lateinit var tvStreakFreezeLabel: TextView
     private var latestAvailableUpdate: ReleaseUpdateInfo? = null
 
     private lateinit var panelGroupCheckIn: LinearLayout
@@ -349,6 +351,8 @@ class MainActivity : AppCompatActivity() {
         tvHeroBest = findViewById(R.id.tv_hero_best)
         tvHeroRegularity = findViewById(R.id.tv_hero_regularity)
         btnStreakFreeze = findViewById(R.id.btn_streak_freeze)
+        ivStreakFreezeIcon = findViewById(R.id.iv_streak_freeze_icon)
+        tvStreakFreezeLabel = findViewById(R.id.tv_streak_freeze_label)
 
         panelGroupCheckIn = findViewById(R.id.panel_group_checkin)
         groupCheckInButtonsContainer = findViewById(R.id.group_checkin_buttons_container)
@@ -542,9 +546,11 @@ class MainActivity : AppCompatActivity() {
                     val latestInfo = if (result.latestTag.isNotBlank()) " (${result.latestTag})" else ""
                     SupleSheetUi.showInfoSheet(
                         context = this,
-                        title = "✓ Aplikacja jest aktualna",
+                        title = "Aplikacja jest aktualna",
                         subtitle = "SupleWidget v$currentVer$latestInfo",
-                        message = "Korzystasz z najnowszej opublikowanej wersji SupleWidget z GitHub Releases."
+                        message = "Korzystasz z najnowszej opublikowanej wersji SupleWidget z GitHub Releases.",
+                        titleIconRes = R.drawable.ic_ui_update,
+                        titleIconTintHex = "#34D399"
                     )
                 }
                 is UpdateCheckResult.NoReleaseAvailable -> {
@@ -642,14 +648,9 @@ class MainActivity : AppCompatActivity() {
             setBackgroundResource(R.drawable.bg_bento_card_accent)
             setPadding((16 * d).toInt(), (14 * d).toInt(), (16 * d).toInt(), (14 * d).toInt())
         }
-        heroCard.addView(TextView(this).apply {
-            text = "❄️"
-            textSize = 28f
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { marginEnd = (14 * d).toInt() }
-        })
+        heroCard.addView(
+            SupleSheetUi.createIconBadge(this, R.drawable.ic_ui_snowflake, "#7DD3FC", sizeDp = 42)
+        )
         val heroCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
@@ -679,7 +680,7 @@ class MainActivity : AppCompatActivity() {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 (44 * d).toInt()
             ).apply { topMargin = (12 * d).toInt() }
-            text = if (todayFrozen) "🔓 Odmroź dzisiejszy dzień (zwróci zamrożenie)" else "❄️ Zamroź dzisiaj ($remaining dostępne)"
+            text = if (todayFrozen) "Odmroź dzisiejszy dzień (zwróci zamrożenie)" else "Zamroź dzisiaj ($remaining dostępne)"
             textSize = 12.5f
             isAllCaps = false
             setTypeface(null, Typeface.BOLD)
@@ -694,7 +695,7 @@ class MainActivity : AppCompatActivity() {
                 dialogRef?.dismiss()
                 Toast.makeText(
                     this@MainActivity,
-                    if (nowFrozen) "❄️ Dzisiejszy dzień zamrożony — passa bezpieczna!" else "Odmrożono dzisiejszy dzień",
+                    if (nowFrozen) "Dzisiejszy dzień zamrożony — passa bezpieczna!" else "Odmrożono dzisiejszy dzień",
                     Toast.LENGTH_SHORT
                 ).show()
             }
@@ -707,7 +708,7 @@ class MainActivity : AppCompatActivity() {
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     (42 * d).toInt()
                 ).apply { topMargin = (8 * d).toInt() }
-                text = if (yesterdayFrozen) "🔓 Odmroź wczorajszy dzień" else "🛡 Uratuj passę — zamroź wczoraj"
+                text = if (yesterdayFrozen) "Odmroź wczorajszy dzień" else "Uratuj passę — zamroź wczoraj"
                 textSize = 12.5f
                 isAllCaps = false
                 setTypeface(null, Typeface.BOLD)
@@ -722,7 +723,7 @@ class MainActivity : AppCompatActivity() {
                     dialogRef?.dismiss()
                     Toast.makeText(
                         this@MainActivity,
-                        if (nowFrozen) "❄️ Wczorajszy dzień zamrożony — passa uratowana!" else "Odmrożono wczorajszy dzień",
+                        if (nowFrozen) "Wczorajszy dzień zamrożony — passa uratowana!" else "Odmrożono wczorajszy dzień",
                         Toast.LENGTH_SHORT
                     ).show()
                 }
@@ -738,17 +739,18 @@ class MainActivity : AppCompatActivity() {
         }
         val (travelRow, _) = SupleSheetUi.createToggleRow(
             context = this,
-            iconText = "✈️",
             title = "Tryb wyjazdu / choroby",
             subtitle = "Automatycznie pauzuje passę aż do powrotu",
-            checked = travelMode
+            checked = travelMode,
+            iconRes = R.drawable.ic_ui_plane,
+            iconTintHex = "#38BDF8"
         ) { checked ->
             repo.setTravelMode(checked, today)
             HapticHelper.triggerClick(this@MainActivity)
             refreshAll()
             Toast.makeText(
                 this@MainActivity,
-                if (checked) "✈️ Tryb wyjazdu włączony — passa wstrzymana" else "Tryb wyjazdu wyłączony — wracamy do passy!",
+                if (checked) "Tryb wyjazdu włączony — passa wstrzymana" else "Tryb wyjazdu wyłączony — wracamy do passy!",
                 Toast.LENGTH_SHORT
             ).show()
         }
@@ -757,10 +759,12 @@ class MainActivity : AppCompatActivity() {
 
         val dialog = SupleSheetUi.createSheet(
             context = this,
-            title = "❄️ Zamrożenie passy",
+            title = "Zamrożenie passy",
             subtitle = "Ochrona serii i tryb wyjazdu",
             bodyView = root,
-            actions = listOf(SheetAction("Gotowe", SheetActionStyle.PRIMARY))
+            actions = listOf(SheetAction("Gotowe", SheetActionStyle.PRIMARY)),
+            titleIconRes = R.drawable.ic_ui_snowflake,
+            titleIconTintHex = "#7DD3FC"
         )
         dialogRef = dialog
         dialog.show()
@@ -968,6 +972,11 @@ class MainActivity : AppCompatActivity() {
         val todayFrozen = todaySummary.isFrozen || repo.isExplicitlyFrozen(today)
         val waterVisible = settings.waterTrackerEnabled
 
+        val streakIconRes = if (todayFrozen || travelOn) R.drawable.ic_ui_snowflake else R.drawable.ic_ui_flame
+        val streakIconTint = if (todayFrozen || travelOn) "#7DD3FC" else "#FB923C"
+        SupleSheetUi.setCompoundIconStart(tvHeroStreak, streakIconRes, streakIconTint, sizeDp = 13, paddingDp = 5)
+        SupleSheetUi.setCompoundIconStart(tvHeroBest, R.drawable.ic_ui_trophy, "#FBBF24", sizeDp = 13, paddingDp = 5)
+
         // Adaptacyjny układ górnego bloku: 2 kolumny z wodą lub pełna szerokość ze wyśrodkowaną kolumną statystyk
         if (waterVisible) {
             heroProgressCard.orientation = LinearLayout.VERTICAL
@@ -977,12 +986,8 @@ class MainActivity : AppCompatActivity() {
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = (8 * d).toInt() }
             heroStreakBlock.gravity = Gravity.CENTER
-            tvHeroStreak.text = if (todayFrozen || travelOn) {
-                "❄️ ${PolishDateLabels.formatDays(streak)}"
-            } else {
-                "🔥 ${PolishDateLabels.formatDays(streak)}"
-            }
-            tvHeroBest.text = "🏆 Rekord: ${PolishDateLabels.formatDays(best)}"
+            tvHeroStreak.text = PolishDateLabels.formatDays(streak)
+            tvHeroBest.text = "Rekord: ${PolishDateLabels.formatDays(best)}"
             tvHeroBest.visibility = View.VISIBLE
             tvHeroRegularity.text = "Miesiąc: $monthlyPct%"
             tvHeroRegularity.visibility = View.VISIBLE
@@ -995,27 +1000,29 @@ class MainActivity : AppCompatActivity() {
                 1f
             ).apply { marginStart = (16 * d).toInt() }
             heroStreakBlock.gravity = Gravity.CENTER
-            tvHeroStreak.text = if (todayFrozen || travelOn) {
-                "❄️ ${PolishDateLabels.formatDays(streak).uppercase()} PASSA"
-            } else {
-                "🔥 ${PolishDateLabels.formatDays(streak).uppercase()} PASSA"
-            }
-            tvHeroBest.text = "🏆 Rekord: ${PolishDateLabels.formatDays(best)} • Miesiąc: $monthlyPct%"
+            tvHeroStreak.text = "${PolishDateLabels.formatDays(streak).uppercase()} PASSA"
+            tvHeroBest.text = "Rekord: ${PolishDateLabels.formatDays(best)} • Miesiąc: $monthlyPct%"
             tvHeroBest.visibility = View.VISIBLE
             tvHeroRegularity.visibility = View.GONE
         }
 
         when {
             travelOn -> {
-                btnStreakFreeze.text = "✈️ Wyjazd"
+                ivStreakFreezeIcon.setImageResource(R.drawable.ic_ui_plane)
+                ImageViewCompat.setImageTintList(ivStreakFreezeIcon, ColorStateList.valueOf(Color.parseColor("#E0F2FE")))
+                tvStreakFreezeLabel.text = "Wyjazd"
                 btnStreakFreeze.setBackgroundResource(R.drawable.bg_btn_freeze_active)
             }
             todayFrozen -> {
-                btnStreakFreeze.text = "❄️ Zamr."
+                ivStreakFreezeIcon.setImageResource(R.drawable.ic_ui_snowflake)
+                ImageViewCompat.setImageTintList(ivStreakFreezeIcon, ColorStateList.valueOf(Color.parseColor("#E0F2FE")))
+                tvStreakFreezeLabel.text = "Zamr."
                 btnStreakFreeze.setBackgroundResource(R.drawable.bg_btn_freeze_active)
             }
             else -> {
-                btnStreakFreeze.text = "❄️ Zamroź ($freezesLeft)"
+                ivStreakFreezeIcon.setImageResource(R.drawable.ic_ui_snowflake)
+                ImageViewCompat.setImageTintList(ivStreakFreezeIcon, ColorStateList.valueOf(Color.parseColor("#BAE6FD")))
+                tvStreakFreezeLabel.text = "Zamroź ($freezesLeft)"
                 btnStreakFreeze.setBackgroundResource(R.drawable.bg_btn_freeze)
             }
         }
@@ -1304,7 +1311,7 @@ class MainActivity : AppCompatActivity() {
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { topMargin = (9 * d).toInt() }
-                text = "✋ Przytrzymaj i przeciągnij kartę, aby zmienić kolejność na widgecie"
+                text = "Przytrzymaj i przeciągnij kartę, aby zmienić kolejność na widgecie"
                 textSize = 10.5f
                 gravity = Gravity.CENTER
                 setTextColor(Color.parseColor("#64748B"))
@@ -1325,12 +1332,14 @@ class MainActivity : AppCompatActivity() {
         }
 
         welcomeCard.addView(TextView(this).apply {
-            text = "✨ SZYBKI START"
+            text = "SZYBKI START"
             textSize = 10f
+            gravity = Gravity.CENTER_VERTICAL
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#34D399"))
             setBackgroundResource(R.drawable.bg_version_badge)
             setPadding((9 * d).toInt(), (3 * d).toInt(), (9 * d).toInt(), (3 * d).toInt())
+            SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_sparkles, "#34D399", sizeDp = 12, paddingDp = 4)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -1644,12 +1653,14 @@ class MainActivity : AppCompatActivity() {
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { marginEnd = (5 * d).toInt() }
-                text = if (showDueGlow) "📦 ${item.bundledItems.size}" else "📦 ${item.bundledItems.size} w 1"
+                text = if (showDueGlow) "${item.bundledItems.size}" else "${item.bundledItems.size} w 1"
                 textSize = 10f
+                gravity = Gravity.CENTER_VERTICAL
                 setTypeface(null, Typeface.BOLD)
                 setTextColor(Color.parseColor("#7DD3FC"))
                 setBackgroundResource(R.drawable.bg_pill_neutral)
                 setPadding((7 * d).toInt(), (3 * d).toInt(), (7 * d).toInt(), (3 * d).toInt())
+                SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_package, "#7DD3FC", sizeDp = 11, paddingDp = 4)
                 setOnClickListener { showBundleContentsDialog(item) }
             }
             topRow.addView(badgeBundle)
@@ -2128,20 +2139,24 @@ class MainActivity : AppCompatActivity() {
                 "#FBBF24"
             )
             isPartial -> Triple("$count/$target", R.drawable.bg_pill_amber, "#FBBF24")
-            nextResolved != null && nextResolved.isLearned -> Triple("🧠 ~${nextResolved.formattedHabitTime()}", R.drawable.bg_pill_neutral, "#7DD3FC")
-            nextResolved != null -> Triple("⏰ ${nextResolved.formattedHabitTime()}", R.drawable.bg_pill_neutral, "#CBD5E1")
+            nextResolved != null && nextResolved.isLearned -> Triple("~${nextResolved.formattedHabitTime()}", R.drawable.bg_pill_neutral, "#7DD3FC")
+            nextResolved != null -> Triple(nextResolved.formattedHabitTime(), R.drawable.bg_pill_neutral, "#CBD5E1")
             else -> Triple("Czeka", R.drawable.bg_pill_neutral, "#94A3B8")
         }
 
         val tvPill = TextView(this).apply {
             text = pillText
             textSize = 10.5f
+            gravity = Gravity.CENTER_VERTICAL
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor(pillColor))
             setBackgroundResource(pillBg)
             setPadding((8 * d).toInt(), (3 * d).toInt(), (8 * d).toInt(), (3 * d).toInt())
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
+            if (activeToday && !isDone && !isPartial && nextResolved != null) {
+                SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_clock, pillColor, sizeDp = 11, paddingDp = 4)
+            }
             visibility = if (hideRedundantMultiDoseTimePill) View.GONE else View.VISIBLE
         }
 
@@ -2205,7 +2220,7 @@ class MainActivity : AppCompatActivity() {
         wrapper.addView(card)
         wrapper.addView(
             DueEdgeGlowView(this).apply {
-                cornerRadiusDp = 20f
+                cornerRadiusDp = resources.getDimension(R.dimen.radius_card) / d
                 layoutParams = FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT,
                     FrameLayout.LayoutParams.MATCH_PARENT
@@ -2441,10 +2456,11 @@ class MainActivity : AppCompatActivity() {
         }
         val (rowShowWater, _) = SupleSheetUi.createToggleRow(
             context = this,
-            iconText = "💧",
             title = "Pokaż w aplikacji i na widgecie 4×2",
             subtitle = if (avg7 > 0) "Średnia z 7 dni: $avg7 ml / dzień" else "Resetuje się automatycznie o północy",
-            checked = s.waterTrackerEnabled
+            checked = s.waterTrackerEnabled,
+            iconRes = R.drawable.ic_ui_water,
+            iconTintHex = "#38BDF8"
         ) { checked ->
             s = repo.getSettings().copy(waterTrackerEnabled = checked)
             repo.saveSettings(s)
@@ -2473,10 +2489,12 @@ class MainActivity : AppCompatActivity() {
 
         SupleSheetUi.createSheet(
             context = this,
-            title = "💧 Nawodnienie",
+            title = "Nawodnienie",
             subtitle = "Dziś wypito: $curToday / ${s.waterDailyGoalMl} ml",
             bodyView = root,
-            actions = actions
+            actions = actions,
+            titleIconRes = R.drawable.ic_ui_water,
+            titleIconTintHex = "#38BDF8"
         ).show()
     }
 
@@ -2495,12 +2513,16 @@ class MainActivity : AppCompatActivity() {
             setPadding((16 * d).toInt(), (2 * d).toInt(), (16 * d).toInt(), (8 * d).toInt())
         }
 
-        fun addSectionTitle(title: String, colorHex: String) {
+        fun addSectionTitle(title: String, colorHex: String, iconRes: Int? = null) {
             root.addView(TextView(this).apply {
                 text = title
                 textSize = 12.5f
+                gravity = Gravity.CENTER_VERTICAL
                 setTypeface(null, Typeface.BOLD)
                 setTextColor(Color.parseColor(colorHex))
+                if (iconRes != null) {
+                    SupleSheetUi.setCompoundIconStart(this, iconRes, colorHex, sizeDp = 14, paddingDp = 6)
+                }
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
@@ -2537,7 +2559,11 @@ class MainActivity : AppCompatActivity() {
         }
 
         if (report.overlaps.isNotEmpty()) {
-            addSectionTitle("📊 Sumowanie składników i limity dzienne", if (report.hasLimitWarnings) "#FCA5A5" else "#7DD3FC")
+            addSectionTitle(
+                "Sumowanie składników i limity dzienne",
+                if (report.hasLimitWarnings) "#FCA5A5" else "#7DD3FC",
+                R.drawable.ic_ui_chart
+            )
             report.overlaps.forEach { ov ->
                 val bgRes = when {
                     ov.isOverLimit -> R.drawable.bg_interaction_conflict
@@ -2681,12 +2707,12 @@ class MainActivity : AppCompatActivity() {
         }
 
         if (report.synergies.isNotEmpty()) {
-            addSectionTitle("✨ Synergie (dobre połączenia)", "#34D399")
+            addSectionTitle("Synergie (dobre połączenia)", "#34D399", R.drawable.ic_ui_sparkles)
             report.synergies.forEach { addFindingCard(it, R.drawable.bg_interaction_synergy, "#6EE7B7") }
         }
 
         if (report.tips.isNotEmpty()) {
-            addSectionTitle("💡 Wskazówki dla Twojego zestawu", "#7DD3FC")
+            addSectionTitle("Wskazówki dla Twojego zestawu", "#7DD3FC", R.drawable.ic_ui_bulb)
             report.tips.forEach { addFindingCard(it, R.drawable.bg_fluid_glass_panel, "#F8FAFC") }
         }
 
@@ -2696,7 +2722,7 @@ class MainActivity : AppCompatActivity() {
             val blocksText = item.orderedTimeBlocks().joinToString(", ") { "${it.emoji} ${it.shortLabel}" }
             val tagsText = if (tags.isEmpty()) "ogólny suplement" else tags.joinToString(", ") { it.displayName }
             val bundleNote = if (item.hasBundle()) " [${item.bundledItems.size} w 1: ${item.bundleNamesList()}]" else ""
-            val cycleNote = if (!item.isCycleOn(today)) " [⏸ przerwa w cyklu]" else ""
+            val cycleNote = if (!item.isCycleOn(today)) " [przerwa w cyklu]" else ""
             root.addView(TextView(this).apply {
                 text = "• ${item.name}$bundleNote$cycleNote ($blocksText) → $tagsText"
                 textSize = 11f
@@ -2712,7 +2738,7 @@ class MainActivity : AppCompatActivity() {
         val sheetActions = mutableListOf<SheetAction>()
         if (fixableConflicts.isNotEmpty()) {
             sheetActions.add(
-                SheetAction("⚡ Rozdziel pory automatycznie", SheetActionStyle.PRIMARY) {
+                SheetAction("Rozdziel pory automatycznie", SheetActionStyle.PRIMARY) {
                     var movedCount = 0
                     fixableConflicts.forEach { conf ->
                         val targetId = conf.secondaryItemId ?: return@forEach
@@ -2740,10 +2766,12 @@ class MainActivity : AppCompatActivity() {
 
         SupleSheetUi.createSheet(
             context = this,
-            title = "🧪 Składniki i łączenie",
+            title = "Składniki i łączenie",
             subtitle = "Sumy dzienne, limity (UL), konflikty i synergie",
             bodyView = root,
-            actions = sheetActions
+            actions = sheetActions,
+            titleIconRes = R.drawable.ic_ui_flask,
+            titleIconTintHex = "#34D399"
         ).show()
     }
 
@@ -2939,16 +2967,24 @@ class MainActivity : AppCompatActivity() {
         }
 
         val items = listOf(
-            Pair("🔄 Otwórz nowe opakowanie", "Ustaw zapas na pełne $packSize ${entry.unit}"),
-            Pair("➕ Dodaj opakowanie do zapasu", "+$packSize → ${entry.remaining + packSize} ${entry.unit}"),
-            Pair("✎ Edytuj kafelek „${entry.parentItem.name}”", "Zmień pojemność, dawkę lub próg ostrzegania")
+            Pair("Otwórz nowe opakowanie", "Ustaw zapas na pełne $packSize ${entry.unit}"),
+            Pair("Dodaj opakowanie do zapasu", "+$packSize → ${entry.remaining + packSize} ${entry.unit}"),
+            Pair("Edytuj kafelek „${entry.parentItem.name}”", "Zmień pojemność, dawkę lub próg ostrzegania")
+        )
+        val itemIcons = listOf(
+            Pair(R.drawable.ic_ui_cycle, "#34D399"),
+            Pair(R.drawable.ic_ui_package, "#38BDF8"),
+            Pair(R.drawable.ic_ui_edit, "#94A3B8")
         )
 
         SupleSheetUi.showActionListSheet(
             context = this,
-            title = "📦 Zapas: ${entry.label}",
+            title = "Zapas: ${entry.label}",
             subtitle = "Pozostało ${entry.remaining}/${entry.capacity} ${entry.unit}",
-            items = items
+            items = items,
+            titleIconRes = R.drawable.ic_ui_package,
+            titleIconTintHex = "#38BDF8",
+            itemIcons = itemIcons
         ) { which ->
             when (which) {
                 0 -> {
@@ -3055,11 +3091,15 @@ class MainActivity : AppCompatActivity() {
                 text = if (st == BundledSubStatus.SKIPPED) {
                     "Pominięto dziś (zapas bez zmian)"
                 } else {
-                    "💊 Dawka: ${sub.displayDose()}$unitNote"
+                    "Dawka: ${sub.displayDose()}$unitNote"
                 }
                 textSize = 11.5f
+                gravity = Gravity.CENTER_VERTICAL
                 setTypeface(null, Typeface.BOLD)
                 setTextColor(if (st == BundledSubStatus.SKIPPED) Color.parseColor("#FDE68A") else Color.parseColor("#7DD3FC"))
+                if (st != BundledSubStatus.SKIPPED) {
+                    SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_pill, "#7DD3FC", sizeDp = 13, paddingDp = 5)
+                }
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
@@ -3068,7 +3108,7 @@ class MainActivity : AppCompatActivity() {
             val details = mutableListOf<String>()
             if (sub.stockEnabled) {
                 val cap = maxOf(sub.stockCapacity, sub.stockRemaining, 1)
-                val lowFlag = if (sub.isLowStock(freshItem.targetPerDay, freshItem.lowStockDays)) "⚠ Kończy się: " else "📦 Zapas: "
+                val lowFlag = if (sub.isLowStock(freshItem.targetPerDay, freshItem.lowStockDays)) "Kończy się: " else "Zapas: "
                 details.add("$lowFlag${sub.stockRemaining}/$cap ${sub.stockUnit}")
             }
             val tags = SupplementInteractionEngine.detectTagsForSubItem(sub)
@@ -3105,7 +3145,7 @@ class MainActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams(0, (32 * d).toInt(), 1f).apply {
                     marginEnd = (5 * d).toInt()
                 }
-                text = if (st == BundledSubStatus.TAKEN) "✓ Wzięte" else "○ Odhacz"
+                text = if (st == BundledSubStatus.TAKEN) "✓ Wzięte" else "Odhacz"
                 textSize = 11f
                 isAllCaps = false
                 setTypeface(null, Typeface.BOLD)
@@ -3128,7 +3168,7 @@ class MainActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams(0, (32 * d).toInt(), 1f).apply {
                     marginStart = (5 * d).toInt()
                 }
-                text = if (st == BundledSubStatus.SKIPPED) "↶ Przywróć" else "⊘ Pomiń dziś"
+                text = if (st == BundledSubStatus.SKIPPED) "Przywróć" else "Pomiń dziś"
                 textSize = 11f
                 isAllCaps = false
                 setTypeface(null, Typeface.BOLD)
@@ -3154,7 +3194,7 @@ class MainActivity : AppCompatActivity() {
         val sheetActions = mutableListOf<SheetAction>()
         if (!isDone) {
             sheetActions.add(
-                SheetAction("✓ Zalicz cały zestaw", SheetActionStyle.PRIMARY) {
+                SheetAction("Zalicz cały zestaw", SheetActionStyle.PRIMARY) {
                     repo.setCount(freshItem.id, target, today)
                     HapticHelper.triggerClick(this)
                     NotificationHelper.cancelAllForSupplement(this, freshItem.id)
@@ -3164,7 +3204,7 @@ class MainActivity : AppCompatActivity() {
             )
         }
         sheetActions.add(
-            SheetAction("✎ Edytuj zestaw", if (isDone) SheetActionStyle.PRIMARY else SheetActionStyle.SECONDARY) {
+            SheetAction("Edytuj zestaw", if (isDone) SheetActionStyle.PRIMARY else SheetActionStyle.SECONDARY) {
                 showSupplementEditorDialog(freshItem)
             }
         )
@@ -3172,10 +3212,12 @@ class MainActivity : AppCompatActivity() {
 
         val dialog = SupleSheetUi.createSheet(
             context = this,
-            title = "📦 Zestaw: ${freshItem.name}",
+            title = "Zestaw: ${freshItem.name}",
             subtitle = "${freshItem.bundledItems.size} składników • zestaw lub pojedynczo",
             bodyView = root,
-            actions = sheetActions
+            actions = sheetActions,
+            titleIconRes = R.drawable.ic_ui_package,
+            titleIconTintHex = "#7DD3FC"
         )
         dialogRef = dialog
         dialog.show()
@@ -3526,6 +3568,7 @@ class MainActivity : AppCompatActivity() {
 
         val bentoRow1 = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
+            isBaselineAligned = false
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -3534,7 +3577,8 @@ class MainActivity : AppCompatActivity() {
 
         val cardTheme = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, (126 * d).toInt(), 1f).apply {
+            minimumHeight = (126 * d).toInt()
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
                 marginEnd = (6 * d).toInt()
             }
             setBackgroundResource(R.drawable.bg_obsidian_panel)
@@ -3563,10 +3607,10 @@ class MainActivity : AppCompatActivity() {
             ).apply { topMargin = (8 * d).toInt() }
         })
         tvThemeValue = TextView(this).apply {
-            textSize = 10.5f
+            textSize = 11f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#7DD3FC"))
-            maxLines = 1
+            maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -3592,7 +3636,8 @@ class MainActivity : AppCompatActivity() {
 
         val cardScale = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, (126 * d).toInt(), 1f).apply {
+            minimumHeight = (126 * d).toInt()
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
                 marginStart = (6 * d).toInt()
             }
             setBackgroundResource(R.drawable.bg_obsidian_panel)
@@ -3838,7 +3883,7 @@ class MainActivity : AppCompatActivity() {
         val (rowHighlightDue, _) = SupleSheetUi.createToggleRow(
             context = this,
             title = "Podświetlaj bieżącą porę",
-            subtitle = "Bursztynowa ramka i pigułka ● TERAZ na kafelku w jego porze",
+            subtitle = "Bursztynowa ramka i pigułka ● TERAZ dla bieżącej dawki",
             checked = currentSettings.visualDueHighlightEnabled,
             iconRes = R.drawable.ic_ui_sparkle,
             iconTintHex = "#FBBF24"
@@ -3854,18 +3899,6 @@ class MainActivity : AppCompatActivity() {
             refreshAll(rebuildSettingsTab = false)
         }
         notifGroup.addView(rowHighlightDue)
-        notifGroup.addView(SupleSheetUi.createDivider(this))
-
-        val rowResetLearnedTimes = SupleSheetUi.createChevronRow(
-            context = this,
-            title = "Resetuj wyuczone godziny przypomnień",
-            subtitle = "Czyści profil adaptacyjny — historia dni, passa i suplementy zostają",
-            iconRes = R.drawable.ic_ui_cycle,
-            iconTintHex = "#94A3B8"
-        ) {
-            showResetLearnedTimesSheet()
-        }
-        notifGroup.addView(rowResetLearnedTimes)
         notifGroup.addView(SupleSheetUi.createDivider(this))
 
         val (rowShowWater, _) = SupleSheetUi.createToggleRow(
@@ -3890,7 +3923,7 @@ class MainActivity : AppCompatActivity() {
         val (rowWidgetGroupBtn, _) = SupleSheetUi.createToggleRow(
             context = this,
             title = "Pokaż zbiorczy przycisk pory dnia na widgecie",
-            subtitle = "Np. „✓ Zalicz Wieczór” (znika automatycznie przy ≤ 2 kafelkach)",
+            subtitle = "Np. „✓ Zalicz Wieczór” (znika automatycznie przy maks. 2 kafelkach)",
             checked = currentSettings.groupCheckInEnabled,
             iconRes = R.drawable.ic_ui_sun,
             iconTintHex = "#FBBF24"
@@ -3951,6 +3984,18 @@ class MainActivity : AppCompatActivity() {
         }
         notifGroup.addView(divWaterGoal)
         notifGroup.addView(rowWaterGoal)
+        notifGroup.addView(SupleSheetUi.createDivider(this))
+
+        val rowResetLearnedTimes = SupleSheetUi.createChevronRow(
+            context = this,
+            title = "Resetuj wyuczone godziny przypomnień",
+            subtitle = "Czyści wyuczone godziny — historia dni, passa i suplementy zostają",
+            iconRes = R.drawable.ic_ui_cycle,
+            iconTintHex = "#94A3B8"
+        ) {
+            showResetLearnedTimesSheet()
+        }
+        notifGroup.addView(rowResetLearnedTimes)
         root.addView(notifGroup)
 
         val sysGroup = SupleSheetUi.createGroupCard(this, "System").apply {
@@ -3961,20 +4006,8 @@ class MainActivity : AppCompatActivity() {
             ).apply { topMargin = (12 * d).toInt() }
         }
 
-        sysGroup.addView(
-            SupleSheetUi.createChevronRow(
-                context = this,
-                title = "Dodaj widget 4×2 / 4×1",
-                subtitle = "Przypnij widget na ekran główny",
-                iconRes = R.drawable.ic_ui_widget,
-                iconTintHex = "#818CF8"
-            ) {
-                showPinWidgetsSheet()
-            }
-        )
+        var hasSysPrevRow = false
         if (BuildConfig.ENABLE_SELF_UPDATE) {
-            sysGroup.addView(SupleSheetUi.createDivider(this))
-
             val updRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -4022,9 +4055,12 @@ class MainActivity : AppCompatActivity() {
                 showAppUpdateSheet { refreshBentoDashboard() }
             }
             sysGroup.addView(updRow)
+            hasSysPrevRow = true
         }
 
-        sysGroup.addView(SupleSheetUi.createDivider(this))
+        if (hasSysPrevRow) {
+            sysGroup.addView(SupleSheetUi.createDivider(this))
+        }
         sysGroup.addView(
             SupleSheetUi.createChevronRow(
                 context = this,
@@ -4044,7 +4080,6 @@ class MainActivity : AppCompatActivity() {
                 context = this,
                 title = "O aplikacji",
                 subtitle = "Polityka prywatności, regulamin i licencje",
-                trailingPill = "v$curVer",
                 iconRes = R.drawable.ic_ui_info,
                 iconTintHex = "#94A3B8"
             ) {
@@ -4132,7 +4167,7 @@ class MainActivity : AppCompatActivity() {
         previewWrapper.addView(previewInner)
 
         val previewEdgeGlow = DueEdgeGlowView(this).apply {
-            cornerRadiusDp = 20f
+            cornerRadiusDp = resources.getDimension(R.dimen.radius_card) / d
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
@@ -4243,10 +4278,11 @@ class MainActivity : AppCompatActivity() {
         }
         val (rowOnlyKnown, swOnlyKnown) = SupleSheetUi.createToggleRow(
             context = this,
-            iconText = "🕒",
             title = "Tylko przy znanej godzinie",
             subtitle = "Świeci po wpisaniu godziny lub wyuczeniu nawyku (bez domyślnych 07:00 / 13:00 / 19:00)",
-            checked = currentSettings.visualDueOnlyKnownTimeEnabled
+            checked = currentSettings.visualDueOnlyKnownTimeEnabled,
+            iconRes = R.drawable.ic_ui_clock,
+            iconTintHex = "#38BDF8"
         ) { checked ->
             currentSettings = repo.getSettings().copy(visualDueOnlyKnownTimeEnabled = checked)
             repo.saveSettings(currentSettings)
@@ -4275,10 +4311,12 @@ class MainActivity : AppCompatActivity() {
 
         SupleSheetUi.createSheet(
             context = this,
-            title = "🔔 Tryb przypomnień",
+            title = "Tryb przypomnień",
             subtitle = "Wybierz push, podświetlenie kafelka albo oba naraz",
             bodyView = root,
-            actions = listOf(SheetAction("Gotowe", SheetActionStyle.PRIMARY))
+            actions = listOf(SheetAction("Gotowe", SheetActionStyle.PRIMARY)),
+            titleIconRes = R.drawable.ic_ui_bell,
+            titleIconTintHex = "#38BDF8"
         ).show()
     }
 
@@ -4633,10 +4671,12 @@ class MainActivity : AppCompatActivity() {
 
         SupleSheetUi.createSheet(
             context = this,
-            title = "📐 Skala widgetu",
+            title = "Skala widgetu",
             subtitle = "Rozmiar ikon 3D i nazw na ekranie głównym",
             bodyView = root,
-            actions = listOf(SheetAction("Gotowe", SheetActionStyle.PRIMARY))
+            actions = listOf(SheetAction("Gotowe", SheetActionStyle.PRIMARY)),
+            titleIconRes = R.drawable.ic_ui_scale,
+            titleIconTintHex = "#34D399"
         ).show()
     }
 
@@ -4713,10 +4753,12 @@ class MainActivity : AppCompatActivity() {
 
         val dialog = SupleSheetUi.createSheet(
             context = this,
-            title = "⊞ Widgety na pulpit",
+            title = "Widgety na pulpit",
             subtitle = "Pokazują pierwsze 4 kafelki zgodnie z kolejnością w aplikacji",
             bodyView = root,
-            actions = listOf(SheetAction("Zamknij", SheetActionStyle.SECONDARY))
+            actions = listOf(SheetAction("Zamknij", SheetActionStyle.SECONDARY)),
+            titleIconRes = R.drawable.ic_ui_widget,
+            titleIconTintHex = "#818CF8"
         )
         dialogRef = dialog
         dialog.show()
@@ -4748,9 +4790,10 @@ class MainActivity : AppCompatActivity() {
         actGroup.addView(
             SupleSheetUi.createChevronRow(
                 context = this,
-                iconText = "📤",
                 title = "Eksportuj kopię",
-                subtitle = "Zapisz plik kopii zapasowej w pamięci telefonu lub na Dysku"
+                subtitle = "Zapisz plik kopii zapasowej w pamięci telefonu lub na Dysku",
+                iconRes = R.drawable.ic_ui_export,
+                iconTintHex = "#34D399"
             ) {
                 dialogRef?.dismiss()
                 exportBackupLauncher.launch("SupleWidget-kopia-${LocalDate.now()}.json")
@@ -4760,9 +4803,10 @@ class MainActivity : AppCompatActivity() {
         actGroup.addView(
             SupleSheetUi.createChevronRow(
                 context = this,
-                iconText = "📥",
                 title = "Importuj kopię",
-                subtitle = "Przywróć zapisane suplementy, historię i ustawienia"
+                subtitle = "Przywróć zapisane suplementy, historię i ustawienia",
+                iconRes = R.drawable.ic_ui_import,
+                iconTintHex = "#38BDF8"
             ) {
                 dialogRef?.dismiss()
                 importBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
@@ -4775,7 +4819,9 @@ class MainActivity : AppCompatActivity() {
             title = "Kopia zapasowa",
             subtitle = "Eksport i import lokalnego pliku kopii",
             bodyView = root,
-            actions = listOf(SheetAction("Zamknij", SheetActionStyle.SECONDARY))
+            actions = listOf(SheetAction("Zamknij", SheetActionStyle.SECONDARY)),
+            titleIconRes = R.drawable.ic_ui_backup,
+            titleIconTintHex = "#38BDF8"
         )
         dialogRef = dialog
         dialog.show()
@@ -4826,9 +4872,10 @@ class MainActivity : AppCompatActivity() {
         optGroup.addView(
             SupleSheetUi.createChevronRow(
                 context = this,
-                iconText = "🌐",
                 title = "Otwórz GitHub Releases",
-                subtitle = "Lista wszystkich wydań i zmian"
+                subtitle = "Lista wszystkich wydań i zmian",
+                iconRes = R.drawable.ic_ui_globe,
+                iconTintHex = "#38BDF8"
             ) {
                 openExternalUrl(AppUpdateChecker.RELEASES_URL)
             }
@@ -4838,7 +4885,7 @@ class MainActivity : AppCompatActivity() {
         val primaryLabel = if (pending != null) "Pobierz APK" else "Sprawdź teraz"
         SupleSheetUi.createSheet(
             context = this,
-            title = "↻ Aktualizacja",
+            title = "Aktualizacja",
             subtitle = "GitHub Releases • wersja v$curVer",
             bodyView = root,
             actions = listOf(
@@ -4851,7 +4898,9 @@ class MainActivity : AppCompatActivity() {
                     onChanged()
                 },
                 SheetAction("Zamknij", SheetActionStyle.SECONDARY)
-            )
+            ),
+            titleIconRes = R.drawable.ic_ui_update,
+            titleIconTintHex = "#38BDF8"
         ).show()
     }
 
@@ -4925,9 +4974,10 @@ class MainActivity : AppCompatActivity() {
         legalGroup.addView(
             SupleSheetUi.createChevronRow(
                 context = this,
-                iconText = "🔒",
                 title = "Polityka prywatności",
-                subtitle = "kamilpio8888-hash.github.io/SupleWidget/privacy.html"
+                subtitle = "kamilpio8888-hash.github.io/SupleWidget/privacy.html",
+                iconRes = R.drawable.ic_ui_shield,
+                iconTintHex = "#34D399"
             ) {
                 openExternalUrl(PRIVACY_POLICY_URL)
             }
@@ -4936,9 +4986,10 @@ class MainActivity : AppCompatActivity() {
         legalGroup.addView(
             SupleSheetUi.createChevronRow(
                 context = this,
-                iconText = "📄",
                 title = "Regulamin",
-                subtitle = "kamilpio8888-hash.github.io/SupleWidget/terms.html"
+                subtitle = "kamilpio8888-hash.github.io/SupleWidget/terms.html",
+                iconRes = R.drawable.ic_ui_document,
+                iconTintHex = "#94A3B8"
             ) {
                 openExternalUrl(TERMS_URL)
             }
@@ -4967,11 +5018,13 @@ class MainActivity : AppCompatActivity() {
 
         SupleSheetUi.createSheet(
             context = this,
-            title = "ℹ O aplikacji",
+            title = "O aplikacji",
             badgeText = "v$curVer",
             subtitle = "Informacje, prywatność i licencje",
             bodyView = root,
-            actions = listOf(SheetAction("Zamknij", SheetActionStyle.PRIMARY))
+            actions = listOf(SheetAction("Zamknij", SheetActionStyle.PRIMARY)),
+            titleIconRes = R.drawable.ic_ui_info,
+            titleIconTintHex = "#94A3B8"
         ).show()
     }
 
@@ -5113,10 +5166,12 @@ class MainActivity : AppCompatActivity() {
 
         val dialog = SupleSheetUi.createSheet(
             context = this,
-            title = "🔄 Cyklowanie suplementów",
+            title = "Cyklowanie suplementów",
             subtitle = "Podczas przerwy suplement znika z widgetu i nie przerywa passy",
             bodyView = root,
-            actions = listOf(SheetAction("Gotowe", SheetActionStyle.PRIMARY))
+            actions = listOf(SheetAction("Gotowe", SheetActionStyle.PRIMARY)),
+            titleIconRes = R.drawable.ic_ui_cycle,
+            titleIconTintHex = "#38BDF8"
         )
         dialogRef = dialog
         dialog.show()
@@ -5344,11 +5399,11 @@ class MainActivity : AppCompatActivity() {
 
         SupleSheetUi.createSheet(
             context = this,
-            title = "🔄 Cykl: ${item.name}",
+            title = "Cykl: ${item.name}",
             subtitle = "ON/OFF tygodniowy lub aktywność sezonowa",
             bodyView = root,
             actions = listOf(
-                SheetAction("✓ Zapisz cykl", SheetActionStyle.PRIMARY) {
+                SheetAction("Zapisz cykl", SheetActionStyle.PRIMARY) {
                     val fresh = repo.getSupplementById(item.id) ?: item
                     repo.upsertSupplement(
                         fresh.copy(
@@ -5367,7 +5422,9 @@ class MainActivity : AppCompatActivity() {
                     onSaved()
                 },
                 SheetAction("Anuluj", SheetActionStyle.SECONDARY)
-            )
+            ),
+            titleIconRes = R.drawable.ic_ui_cycle,
+            titleIconTintHex = "#38BDF8"
         ).show()
     }
 
@@ -5614,9 +5671,11 @@ class MainActivity : AppCompatActivity() {
         if (repo.getSettings().waterTrackerEnabled && waterMl > 0) {
             val goal = repo.getSettings().waterDailyGoalMl
             root.addView(TextView(this).apply {
-                text = "💧 Nawodnienie tego dnia: $waterMl / $goal ml"
+                text = "Nawodnienie tego dnia: $waterMl / $goal ml"
                 textSize = 11.5f
+                gravity = Gravity.CENTER_VERTICAL
                 setTextColor(Color.parseColor("#7DD3FC"))
+                SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_water, "#38BDF8", sizeDp = 13, paddingDp = 5)
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
@@ -5625,7 +5684,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val daySubtitle = if (summary.isFrozen) {
-            "Dawki: ${summary.completedDoses}/${summary.requiredDoses} • ❄️ Zamrożony"
+            "Dawki: ${summary.completedDoses}/${summary.requiredDoses} • Zamrożony"
         } else {
             "Dawki: ${summary.completedDoses}/${summary.requiredDoses}"
         }
@@ -5637,7 +5696,7 @@ class MainActivity : AppCompatActivity() {
             bodyView = root,
             actions = listOf(
                 SheetAction("Zamknij", SheetActionStyle.PRIMARY),
-                SheetAction("✎ Edytuj ten dzień", SheetActionStyle.SECONDARY) {
+                SheetAction("Edytuj ten dzień", SheetActionStyle.SECONDARY) {
                     showEditDayDialog(date, formattedDate)
                 }
             )
@@ -5723,7 +5782,7 @@ class MainActivity : AppCompatActivity() {
 
         SupleSheetUi.createSheet(
             context = this,
-            title = "✎ Edycja dnia",
+            title = "Edycja dnia",
             subtitle = formattedDate,
             bodyView = container,
             actions = listOf(
@@ -5735,7 +5794,9 @@ class MainActivity : AppCompatActivity() {
                     refreshAll()
                 },
                 SheetAction("Anuluj", SheetActionStyle.SECONDARY)
-            )
+            ),
+            titleIconRes = R.drawable.ic_ui_edit,
+            titleIconTintHex = "#34D399"
         ).show()
     }
 
@@ -5776,7 +5837,7 @@ class MainActivity : AppCompatActivity() {
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#F8FAFC"))
         })
-        val freezeNote = if (report.frozenDaysCount > 0) " • ❄️ ${report.frozenDaysCount} zamr." else ""
+        val freezeNote = if (report.frozenDaysCount > 0) " • ${report.frozenDaysCount} zamr." else ""
         ringTextCol.addView(TextView(this).apply {
             text = "Pełne dni (100%): ${report.fullDaysCount}/${report.activeDaysCount}$freezeNote"
             textSize = 12f
@@ -5796,7 +5857,14 @@ class MainActivity : AppCompatActivity() {
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = (10 * d).toInt() }
         }
-        fun makeStatTile(label: String, value: String, marginStartDp: Int, marginEndDp: Int): LinearLayout {
+        fun makeStatTile(
+            label: String,
+            value: String,
+            marginStartDp: Int,
+            marginEndDp: Int,
+            valueIconRes: Int? = null,
+            valueIconTint: String = "#FB923C"
+        ): LinearLayout {
             return LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
@@ -5813,8 +5881,12 @@ class MainActivity : AppCompatActivity() {
                 addView(TextView(this@MainActivity).apply {
                     text = value
                     textSize = 18f
+                    gravity = Gravity.CENTER_VERTICAL
                     setTypeface(null, Typeface.BOLD)
                     setTextColor(Color.parseColor("#F8FAFC"))
+                    if (valueIconRes != null) {
+                        SupleSheetUi.setCompoundIconStart(this, valueIconRes, valueIconTint, sizeDp = 17, paddingDp = 6)
+                    }
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
@@ -5823,7 +5895,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         statsRow.addView(makeStatTile("Zaliczone dawki", "${report.totalCompletedDoses}/${report.totalRequiredDoses}", 0, 5))
-        statsRow.addView(makeStatTile("Aktualna passa", "🔥 ${PolishDateLabels.formatDays(report.currentStreak)}", 5, 0))
+        statsRow.addView(makeStatTile("Aktualna passa", PolishDateLabels.formatDays(report.currentStreak), 5, 0, R.drawable.ic_ui_flame, "#FB923C"))
         root.addView(statsRow)
 
         val missedCard = SupleSheetUi.createGroupCard(this, "Na co zwrócić uwagę").apply {
@@ -5854,21 +5926,23 @@ class MainActivity : AppCompatActivity() {
             }
             val goalMl = repo.getSettings().waterDailyGoalMl
             waterCard.addView(TextView(this).apply {
-                text = "💧 Średnio wypijano: ${report.avgWaterMl} ml / dzień (cel: $goalMl ml)"
+                text = "Średnio wypijano: ${report.avgWaterMl} ml / dzień (cel: $goalMl ml)"
                 textSize = 13f
+                gravity = Gravity.CENTER_VERTICAL
                 setTextColor(Color.parseColor("#7DD3FC"))
+                SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_water, "#38BDF8", sizeDp = 14, paddingDp = 6)
             })
             root.addView(waterCard)
         }
 
         SupleSheetUi.createSheet(
             context = this,
-            title = "📊 Raport 7 dni",
+            title = "Raport 7 dni",
             subtitle = "Podsumowanie regularności",
             bodyView = root,
             actions = listOf(
                 SheetAction("OK", SheetActionStyle.PRIMARY),
-                SheetAction("🔔 Wyślij testowy push", SheetActionStyle.SECONDARY) {
+                SheetAction("Wyślij testowy push", SheetActionStyle.SECONDARY) {
                     ensureNotificationPermissionIfNeeded()
                     val sent = NotificationHelper.showWeeklySummary(this)
                     Toast.makeText(
@@ -5877,7 +5951,9 @@ class MainActivity : AppCompatActivity() {
                         Toast.LENGTH_SHORT
                     ).show()
                 }
-            )
+            ),
+            titleIconRes = R.drawable.ic_ui_chart,
+            titleIconTintHex = "#34D399"
         ).show()
     }
 
@@ -6027,10 +6103,12 @@ class MainActivity : AppCompatActivity() {
         }
 
         val tvBundleTitle = TextView(this).apply {
-            text = "2. 📦 Suplementy w tym kafelku (1 klik = wszystkie)"
+            text = "2. Suplementy w tym kafelku (1 klik = wszystkie)"
             textSize = 12.5f
+            gravity = Gravity.CENTER_VERTICAL
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#34D399"))
+            SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_package, "#34D399", sizeDp = 14, paddingDp = 6)
         }
         bundleCard.addView(tvBundleTitle)
 
@@ -6070,12 +6148,13 @@ class MainActivity : AppCompatActivity() {
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 (32 * d).toInt()
             ).apply { topMargin = (5 * d).toInt() }
-            text = "⚡ Auto-import z Google"
+            text = "Auto-import z Google"
             textSize = 10.5f
             isAllCaps = false
             setPadding((10 * d).toInt(), 0, (10 * d).toInt(), 0)
             setTextColor(Color.parseColor("#F8FAFC"))
             setBackgroundResource(R.drawable.bg_card_due)
+            SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_bolt, "#38BDF8", sizeDp = 13, paddingDp = 5)
             visibility = View.GONE
         }
         bundleCard.addView(btnReopenGoogleForSub)
@@ -6093,25 +6172,29 @@ class MainActivity : AppCompatActivity() {
                 marginEnd = (5 * d).toInt()
             }
             minHeight = (40 * d).toInt()
-            text = "📷 Skanuj kod"
+            text = "Skanuj kod"
             textSize = 11.5f
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
             isAllCaps = false
+            setPadding((10 * d).toInt(), 0, (10 * d).toInt(), 0)
             setTextColor(Color.parseColor("#F8FAFC"))
             setBackgroundResource(R.drawable.bg_card_due)
+            SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_camera, "#38BDF8", sizeDp = 14, paddingDp = 5)
         }
 
         val btnAddSubEan = AppCompatButton(this).apply {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.15f)
             minHeight = (40 * d).toInt()
-            text = "Wpisz kod kreskowy"
+            text = "Wpisz kod"
             textSize = 11.5f
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
             isAllCaps = false
+            setPadding((10 * d).toInt(), 0, (10 * d).toInt(), 0)
             setTextColor(Color.parseColor("#E2E8F0"))
             setBackgroundResource(R.drawable.bg_card_pending)
+            SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_keyboard, "#CBD5E1", sizeDp = 14, paddingDp = 5)
         }
         bundleBtnRow1.addView(btnAddSubScan)
         bundleBtnRow1.addView(btnAddSubEan)
@@ -6127,22 +6210,26 @@ class MainActivity : AppCompatActivity() {
 
         val btnAddSubManual = AppCompatButton(this).apply {
             layoutParams = LinearLayout.LayoutParams(0, (35 * d).toInt(), 1f)
-            text = "+ ✎ Dodaj ręcznie"
+            text = "Dodaj ręcznie"
             textSize = 11f
             isAllCaps = false
+            setPadding((10 * d).toInt(), 0, (10 * d).toInt(), 0)
             setTextColor(Color.parseColor("#CBD5E1"))
             setBackgroundResource(R.drawable.bg_card_pending)
+            SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_edit, "#CBD5E1", sizeDp = 13, paddingDp = 5)
         }
 
         val btnMergeExistingTile = AppCompatButton(this).apply {
             layoutParams = LinearLayout.LayoutParams(0, (35 * d).toInt(), 1.15f).apply {
                 marginStart = (5 * d).toInt()
             }
-            text = "📥 Przenieś kafelek"
+            text = "Przenieś kafelek"
             textSize = 11f
             isAllCaps = false
+            setPadding((10 * d).toInt(), 0, (10 * d).toInt(), 0)
             setTextColor(Color.parseColor("#7DD3FC"))
             setBackgroundResource(R.drawable.bg_card_pending)
+            SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_import, "#7DD3FC", sizeDp = 13, paddingDp = 5)
         }
         bundleBtnRow2.addView(btnAddSubManual)
         bundleBtnRow2.addView(btnMergeExistingTile)
@@ -6180,10 +6267,12 @@ class MainActivity : AppCompatActivity() {
                     setPadding((12 * d).toInt(), (10 * d).toInt(), (12 * d).toInt(), (10 * d).toInt())
                 }
                 doseCallout.addView(TextView(this@MainActivity).apply {
-                    text = "💊 Zalecana dawka do przyjęcia"
+                    text = "Zalecana dawka do przyjęcia"
                     textSize = 11.5f
+                    gravity = Gravity.CENTER_VERTICAL
                     setTypeface(null, Typeface.BOLD)
                     setTextColor(Color.parseColor("#6EE7B7"))
+                    SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_pill, "#6EE7B7", sizeDp = 13, paddingDp = 5)
                 })
                 doseCallout.addView(TextView(this@MainActivity).apply {
                     text = scannedDraft.effectiveDoseLabel()
@@ -6220,9 +6309,11 @@ class MainActivity : AppCompatActivity() {
                 )
                 if (detectedTags.isNotEmpty()) {
                     doseCallout.addView(TextView(this@MainActivity).apply {
-                        text = "🧪 Rozpoznany skład: " + detectedTags.joinToString(", ") { it.displayName }
+                        text = "Rozpoznany skład: " + detectedTags.joinToString(", ") { it.displayName }
                         textSize = 10.5f
+                        gravity = Gravity.CENTER_VERTICAL
                         setTextColor(Color.parseColor("#7DD3FC"))
+                        SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_flask, "#7DD3FC", sizeDp = 12, paddingDp = 5)
                         layoutParams = LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.MATCH_PARENT,
                             LinearLayout.LayoutParams.WRAP_CONTENT
@@ -6346,17 +6437,19 @@ class MainActivity : AppCompatActivity() {
             subLbl("Zostało / Pełne opak. / Jednostka")
 
             val dialogTitle = when {
-                scannedDraft != null -> "✓ Rozpoznano suplement"
+                scannedDraft != null -> "Rozpoznano suplement"
                 existingSub != null -> "Edytuj: ${existingSub.name}"
                 else -> "Podepnij suplement do kafelka"
             }
-            val positiveLabel = if (existingSub != null) "Zapisz zmiany" else "✓ Podepnij do kafelka"
+            val positiveLabel = if (existingSub != null) "Zapisz zmiany" else "Podepnij do kafelka"
 
             SupleSheetUi.createSheet(
                 context = this@MainActivity,
                 title = dialogTitle,
                 subtitle = "Składnik podpięty pod ten kafelek",
                 bodyView = subRoot,
+                titleIconRes = R.drawable.ic_ui_pill,
+                titleIconTintHex = "#34D399",
                 actions = listOf(
                     SheetAction(positiveLabel, SheetActionStyle.PRIMARY, dismissAfterClick = false) { subDlg ->
                         val sName = etSubName.text.toString().trim()
@@ -6488,7 +6581,7 @@ class MainActivity : AppCompatActivity() {
                 subtitle = "Wpisz numer z opakowania (min. 6 cyfr)",
                 bodyView = wrap,
                 actions = listOf(
-                    SheetAction("🔍 Szukaj online", SheetActionStyle.PRIMARY, dismissAfterClick = false) { eanDlg ->
+                    SheetAction("Szukaj online", SheetActionStyle.PRIMARY, dismissAfterClick = false) { eanDlg ->
                         val entered = input.text.toString().trim()
                         if (entered.length >= 6) {
                             eanDlg.dismiss()
@@ -6498,7 +6591,9 @@ class MainActivity : AppCompatActivity() {
                         }
                     },
                     SheetAction("Anuluj", SheetActionStyle.SECONDARY)
-                )
+                ),
+                titleIconRes = R.drawable.ic_ui_keyboard,
+                titleIconTintHex = "#38BDF8"
             ).show()
         }
 
@@ -6515,9 +6610,11 @@ class MainActivity : AppCompatActivity() {
 
             SupleSheetUi.showActionListSheet(
                 context = this@MainActivity,
-                title = "📦 Przenieś kafelek do zestawu",
+                title = "Przenieś kafelek do zestawu",
                 subtitle = "Po zapisaniu scalony kafelek zostanie połączony z tym zestawem",
-                items = listItems
+                items = listItems,
+                titleIconRes = R.drawable.ic_ui_package,
+                titleIconTintHex = "#7DD3FC"
             ) { which ->
                 val chosen = mergeable[which]
                 if (chosen.hasBundle()) {
@@ -6618,17 +6715,18 @@ class MainActivity : AppCompatActivity() {
             }
 
             val tvLearnHeader = TextView(this).apply {
-                text = if (repo.getSettings().smartRemindersEnabled) {
-                    "🧠 Automatyczne uczenie godzin (aktywne)"
+                val learnActive = repo.getSettings().smartRemindersEnabled
+                text = if (learnActive) {
+                    "Automatyczne uczenie godzin (aktywne)"
                 } else {
-                    "🧠 Automatyczne uczenie godzin (wyłączone w Ustawieniach)"
+                    "Automatyczne uczenie godzin (wyłączone w Ustawieniach)"
                 }
                 textSize = 11.5f
+                gravity = Gravity.CENTER_VERTICAL
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(
-                    if (repo.getSettings().smartRemindersEnabled) Color.parseColor("#7DD3FC")
-                    else Color.parseColor("#94A3B8")
-                )
+                val headerColor = if (learnActive) "#7DD3FC" else "#94A3B8"
+                setTextColor(Color.parseColor(headerColor))
+                SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_clock, headerColor, sizeDp = 13, paddingDp = 5)
             }
             learnCard.addView(tvLearnHeader)
 
@@ -6647,12 +6745,13 @@ class MainActivity : AppCompatActivity() {
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     (32 * d).toInt()
                 ).apply { topMargin = (7 * d).toInt() }
-                text = "↺ Resetuj wyuczone godziny"
+                text = "Resetuj wyuczone godziny"
                 textSize = 10.5f
                 isAllCaps = false
                 setPadding((10 * d).toInt(), 0, (10 * d).toInt(), 0)
                 setTextColor(Color.parseColor("#F8FAFC"))
                 setBackgroundResource(R.drawable.bg_card_pending)
+                SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_cycle, "#94A3B8", sizeDp = 13, paddingDp = 5)
             }
             learnCard.addView(btnResetLearn)
 
@@ -6665,7 +6764,7 @@ class MainActivity : AppCompatActivity() {
                     repo.getResolvedReminder(existing, idx) != null
                 }
                 tvLearnDetails.text = if (sNow.visualDueHighlightEnabled && sNow.visualDueOnlyKnownTimeEnabled && !hasAnyKnown) {
-                    "$baseText\n✨ Ramka „TERAZ” odpali się po wpisaniu godziny lub wyuczeniu nawyku."
+                    "$baseText\nRamka „TERAZ” odpali się po wpisaniu godziny lub wyuczeniu nawyku."
                 } else {
                     baseText
                 }
@@ -6900,12 +6999,14 @@ class MainActivity : AppCompatActivity() {
         }
         cycleLinkCard.addView(TextView(this).apply {
             text = if (curCyclePreview.isEnabled) {
-                "🔄 ${curCyclePreview.detailText} • Konfiguracja w 🧰 Narzędzia → Cyklowanie."
+                "${curCyclePreview.detailText} • Konfiguracja w Narzędzia → Cyklowanie."
             } else {
-                "🔄 Aktywny stale. Cykle ON/OFF i sezonowe ustawisz w 🧰 Narzędzia → Cyklowanie."
+                "Aktywny stale. Cykle ON/OFF i sezonowe ustawisz w Narzędzia → Cyklowanie."
             }
             textSize = 11.5f
+            gravity = Gravity.CENTER_VERTICAL
             setTextColor(Color.parseColor("#94A3B8"))
+            SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_cycle, "#38BDF8", sizeDp = 14, paddingDp = 6)
         })
         root.addView(cycleLinkCard)
 
@@ -6955,9 +7056,11 @@ class MainActivity : AppCompatActivity() {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = (12 * d).toInt() }
-            text = "📦 Zapas jest śledzony osobno dla każdego podpiętego suplementu u góry (schodzi automatycznie przy odhaczeniu kafelka)."
+            text = "Zapas jest śledzony osobno dla każdego podpiętego suplementu u góry (schodzi automatycznie przy odhaczeniu kafelka)."
             textSize = 11f
+            gravity = Gravity.CENTER_VERTICAL
             setTextColor(Color.parseColor("#94A3B8"))
+            SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_package, "#94A3B8", sizeDp = 13, paddingDp = 6)
             visibility = View.GONE
         }
         root.addView(tvBundleStockNote)
@@ -6974,9 +7077,9 @@ class MainActivity : AppCompatActivity() {
             bundleListContainer.removeAllViews()
             val hasSubs = draftBundledItems.isNotEmpty()
             tvBundleTitle.text = if (!hasSubs) {
-                "2. 📦 Suplementy w tym kafelku (podepnij 1 lub więcej)"
+                "2. Suplementy w tym kafelku (podepnij 1 lub więcej)"
             } else {
-                "2. 📦 Podpięte suplementy: ${draftBundledItems.size} (1 klik = wszystkie)"
+                "2. Podpięte suplementy: ${draftBundledItems.size} (1 klik = wszystkie)"
             }
             tvBundleHint.visibility = if (!hasSubs) View.VISIBLE else View.GONE
 
@@ -7021,12 +7124,14 @@ class MainActivity : AppCompatActivity() {
                 })
                 textCol.addView(TextView(this@MainActivity).apply {
                     val unitInfo = if (sub.effectiveUnitsPerIntake() > 1) " (−${sub.effectiveUnitsPerIntake()}/klik)" else ""
-                    text = "💊 Dawka: ${sub.displayDose()}$unitInfo"
+                    text = "Dawka: ${sub.displayDose()}$unitInfo"
                     textSize = 11f
+                    gravity = Gravity.CENTER_VERTICAL
                     setTypeface(null, Typeface.BOLD)
                     setTextColor(Color.parseColor("#7DD3FC"))
                     maxLines = 1
                     ellipsize = TextUtils.TruncateAt.END
+                    SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_pill, "#7DD3FC", sizeDp = 12, paddingDp = 5)
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
@@ -7034,11 +7139,13 @@ class MainActivity : AppCompatActivity() {
                 })
                 if (sub.stockEnabled) {
                     textCol.addView(TextView(this@MainActivity).apply {
-                        text = "📦 Zapas: ${sub.stockRemaining}/${maxOf(sub.stockCapacity, sub.stockRemaining)} ${sub.stockUnit}"
+                        text = "Zapas: ${sub.stockRemaining}/${maxOf(sub.stockCapacity, sub.stockRemaining)} ${sub.stockUnit}"
                         textSize = 10f
+                        gravity = Gravity.CENTER_VERTICAL
                         setTextColor(Color.parseColor("#94A3B8"))
                         maxLines = 1
                         ellipsize = TextUtils.TruncateAt.END
+                        SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_package, "#94A3B8", sizeDp = 11, paddingDp = 5)
                     })
                 }
                 row.addView(textCol)
@@ -7090,7 +7197,7 @@ class MainActivity : AppCompatActivity() {
         updateLiveInteractionPreview()
 
         val editorActions = mutableListOf<SheetAction>(
-            SheetAction("✓ Zapisz kafelek", SheetActionStyle.PRIMARY) {
+            SheetAction("Zapisz kafelek", SheetActionStyle.PRIMARY) {
                 val defaultFallbackName = draftBundledItems.firstOrNull()?.name ?: "Suplementy"
                 val name = etName.text.toString().trim().ifBlank { defaultFallbackName }
                 val rem = (etStockRem.text.toString().trim().toIntOrNull() ?: 60).coerceAtLeast(0)

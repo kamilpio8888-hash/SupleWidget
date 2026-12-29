@@ -8,7 +8,7 @@
                 android:centerColor="#111D2B"
                 android:endColor="#080F19"
                 android:type="linear" />
-            <corners android:radius="14dp" />
+            <corners android:radius="@dimen/radius_control" />
             <stroke android:width="1dp" android:color="#667DD3FC" />
         </shape>
     </item>
@@ -22,7 +22,7 @@
                 android:startColor="#282DD4BF"
                 android:centerColor="#1410B981"
                 android:endColor="#000B131E" />
-            <corners android:radius="14dp" />
+            <corners android:radius="@dimen/radius_control" />
         </shape>
     </item>
 </layer-list>
