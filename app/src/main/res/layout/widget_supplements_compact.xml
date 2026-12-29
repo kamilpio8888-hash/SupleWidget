@@ -190,7 +190,7 @@
                         android:layout_height="26dp"
                         android:contentDescription="@null"
                         android:scaleType="fitCenter"
-                        android:src="@drawable/ic_sup_pill" />
+                        android:src="@drawable/ic_form_capsule" />
 
                     <TextView
                         android:id="@+id/c_title_0"
@@ -274,7 +274,7 @@
                         android:layout_height="26dp"
                         android:contentDescription="@null"
                         android:scaleType="fitCenter"
-                        android:src="@drawable/ic_sup_bolt" />
+                        android:src="@drawable/ic_form_powder" />
 
                     <TextView
                         android:id="@+id/c_title_1"
@@ -358,7 +358,7 @@
                         android:layout_height="26dp"
                         android:contentDescription="@null"
                         android:scaleType="fitCenter"
-                        android:src="@drawable/ic_sup_omega" />
+                        android:src="@drawable/ic_form_softgel" />
 
                     <TextView
                         android:id="@+id/c_title_2"
@@ -442,7 +442,7 @@
                         android:layout_height="26dp"
                         android:contentDescription="@null"
                         android:scaleType="fitCenter"
-                        android:src="@drawable/ic_sup_moon" />
+                        android:src="@drawable/ic_form_tablet" />
 
                     <TextView
                         android:id="@+id/c_title_3"

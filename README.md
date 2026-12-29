@@ -1,6 +1,11 @@
-# SupleWidget 9.4 — Kontrast Motywu Jasnego, Potwierdzenia Bezpieczeństwa i Większe Pola Dotyku
+# SupleWidget 9.5 — Porządki Kodu i Zasobów (Grupa B) + Material You Due Card
 
 Nowoczesna aplikacja do śledzenia suplementacji z inteligentnie skalowanymi widgetami (4×2 i 4×1), cyklowaniem, sumowaniem składników, szybkim licznikiem wody i podświetlaniem krawędziowym (*OLED Edge Lighting*).
+
+## Co nowego w v9.5
+- **Podpięto `bg_card_due_dynamic.xml` pod motyw Material You:** w `WidgetUpdater.resolveCardBackground` aktywne kafelki `TERAZ` w trybie `MATERIAL_YOU` używają teraz dynamicznego tła/akcentu Material You (`bg_card_due_dynamic.xml`) zamiast ogólnego ciemnego tła.
+- **Usunięto 20 potwierdzonych nieużywanych zasobów `res/drawable/*.xml`:** 8 starych pozostałości layoutu (`ic_widget_snow_cap.xml`, `bg_day_partial.xml`, `bg_day_frozen.xml`, `bg_bottom_bar.xml`, `bg_btn_add_fluid.xml`, `bg_hero_streak_card.xml`, `bg_hero_streak_pill.xml`, `bg_icon_circle_dock.xml`), 6 nieużywanych starych ikon `ic_sup_*` (po podmianie placeholderów w XML widgetów na aktualne `ic_form_*`) oraz 6 martwych plików `bg_day_empty*`/`bg_day_today*` po usunięciu nieużywanych pól `dayEmptyBg`/`dayTodayBg` z `WidgetUpdater.ThemePalette`.
+- **Usunięto martwy kod i trwale ukryte widoki:** wyczyszczono `unusedLegacyRenderInteractionPanel`, `renderInteractionPanel`, `showHabitsAndInteractionsSheet` oraz ukryte widoki (`panel_interactions`, `tv_interactions_badge`, `tv_interactions_summary`, `btn_water_add_double`, `tv_best_streak_strip`) w `activity_main.xml` i `MainActivity.kt`, a także 7 nieużywanych funkcji pomocniczych z modeli, repozytorium i lookupu kodów kreskowych.
 
 ## Co nowego w v9.4
 - **Czytelny kontrast motywu Jasny (`AppThemeMode.LIGHT`) na widgetach 4×2 i 4×1:** dodano dedykowane jasne tło pigułki passy (`bg_streak_badge_light.xml`) z głębokim bursztynowym tekstem (`#9A3412`) oraz kontrastowe warianty kolorów dla zaliczonych dawek (`#047857`), stanu `TERAZ` i częściowych dawek (`#92400E` / `#B45309`) oraz ostrzeżeń o kończącym się zapasie. Ujednolicono `android:indeterminateOnly="true"` na wszystkich 4 slotach ramki `TERAZ` w widgecie 4×1 oraz poprawiono zawijanie pigułek `TERAZ` (`singleLine="true"`, `9sp`) w widgecie 4×2.

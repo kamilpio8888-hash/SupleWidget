@@ -108,13 +108,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var pbWaterProgress: ProgressBar
     private lateinit var btnWaterMinus: AppCompatButton
     private lateinit var btnWaterAddStep: AppCompatButton
-    private lateinit var btnWaterAddDouble: AppCompatButton
 
-    private lateinit var panelInteractions: LinearLayout
-    private lateinit var tvInteractionsBadge: TextView
-    private lateinit var tvInteractionsSummary: TextView
     private lateinit var panelLast7Card: LinearLayout
-    private lateinit var tvBestStreakStrip: TextView
     private lateinit var last7Container: LinearLayout
     private lateinit var panelStockCard: LinearLayout
     private lateinit var stockGridContainer: LinearLayout
@@ -352,13 +347,8 @@ class MainActivity : AppCompatActivity() {
         pbWaterProgress = findViewById(R.id.pb_water_progress)
         btnWaterMinus = findViewById(R.id.btn_water_minus)
         btnWaterAddStep = findViewById(R.id.btn_water_add_step)
-        btnWaterAddDouble = findViewById(R.id.btn_water_add_double)
 
-        panelInteractions = findViewById(R.id.panel_interactions)
-        tvInteractionsBadge = findViewById(R.id.tv_interactions_badge)
-        tvInteractionsSummary = findViewById(R.id.tv_interactions_summary)
         panelLast7Card = findViewById(R.id.panel_last7_card)
-        tvBestStreakStrip = findViewById(R.id.tv_best_streak_strip)
         last7Container = findViewById(R.id.last7_container)
         panelStockCard = findViewById(R.id.panel_stock_card)
         stockGridContainer = findViewById(R.id.stock_grid_container)
@@ -459,15 +449,6 @@ class MainActivity : AppCompatActivity() {
         btnWaterAddStep.setOnClickListener {
             val s = repo.getSettings()
             addWaterInteractive(s.waterStepMl)
-        }
-
-        btnWaterAddDouble.setOnClickListener {
-            val s = repo.getSettings()
-            addWaterInteractive(s.waterStepMl * 2)
-        }
-
-        panelInteractions.setOnClickListener {
-            showInteractionsDialog()
         }
 
         btnBottomTools.setOnClickListener {
@@ -871,8 +852,6 @@ class MainActivity : AppCompatActivity() {
             tvHeroRegularity.visibility = View.GONE
         }
 
-        tvBestStreakStrip.visibility = View.GONE
-
         when {
             travelOn -> {
                 btnStreakFreeze.text = "✈️ Wyjazd"
@@ -910,7 +889,6 @@ class MainActivity : AppCompatActivity() {
         renderGroupCheckInBar(today)
         renderBentoSupplements(today)
         renderWaterTrackerCard(today)
-        renderInteractionPanel()
         panelLast7Card.visibility = if (hasAnySupps) View.VISIBLE else View.GONE
         if (hasAnySupps) {
             renderLast7Days(today)
@@ -948,7 +926,6 @@ class MainActivity : AppCompatActivity() {
             }
         )
         val secondaryPanelRes = obsidianPanelBgRes(activeTheme)
-        panelInteractions.setBackgroundResource(secondaryPanelRes)
         panelLast7Card.setBackgroundResource(secondaryPanelRes)
         panelStockCard.setBackgroundResource(secondaryPanelRes)
 
@@ -2135,7 +2112,6 @@ class MainActivity : AppCompatActivity() {
         )
 
         btnWaterAddStep.text = "+$step ml"
-        btnWaterAddDouble.text = "+${step * 2}"
         btnWaterMinus.alpha = if (ml > 0) 1f else 0.4f
         btnWaterMinus.isEnabled = ml > 0
     }
@@ -2352,84 +2328,6 @@ class MainActivity : AppCompatActivity() {
     // =========================================================================
     // ANALIZA LACZENIA SUPLEMENTOW + SUMOWANIE SKLADNIKOW I LIMITOW
     // =========================================================================
-
-    private fun renderInteractionPanel() {
-        // Analiza skladnikow / limitow EFSA / interakcji przeniesiona do okna „Narzedzia”
-        panelInteractions.visibility = View.GONE
-        return
-    }
-
-    @Suppress("UNUSED")
-    private fun unusedLegacyRenderInteractionPanel() {
-        val settings = repo.getSettings()
-        if (!settings.interactionHintsEnabled) {
-            panelInteractions.visibility = View.GONE
-            return
-        }
-
-        val items = repo.getSupplements()
-        if (items.isEmpty()) {
-            panelInteractions.visibility = View.GONE
-            return
-        }
-
-        val report = SupplementInteractionEngine.analyzeStack(items)
-        panelInteractions.visibility = View.VISIBLE
-
-        when {
-            report.hasConflicts || report.hasLimitWarnings -> {
-                panelInteractions.setBackgroundResource(R.drawable.bg_interaction_conflict)
-                tvInteractionsBadge.setBackgroundResource(R.drawable.bg_pill_danger)
-                tvInteractionsBadge.setTextColor(Color.parseColor("#FCA5A5"))
-                val cN = report.conflicts.size
-                val lN = report.limitWarnings.size
-                tvInteractionsBadge.text = when {
-                    cN > 0 && lN > 0 -> "⚠ $cN konfl. • $lN limit"
-                    lN > 0 -> if (lN == 1) "⚠ 1 limit" else "⚠ $lN limity"
-                    else -> if (cN == 1) "⚠ 1 konflikt" else "⚠ $cN konflikty"
-                }
-                val summaryLine = if (report.hasLimitWarnings) {
-                    val topLim = report.limitWarnings.first()
-                    "${topLim.nutrient.displayName}: ${topLim.formattedTotal()} (limit ${topLim.formattedLimit()}) — dotknij po szczegóły."
-                } else {
-                    val first = report.conflicts.first()
-                    "${first.title} — dotknij, aby rozdzielić pory 1 kliknięciem."
-                }
-                tvInteractionsSummary.text = summaryLine
-                tvInteractionsSummary.setTextColor(Color.parseColor("#FDE68A"))
-            }
-            report.duplicatedNutrients.isNotEmpty() -> {
-                panelInteractions.setBackgroundResource(R.drawable.bg_fluid_glass_panel)
-                tvInteractionsBadge.setBackgroundResource(R.drawable.bg_pill_amber)
-                tvInteractionsBadge.setTextColor(Color.parseColor("#FDE68A"))
-                val dup = report.duplicatedNutrients.first()
-                tvInteractionsBadge.text = "📊 ${report.duplicatedNutrients.size} powtórz."
-                val amtStr = if (dup.hasParsedAmount) " (${dup.formattedTotal()} / ${dup.formattedLimit()})" else " (${dup.sources.size} źródła)"
-                tvInteractionsSummary.text = "Powtarzający się składnik: ${dup.nutrient.displayName}$amtStr • Dotknij po sumę dawek."
-                tvInteractionsSummary.setTextColor(Color.parseColor("#CBD5E1"))
-            }
-            report.synergies.isNotEmpty() -> {
-                panelInteractions.setBackgroundResource(R.drawable.bg_interaction_synergy)
-                tvInteractionsBadge.setBackgroundResource(R.drawable.bg_pill_done)
-                tvInteractionsBadge.setTextColor(Color.parseColor("#34D399"))
-                val n = report.synergies.size
-                tvInteractionsBadge.text = if (n == 1) "✨ 1 synergia" else "✨ $n synergie"
-                val first = report.synergies.first()
-                tvInteractionsSummary.text = "${first.title} • Dotknij po pełną analizę i sumy składników."
-                tvInteractionsSummary.setTextColor(Color.parseColor("#CBD5E1"))
-            }
-            else -> {
-                panelInteractions.setBackgroundResource(R.drawable.bg_fluid_glass_panel)
-                tvInteractionsBadge.setBackgroundResource(R.drawable.bg_pill_done)
-                tvInteractionsBadge.setTextColor(Color.parseColor("#34D399"))
-                tvInteractionsBadge.text = "✓ Bez konfliktów"
-                val tipText = report.tips.firstOrNull()?.let { "${it.title} • Dotknij po szczegóły." }
-                    ?: "Pory i dawki Twoich suplementów dobrze się uzupełniają. Dotknij po szczegóły."
-                tvInteractionsSummary.text = tipText
-                tvInteractionsSummary.setTextColor(Color.parseColor("#94A3B8"))
-            }
-        }
-    }
 
     private fun showInteractionsDialog() {
         val d = resources.displayMetrics.density
@@ -4582,98 +4480,6 @@ class MainActivity : AppCompatActivity() {
             context = this,
             title = "📐 Skala widgetu",
             subtitle = "Rozmiar ikon 3D i nazw na ekranie głównym",
-            bodyView = root,
-            actions = listOf(SheetAction("Gotowe", SheetActionStyle.PRIMARY))
-        ).show()
-    }
-
-    private fun showHabitsAndInteractionsSheet(onChanged: () -> Unit) {
-        val d = resources.displayMetrics.density
-        var currentSettings = repo.getSettings()
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding((16 * d).toInt(), (2 * d).toInt(), (16 * d).toInt(), (6 * d).toInt())
-        }
-
-        val group = SupleSheetUi.createGroupCard(this, "Wygoda i bezpieczeństwo")
-        val (rowGroupCheck, _) = SupleSheetUi.createToggleRow(
-            context = this,
-            iconText = "☀️",
-            title = "Odhaczanie grupowe (Pory dnia)",
-            subtitle = "Szybkie przyciski Rano / Po treningu / Wieczór",
-            checked = currentSettings.groupCheckInEnabled
-        ) { checked ->
-            currentSettings = repo.getSettings().copy(groupCheckInEnabled = checked)
-            repo.saveSettings(currentSettings)
-            HapticHelper.triggerClick(this@MainActivity)
-            refreshAll()
-            onChanged()
-        }
-        group.addView(rowGroupCheck)
-        group.addView(SupleSheetUi.createDivider(this))
-
-        val (rowInter, _) = SupleSheetUi.createToggleRow(
-            context = this,
-            iconText = "🧪",
-            title = "Analiza łączenia suplementów",
-            subtitle = "Ostrzega o konfliktach wchłaniania i podpowiada synergie",
-            checked = currentSettings.interactionHintsEnabled
-        ) { checked ->
-            currentSettings = repo.getSettings().copy(interactionHintsEnabled = checked)
-            repo.saveSettings(currentSettings)
-            HapticHelper.triggerClick(this@MainActivity)
-            refreshAll()
-            onChanged()
-        }
-        group.addView(rowInter)
-        group.addView(SupleSheetUi.createDivider(this))
-
-        val (rowHaptics, _) = SupleSheetUi.createToggleRow(
-            context = this,
-            iconText = "📳",
-            title = "Potwierdzenie wibracją (haptyka)",
-            subtitle = "Delikatny impuls przy odhaczaniu dawek",
-            checked = currentSettings.hapticsEnabled
-        ) { checked ->
-            currentSettings = repo.getSettings().copy(hapticsEnabled = checked)
-            repo.saveSettings(currentSettings)
-            if (checked) HapticHelper.triggerClick(this@MainActivity)
-            onChanged()
-        }
-        group.addView(rowHaptics)
-        group.addView(SupleSheetUi.createDivider(this))
-
-        val (rowWaterToggle, _) = SupleSheetUi.createToggleRow(
-            context = this,
-            iconText = "💧",
-            title = "Szybki licznik wody",
-            subtitle = "Cel: ${currentSettings.waterDailyGoalMl} ml • krok +${currentSettings.waterStepMl} ml",
-            checked = currentSettings.waterTrackerEnabled
-        ) { checked ->
-            currentSettings = repo.getSettings().copy(waterTrackerEnabled = checked)
-            repo.saveSettings(currentSettings)
-            HapticHelper.triggerClick(this@MainActivity)
-            refreshAll()
-            onChanged()
-        }
-        group.addView(rowWaterToggle)
-        group.addView(SupleSheetUi.createDivider(this))
-        group.addView(
-            SupleSheetUi.createChevronRow(
-                context = this,
-                iconText = "🥤",
-                title = "Ustawienia celu wody",
-                subtitle = "Zmień cel dzienny (ml) i rozmiar szklanki"
-            ) {
-                showWaterSettingsSheet(onChanged)
-            }
-        )
-        root.addView(group)
-
-        SupleSheetUi.createSheet(
-            context = this,
-            title = "⚡ Woda, pory dnia i interakcje",
-            subtitle = "Ułatwienia codziennej suplementacji",
             bodyView = root,
             actions = listOf(SheetAction("Gotowe", SheetActionStyle.PRIMARY))
         ).show()

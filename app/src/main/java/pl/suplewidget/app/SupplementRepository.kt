@@ -243,20 +243,6 @@ class SupplementRepository(context: Context) {
         return true
     }
 
-    fun moveSupplementToFirst(id: String): Boolean = moveSupplementToIndex(id, 0)
-
-    fun moveSupplementByOffset(id: String, delta: Int): Boolean {
-        val current = getSupplements().toMutableList()
-        val idx = current.indexOfFirst { it.id == id }
-        if (idx < 0) return false
-        val targetIdx = (idx + delta).coerceIn(0, current.lastIndex)
-        if (targetIdx == idx) return false
-        val moved = current.removeAt(idx)
-        current.add(targetIdx, moved)
-        saveSupplements(current)
-        return true
-    }
-
     fun refillStock(supplementId: String, bundledId: String?, addToCurrent: Boolean): Boolean {
         val item = getSupplementById(supplementId) ?: return false
         if (bundledId == null) {

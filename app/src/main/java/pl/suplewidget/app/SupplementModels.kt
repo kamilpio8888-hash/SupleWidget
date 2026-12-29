@@ -299,11 +299,6 @@ object SupplementIcons {
             ?: AccentStyle.entries[index % AccentStyle.entries.size]
     }
 
-    fun labelForIcon(icon: String): String {
-        val norm = normalizeKey(icon)
-        return FORM_OPTIONS.firstOrNull { it.key == norm }?.label ?: "Kapsułka"
-    }
-
     fun shortEmojiForIcon(icon: String): String {
         val norm = normalizeKey(icon)
         return FORM_OPTIONS.firstOrNull { it.key == norm }?.shortEmoji ?: "💊"
@@ -602,14 +597,6 @@ data class SupplementItem(
                     } else null
                 } else null
             }
-    }
-
-    fun nextReminderLabel(currentCount: Int): String? {
-        val times = parsedReminderTimes()
-        if (times.isEmpty() || currentCount >= targetPerDay) return null
-        val idx = currentCount.coerceAtMost(times.lastIndex)
-        val (h, m) = times[idx]
-        return String.format("%02d:%02d", h, m)
     }
 
     fun getDoseSubtitle(count: Int, target: Int = targetPerDay): String {
@@ -962,10 +949,6 @@ data class WidgetSettings(
         }
     }
 
-    fun effectiveSeasonalMode(date: LocalDate = LocalDate.now()): SeasonalThemeMode {
-        return seasonalThemeMode.resolveSeasonalCategory(date)
-    }
-
     fun formatThemeEntrySummary(date: LocalDate = LocalDate.now()): String {
         val activeName = when (effectiveThemeMode(date)) {
             AppThemeMode.WINTER -> "Zimowy mróz"
@@ -1064,13 +1047,6 @@ object PolishDateLabels {
     }
 
     fun formatDays(days: Int): String = if (days == 1) "1 dzień" else "$days dni"
-
-    fun formatRemainingDoses(left: Int): String = when (left) {
-        0 -> "Komplet na dziś ✓"
-        1 -> "Została 1 dawka"
-        2, 3, 4 -> "Zostały $left dawki"
-        else -> "Zostało $left dawek"
-    }
 }
 
 data class StarterTemplate(

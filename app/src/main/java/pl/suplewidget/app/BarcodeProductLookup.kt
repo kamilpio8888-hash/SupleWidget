@@ -232,7 +232,7 @@ object BarcodeProductLookup {
                 instanceFollowRedirects = true
                 connectTimeout = 7000
                 readTimeout = 7000
-                setRequestProperty("User-Agent", "SupleWidget/9.4 (Android; supplement tracker)")
+                setRequestProperty("User-Agent", "SupleWidget/9.5 (Android; supplement tracker)")
                 setRequestProperty("Accept", "application/json")
             }
 
@@ -298,7 +298,7 @@ object BarcodeProductLookup {
                     instanceFollowRedirects = true
                     connectTimeout = 7000
                     readTimeout = 7000
-                    setRequestProperty("User-Agent", "SupleWidget/9.4 (Android)")
+                    setRequestProperty("User-Agent", "SupleWidget/9.5 (Android)")
                     setRequestProperty("Accept", "application/json")
                 }
 
@@ -535,26 +535,6 @@ object BarcodeProductLookup {
                 setOf(TimeOfDayBlock.POST_WORKOUT)
             else ->
                 setOf(TimeOfDayBlock.MORNING)
-        }
-    }
-
-    fun buildSuggestedHint(
-        servingSize: String,
-        unit: String,
-        blocks: Set<TimeOfDayBlock>
-    ): String {
-        val blockPrefix = blocks.firstOrNull()?.label ?: "Rano"
-        val cleanServing = servingSize.trim()
-        return if (cleanServing.isNotBlank() && cleanServing.length <= 20) {
-            "$blockPrefix • $cleanServing"
-        } else {
-            val singleUnit = when (unit) {
-                "kaps." -> "1 kaps."
-                "tabl." -> "1 tabl."
-                "sasz." -> "1 sasz."
-                else -> "1 porcja"
-            }
-            "$blockPrefix • $singleUnit"
         }
     }
 

@@ -1126,7 +1126,7 @@ object WidgetUpdater {
         if (mode == AppThemeMode.MATERIAL_YOU) {
             return when {
                 isDone -> R.drawable.bg_card_done
-                isDue -> R.drawable.bg_fluid_card_dark_due
+                isDue -> R.drawable.bg_card_due_dynamic
                 isPartial -> R.drawable.bg_card_partial
                 else -> R.drawable.bg_card_pending_dynamic
             }
@@ -1207,8 +1207,6 @@ object WidgetUpdater {
         val innerPanelBg: Int,
         val headerStatPillBg: Int,
         val cardPendingBg: Int,
-        val dayEmptyBg: Int,
-        val dayTodayBg: Int,
         val textPrimary: Int,
         val textSecondary: Int,
         val textMuted: Int
@@ -1221,8 +1219,6 @@ object WidgetUpdater {
                 innerPanelBg = R.drawable.bg_widget_inner_panel_light,
                 headerStatPillBg = R.drawable.bg_header_stat_pill_light,
                 cardPendingBg = R.drawable.bg_card_pending_light,
-                dayEmptyBg = R.drawable.bg_day_empty_light,
-                dayTodayBg = R.drawable.bg_day_today_light,
                 textPrimary = Color.parseColor("#0F172A"),
                 textSecondary = Color.parseColor("#475569"),
                 textMuted = Color.parseColor("#64748B")
@@ -1232,8 +1228,6 @@ object WidgetUpdater {
                 innerPanelBg = R.drawable.bg_widget_inner_panel_dynamic,
                 headerStatPillBg = R.drawable.bg_header_stat_pill,
                 cardPendingBg = R.drawable.bg_card_pending_dynamic,
-                dayEmptyBg = R.drawable.bg_day_empty_dynamic,
-                dayTodayBg = R.drawable.bg_day_today_dynamic,
                 textPrimary = ContextCompat.getColor(context, R.color.dynamic_text_primary),
                 textSecondary = ContextCompat.getColor(context, R.color.dynamic_text_secondary),
                 textMuted = ContextCompat.getColor(context, R.color.dynamic_text_secondary)
@@ -1243,8 +1237,6 @@ object WidgetUpdater {
                 innerPanelBg = R.drawable.bg_widget_inner_panel_winter,
                 headerStatPillBg = R.drawable.bg_header_stat_pill_winter,
                 cardPendingBg = R.drawable.bg_fluid_card_winter_pending,
-                dayEmptyBg = R.drawable.bg_day_empty,
-                dayTodayBg = R.drawable.bg_day_today,
                 textPrimary = Color.parseColor("#F8FAFC"),
                 textSecondary = Color.parseColor("#CBD5E1"),
                 textMuted = Color.parseColor("#94A3B8")
@@ -1254,8 +1246,6 @@ object WidgetUpdater {
                 innerPanelBg = R.drawable.bg_widget_inner_panel_new_year,
                 headerStatPillBg = R.drawable.bg_header_stat_pill_new_year,
                 cardPendingBg = R.drawable.bg_card_pending,
-                dayEmptyBg = R.drawable.bg_day_empty,
-                dayTodayBg = R.drawable.bg_day_today,
                 textPrimary = Color.parseColor("#F8FAFC"),
                 textSecondary = Color.parseColor("#CBD5E1"),
                 textMuted = Color.parseColor("#94A3B8")
@@ -1265,8 +1255,6 @@ object WidgetUpdater {
                 innerPanelBg = R.drawable.bg_widget_inner_panel_christmas,
                 headerStatPillBg = R.drawable.bg_header_stat_pill_christmas,
                 cardPendingBg = R.drawable.bg_fluid_card_christmas_pending,
-                dayEmptyBg = R.drawable.bg_day_empty,
-                dayTodayBg = R.drawable.bg_day_today,
                 textPrimary = Color.parseColor("#FEF3C7"),
                 textSecondary = Color.parseColor("#FCD34D"),
                 textMuted = Color.parseColor("#FDE68A")
@@ -1276,8 +1264,6 @@ object WidgetUpdater {
                 innerPanelBg = R.drawable.bg_widget_inner_panel,
                 headerStatPillBg = R.drawable.bg_header_stat_pill,
                 cardPendingBg = R.drawable.bg_card_pending,
-                dayEmptyBg = R.drawable.bg_day_empty,
-                dayTodayBg = R.drawable.bg_day_today,
                 textPrimary = Color.parseColor("#F8FAFC"),
                 textSecondary = Color.parseColor("#94A3B8"),
                 textMuted = Color.parseColor("#94A3B8")
