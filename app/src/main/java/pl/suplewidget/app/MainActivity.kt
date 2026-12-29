@@ -3979,6 +3979,20 @@ class MainActivity : AppCompatActivity() {
         sysGroup.addView(
             SupleSheetUi.createChevronRow(
                 context = this,
+                title = "Udostępnij aplikację",
+                subtitle = "Wyślij link znajomym (Messenger, WhatsApp i inne)",
+                iconRes = R.drawable.ic_ui_share,
+                iconTintHex = "#34D399"
+            ) {
+                HapticHelper.triggerClick(this)
+                AppShareHelper.shareApp(this)
+            }
+        )
+
+        sysGroup.addView(SupleSheetUi.createDivider(this))
+        sysGroup.addView(
+            SupleSheetUi.createChevronRow(
+                context = this,
                 title = "O aplikacji",
                 subtitle = "Polityka prywatności, regulamin i licencje",
                 trailingPill = "v$curVer",

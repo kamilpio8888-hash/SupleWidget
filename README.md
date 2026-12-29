@@ -1,6 +1,10 @@
-# SupleWidget 9.1 — Osobna Predykcja Każdej Dawki, Mediana Odporna na Odchylenia i Spójne „Ter.:” / „Nast.:”
+# SupleWidget 9.2 — Natywne Udostępnianie Aplikacji (Android Sharesheet)
 
 Nowoczesna aplikacja do śledzenia suplementacji z inteligentnie skalowanymi widgetami (4×2 i 4×1), cyklowaniem, sumowaniem składników, szybkim licznikiem wody i podświetlaniem krawędziowym (*OLED Edge Lighting*).
+
+## Co nowego w v9.2
+- **Natywne „Udostępnij aplikację” w Ustawieniach (`AppShareHelper`):** w dolnej sekcji „System” dodano wiersz **„Udostępnij aplikację”** z wektorową ikoną udostępniania (`ic_ui_share.xml`), który jednym kliknięciem otwiera systemowy Android Sharesheet (`Intent.ACTION_SEND` + `Intent.createChooser` z `EXTRA_TEXT` i `EXTRA_TITLE`, bez żadnych dodatkowych uprawnień ani pośredniego okna).
+- **Spójny link pod wariant dystrybucji:** w wariancie `direct` wiadomość korzysta bezpośrednio ze wspólnej stałej strony wydań (`AppUpdateChecker.RELEASES_URL`), natomiast w wariancie `play` automatycznie buduje link do Google Play (`https://play.google.com/store/apps/details?id=<packageName>`). Obsługa błędu `ActivityNotFoundException` wyświetla bezpieczny komunikat `Toast`.
 
 ## Co nowego w v9.1
 - **Osobna predykcja godziny dla każdego numeru dawki (`doseIndex`):** dla suplementów wielodawkowych (np. `Witaminy` 0/2) algorytm prowadzi oddzielny profil czasowy dla każdej dawki (np. 1. dawka `~10:30`, 2. dawka `~18:00`) zamiast mieszać je w jedną średnią (`~14:22`). Górna belka widgetu, meta na kafelku oraz pigułka na karcie w aplikacji pokazują prognozę odpowiadającą najbliższej nieodhaczonej dawce (`0/2 → ~10:30`, po odhaczeniu `1/2 → ~18:00`), a jednorazowa migracja przy starcie bezpiecznie odbudowuje osobne profile z czystych logów przyjęć `dtime_*` lub usuwa zniekształcone starsze wpisy.
