@@ -62,12 +62,12 @@ internal class ToolsTabController(
             text = "Narzędzia"
             textSize = 21f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#F8FAFC"))
+            setTextColor(themedColor("#F8FAFC"))
         })
         tabToolsContainer.addView(TextView(activity).apply {
             text = "Analiza składników, cykle i dane"
             textSize = 12f
-            setTextColor(Color.parseColor("#94A3B8"))
+            setTextColor(themedColor("#94A3B8"))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -76,7 +76,7 @@ internal class ToolsTabController(
 
         val toolsPanelBg = host.obsidianPanelBgRes()
         val mainToolsGroup = SupleSheetUi.createGroupCard(activity, "Analiza i harmonogramy").apply {
-            setBackgroundResource(toolsPanelBg)
+            setThemedBackgroundResource(toolsPanelBg)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -110,7 +110,7 @@ internal class ToolsTabController(
         tabToolsContainer.addView(mainToolsGroup)
 
         val extraToolsGroup = SupleSheetUi.createGroupCard(activity, "Dane").apply {
-            setBackgroundResource(toolsPanelBg)
+            setThemedBackgroundResource(toolsPanelBg)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -197,7 +197,7 @@ internal class ToolsTabController(
         val cycleCard = SupleSheetUi.createGroupCard(activity, "Tryb cyklu")
         val cycleSegTrack = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
-            setBackgroundResource(R.drawable.bg_segmented_track)
+            setThemedBackgroundResource(R.drawable.bg_segmented_track)
             setPadding((3 * d).toInt(), (3 * d).toInt(), (3 * d).toInt(), (3 * d).toInt())
         }
         val cycleModeBtns = mutableMapOf<CycleMode, AppCompatButton>()
@@ -218,7 +218,7 @@ internal class ToolsTabController(
         }
         val tvCyclePreview = TextView(activity).apply {
             textSize = 11.5f
-            setTextColor(Color.parseColor("#7DD3FC"))
+            setTextColor(themedColor("#7DD3FC"))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -234,11 +234,11 @@ internal class ToolsTabController(
             cycleModeBtns.forEach { (cm, btn) ->
                 val sel = draftCycleMode == cm
                 if (sel) {
-                    btn.setBackgroundResource(R.drawable.bg_segmented_active)
-                    btn.setTextColor(Color.parseColor("#041614"))
+                    btn.setThemedBackgroundResource(R.drawable.bg_segmented_active)
+                    btn.setTextColor(themedColor("#041614"))
                 } else {
                     btn.setBackgroundColor(Color.TRANSPARENT)
-                    btn.setTextColor(Color.parseColor("#94A3B8"))
+                    btn.setTextColor(themedColor("#94A3B8"))
                 }
             }
             cycleWeeksBox.visibility = if (draftCycleMode == CycleMode.WEEKS_ON_OFF) View.VISIBLE else View.GONE
@@ -296,29 +296,29 @@ internal class ToolsTabController(
             row.addView(TextView(activity).apply {
                 text = title
                 textSize = 12f
-                setTextColor(Color.parseColor("#CBD5E1"))
+                setTextColor(themedColor("#CBD5E1"))
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             })
             val tvVal = TextView(activity).apply {
                 textSize = 12.5f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor("#38BDF8"))
+                setTextColor(themedColor("#38BDF8"))
                 gravity = Gravity.CENTER
                 minWidth = (58 * d).toInt()
             }
             row.addView(AppCompatButton(activity).apply {
                 layoutParams = LinearLayout.LayoutParams((34 * d).toInt(), (32 * d).toInt())
                 text = "−"
-                setTextColor(Color.parseColor("#F8FAFC"))
-                setBackgroundResource(R.drawable.bg_sheet_btn_secondary)
+                setTextColor(themedColor("#F8FAFC"))
+                setThemedBackgroundResource(R.drawable.bg_sheet_btn_secondary)
                 setOnClickListener { onDec(); refreshCycleUi() }
             })
             row.addView(tvVal)
             row.addView(AppCompatButton(activity).apply {
                 layoutParams = LinearLayout.LayoutParams((34 * d).toInt(), (32 * d).toInt())
                 text = "+"
-                setTextColor(Color.parseColor("#041614"))
-                setBackgroundResource(R.drawable.bg_sheet_btn_primary)
+                setTextColor(themedColor("#041614"))
+                setThemedBackgroundResource(R.drawable.bg_sheet_btn_primary)
                 setOnClickListener { onInc(); refreshCycleUi() }
             })
             return Pair(row, tvVal)
@@ -333,8 +333,8 @@ internal class ToolsTabController(
                 text = lbl
                 textSize = 10.5f
                 isAllCaps = false
-                setTextColor(Color.parseColor("#CBD5E1"))
-                setBackgroundResource(R.drawable.bg_sheet_btn_secondary)
+                setTextColor(themedColor("#CBD5E1"))
+                setThemedBackgroundResource(R.drawable.bg_sheet_btn_secondary)
                 setOnClickListener {
                     draftCycleOnWeeks = onW
                     draftCycleOffWeeks = offW
@@ -358,8 +358,8 @@ internal class ToolsTabController(
             text = "Zacznij cykl od dziś"
             textSize = 11.5f
             isAllCaps = false
-            setTextColor(Color.parseColor("#BAE6FD"))
-            setBackgroundResource(R.drawable.bg_sheet_btn_secondary)
+            setTextColor(themedColor("#BAE6FD"))
+            setThemedBackgroundResource(R.drawable.bg_sheet_btn_secondary)
             setPadding((12 * d).toInt(), (6 * d).toInt(), (12 * d).toInt(), (6 * d).toInt())
             setOnClickListener {
                 draftCycleStartDate = LocalDate.now().toString()
@@ -378,8 +378,8 @@ internal class ToolsTabController(
                 text = lbl
                 textSize = 10.5f
                 isAllCaps = false
-                setTextColor(Color.parseColor("#CBD5E1"))
-                setBackgroundResource(R.drawable.bg_sheet_btn_secondary)
+                setTextColor(themedColor("#CBD5E1"))
+                setThemedBackgroundResource(R.drawable.bg_sheet_btn_secondary)
                 setOnClickListener {
                     draftSeasonStartMonth = sM
                     draftSeasonEndMonth = eM
@@ -453,7 +453,7 @@ internal class ToolsTabController(
                 textSize = 12.5f
                 gravity = Gravity.CENTER_VERTICAL
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor(colorHex))
+                setTextColor(themedColor(colorHex))
                 if (iconRes != null) {
                     SupleSheetUi.setCompoundIconStart(this, iconRes, colorHex, sizeDp = 14, paddingDp = 6)
                 }
@@ -467,7 +467,7 @@ internal class ToolsTabController(
         fun addFindingCard(finding: InteractionFinding, bgRes: Int, titleHex: String) {
             val box = LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
-                setBackgroundResource(bgRes)
+                setThemedBackgroundResource(bgRes)
                 setPadding((11 * d).toInt(), (9 * d).toInt(), (11 * d).toInt(), (9 * d).toInt())
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
@@ -478,12 +478,12 @@ internal class ToolsTabController(
                 text = finding.title
                 textSize = 12.5f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor(titleHex))
+                setTextColor(themedColor(titleHex))
             })
             box.addView(TextView(activity).apply {
                 text = finding.description
                 textSize = 11.5f
-                setTextColor(Color.parseColor("#E2E8F0"))
+                setTextColor(themedColor("#E2E8F0"))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
@@ -506,7 +506,7 @@ internal class ToolsTabController(
                 }
                 val card = LinearLayout(activity).apply {
                     orientation = LinearLayout.VERTICAL
-                    setBackgroundResource(bgRes)
+                    setThemedBackgroundResource(bgRes)
                     setPadding((12 * d).toInt(), (10 * d).toInt(), (12 * d).toInt(), (10 * d).toInt())
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
@@ -521,7 +521,7 @@ internal class ToolsTabController(
                     text = if (ov.isDuplicated) "${ov.nutrient.displayName} (${ov.sources.size} źródła)" else ov.nutrient.displayName
                     textSize = 13f
                     setTypeface(null, Typeface.BOLD)
-                    setTextColor(if (ov.isOverLimit) Color.parseColor("#FDE68A") else Color.parseColor("#F8FAFC"))
+                    setTextColor(if (ov.isOverLimit) themedColor("#FDE68A") else themedColor("#F8FAFC"))
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 })
                 val badgeText = when {
@@ -535,13 +535,13 @@ internal class ToolsTabController(
                     setTypeface(null, Typeface.BOLD)
                     setTextColor(
                         when {
-                            ov.isOverLimit -> Color.parseColor("#FCA5A5")
-                            ov.isNearLimit -> Color.parseColor("#FDE68A")
-                            ov.hasParsedAmount -> Color.parseColor("#34D399")
-                            else -> Color.parseColor("#7DD3FC")
+                            ov.isOverLimit -> themedColor("#FCA5A5")
+                            ov.isNearLimit -> themedColor("#FDE68A")
+                            ov.hasParsedAmount -> themedColor("#34D399")
+                            else -> themedColor("#7DD3FC")
                         }
                     )
-                    setBackgroundResource(
+                    setThemedBackgroundResource(
                         when {
                             ov.isOverLimit -> R.drawable.bg_pill_danger
                             ov.isNearLimit -> R.drawable.bg_pill_amber
@@ -584,7 +584,7 @@ internal class ToolsTabController(
                 card.addView(TextView(activity).apply {
                     text = "Źródła: $srcText"
                     textSize = 11f
-                    setTextColor(Color.parseColor("#CBD5E1"))
+                    setTextColor(themedColor("#CBD5E1"))
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
@@ -599,7 +599,7 @@ internal class ToolsTabController(
                 card.addView(TextView(activity).apply {
                     text = noteText
                     textSize = 10.5f
-                    setTextColor(if (ov.isOverLimit) Color.parseColor("#FDE68A") else Color.parseColor("#94A3B8"))
+                    setTextColor(if (ov.isOverLimit) themedColor("#FDE68A") else themedColor("#94A3B8"))
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
@@ -615,7 +615,7 @@ internal class ToolsTabController(
         } else {
             val okBox = LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
-                setBackgroundResource(R.drawable.bg_interaction_synergy)
+                setThemedBackgroundResource(R.drawable.bg_interaction_synergy)
                 setPadding((11 * d).toInt(), (9 * d).toInt(), (11 * d).toInt(), (9 * d).toInt())
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
@@ -626,12 +626,12 @@ internal class ToolsTabController(
                 text = "✓ Brak wykrytych konfliktów w porach dnia"
                 textSize = 12.5f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor("#34D399"))
+                setTextColor(themedColor("#34D399"))
             })
             okBox.addView(TextView(activity).apply {
                 text = "Żadne z Twoich aktywnych suplementów nie blokują się wzajemnie w jednej porze."
                 textSize = 11.5f
-                setTextColor(Color.parseColor("#CBD5E1"))
+                setTextColor(themedColor("#CBD5E1"))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
@@ -660,7 +660,7 @@ internal class ToolsTabController(
             root.addView(TextView(activity).apply {
                 text = "• ${item.name}$bundleNote$cycleNote ($blocksText) → $tagsText"
                 textSize = 11f
-                setTextColor(if (item.isCycleOn(today)) Color.parseColor("#CBD5E1") else Color.parseColor("#64748B"))
+                setTextColor(if (item.isCycleOn(today)) themedColor("#CBD5E1") else themedColor("#64748B"))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT

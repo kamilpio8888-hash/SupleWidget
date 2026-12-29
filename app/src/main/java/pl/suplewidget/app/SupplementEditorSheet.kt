@@ -65,7 +65,7 @@ internal class SupplementEditorSheet(
             val tv = TextView(activity).apply {
                 this.text = text
                 textSize = 12f
-                setTextColor(Color.parseColor("#94A3B8"))
+                setTextColor(themedColor("#94A3B8"))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
@@ -80,9 +80,9 @@ internal class SupplementEditorSheet(
                 setText(initial)
                 hint = hintText
                 this.inputType = inputType
-                setTextColor(Color.parseColor("#F8FAFC"))
-                setHintTextColor(Color.parseColor("#64748B"))
-                setBackgroundResource(R.drawable.bg_input)
+                setTextColor(themedColor("#F8FAFC"))
+                setHintTextColor(themedColor("#64748B"))
+                setThemedBackgroundResource(R.drawable.bg_input)
                 setPadding((12 * d).toInt(), (10 * d).toInt(), (12 * d).toInt(), (10 * d).toInt())
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
@@ -116,7 +116,7 @@ internal class SupplementEditorSheet(
         val iconWraps = mutableMapOf<String, LinearLayout>()
         fun refreshIconSelection() {
             iconWraps.forEach { (key, box) ->
-                box.setBackgroundResource(
+                box.setThemedBackgroundResource(
                     if (selectedIcon == key) R.drawable.bg_card_due else R.drawable.bg_card_pending
                 )
             }
@@ -152,7 +152,7 @@ internal class SupplementEditorSheet(
                 box.addView(TextView(activity).apply {
                     text = opt.label
                     textSize = 10f
-                    setTextColor(Color.parseColor("#CBD5E1"))
+                    setTextColor(themedColor("#CBD5E1"))
                     maxLines = 1
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -176,7 +176,7 @@ internal class SupplementEditorSheet(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = (14 * d).toInt() }
-            setBackgroundResource(R.drawable.bg_fluid_glass_panel)
+            setThemedBackgroundResource(R.drawable.bg_fluid_glass_panel)
             setPadding((12 * d).toInt(), (10 * d).toInt(), (12 * d).toInt(), (10 * d).toInt())
         }
 
@@ -185,7 +185,7 @@ internal class SupplementEditorSheet(
             textSize = 12.5f
             gravity = Gravity.CENTER_VERTICAL
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#34D399"))
+            setTextColor(themedColor("#34D399"))
             SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_package, "#34D399", sizeDp = 14, paddingDp = 6)
         }
         bundleCard.addView(tvBundleTitle)
@@ -197,7 +197,7 @@ internal class SupplementEditorSheet(
             ).apply { topMargin = (3 * d).toInt() }
             text = "Zeskanuj opakowania lub dodaj suplementy ręcznie — po zeskanowaniu od razu zobaczysz zalecaną dawkę do przyjęcia."
             textSize = 10.5f
-            setTextColor(Color.parseColor("#94A3B8"))
+            setTextColor(themedColor("#94A3B8"))
         }
         bundleCard.addView(tvBundleHint)
 
@@ -216,7 +216,7 @@ internal class SupplementEditorSheet(
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = (6 * d).toInt() }
             textSize = 10.5f
-            setTextColor(Color.parseColor("#38BDF8"))
+            setTextColor(themedColor("#38BDF8"))
             visibility = View.GONE
         }
         bundleCard.addView(tvBundleScanProgress)
@@ -230,8 +230,8 @@ internal class SupplementEditorSheet(
             textSize = 10.5f
             isAllCaps = false
             setPadding((10 * d).toInt(), 0, (10 * d).toInt(), 0)
-            setTextColor(Color.parseColor("#F8FAFC"))
-            setBackgroundResource(R.drawable.bg_card_due)
+            setTextColor(themedColor("#F8FAFC"))
+            setThemedBackgroundResource(R.drawable.bg_card_due)
             SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_bolt, "#38BDF8", sizeDp = 13, paddingDp = 5)
             visibility = View.GONE
         }
@@ -256,8 +256,8 @@ internal class SupplementEditorSheet(
             ellipsize = TextUtils.TruncateAt.END
             isAllCaps = false
             setPadding((10 * d).toInt(), 0, (10 * d).toInt(), 0)
-            setTextColor(Color.parseColor("#F8FAFC"))
-            setBackgroundResource(R.drawable.bg_card_due)
+            setTextColor(themedColor("#F8FAFC"))
+            setThemedBackgroundResource(R.drawable.bg_card_due)
             SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_camera, "#38BDF8", sizeDp = 14, paddingDp = 5)
         }
 
@@ -270,8 +270,8 @@ internal class SupplementEditorSheet(
             ellipsize = TextUtils.TruncateAt.END
             isAllCaps = false
             setPadding((10 * d).toInt(), 0, (10 * d).toInt(), 0)
-            setTextColor(Color.parseColor("#E2E8F0"))
-            setBackgroundResource(R.drawable.bg_card_pending)
+            setTextColor(themedColor("#E2E8F0"))
+            setThemedBackgroundResource(R.drawable.bg_card_pending)
             SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_keyboard, "#CBD5E1", sizeDp = 14, paddingDp = 5)
         }
         bundleBtnRow1.addView(btnAddSubScan)
@@ -292,8 +292,8 @@ internal class SupplementEditorSheet(
             textSize = 11f
             isAllCaps = false
             setPadding((10 * d).toInt(), 0, (10 * d).toInt(), 0)
-            setTextColor(Color.parseColor("#CBD5E1"))
-            setBackgroundResource(R.drawable.bg_card_pending)
+            setTextColor(themedColor("#CBD5E1"))
+            setThemedBackgroundResource(R.drawable.bg_card_pending)
             SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_edit, "#CBD5E1", sizeDp = 13, paddingDp = 5)
         }
 
@@ -305,8 +305,8 @@ internal class SupplementEditorSheet(
             textSize = 11f
             isAllCaps = false
             setPadding((10 * d).toInt(), 0, (10 * d).toInt(), 0)
-            setTextColor(Color.parseColor("#7DD3FC"))
-            setBackgroundResource(R.drawable.bg_card_pending)
+            setTextColor(themedColor("#7DD3FC"))
+            setThemedBackgroundResource(R.drawable.bg_card_pending)
             SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_import, "#7DD3FC", sizeDp = 13, paddingDp = 5)
         }
         bundleBtnRow2.addView(btnAddSubManual)
@@ -341,7 +341,7 @@ internal class SupplementEditorSheet(
             if (scannedDraft != null) {
                 val doseCallout = LinearLayout(activity).apply {
                     orientation = LinearLayout.VERTICAL
-                    setBackgroundResource(R.drawable.bg_interaction_synergy)
+                    setThemedBackgroundResource(R.drawable.bg_interaction_synergy)
                     setPadding((12 * d).toInt(), (10 * d).toInt(), (12 * d).toInt(), (10 * d).toInt())
                 }
                 doseCallout.addView(TextView(activity).apply {
@@ -349,14 +349,14 @@ internal class SupplementEditorSheet(
                     textSize = 11.5f
                     gravity = Gravity.CENTER_VERTICAL
                     setTypeface(null, Typeface.BOLD)
-                    setTextColor(Color.parseColor("#6EE7B7"))
+                    setTextColor(themedColor("#6EE7B7"))
                     SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_pill, "#6EE7B7", sizeDp = 13, paddingDp = 5)
                 })
                 doseCallout.addView(TextView(activity).apply {
                     text = scannedDraft.effectiveDoseLabel()
                     textSize = 16.5f
                     setTypeface(null, Typeface.BOLD)
-                    setTextColor(Color.parseColor("#F8FAFC"))
+                    setTextColor(themedColor("#F8FAFC"))
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
@@ -375,7 +375,7 @@ internal class SupplementEditorSheet(
                 doseCallout.addView(TextView(activity).apply {
                     text = sourceMeta
                     textSize = 10.5f
-                    setTextColor(Color.parseColor("#CBD5E1"))
+                    setTextColor(themedColor("#CBD5E1"))
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
@@ -390,7 +390,7 @@ internal class SupplementEditorSheet(
                         text = "Rozpoznany skład: " + detectedTags.joinToString(", ") { it.displayName }
                         textSize = 10.5f
                         gravity = Gravity.CENTER_VERTICAL
-                        setTextColor(Color.parseColor("#7DD3FC"))
+                        setTextColor(themedColor("#7DD3FC"))
                         SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_flask, "#7DD3FC", sizeDp = 12, paddingDp = 5)
                         layoutParams = LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.MATCH_PARENT,
@@ -405,7 +405,7 @@ internal class SupplementEditorSheet(
                 subRoot.addView(TextView(activity).apply {
                     text = t
                     textSize = 11.5f
-                    setTextColor(Color.parseColor("#94A3B8"))
+                    setTextColor(themedColor("#94A3B8"))
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
@@ -440,15 +440,15 @@ internal class SupplementEditorSheet(
                 text = "$subUnitsPerIntake szt./klik"
                 textSize = 14f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor("#38BDF8"))
+                setTextColor(themedColor("#38BDF8"))
                 gravity = Gravity.CENTER
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
             unitsRow.addView(AppCompatButton(activity).apply {
                 layoutParams = LinearLayout.LayoutParams((40 * d).toInt(), (36 * d).toInt())
                 text = "−"
-                setTextColor(Color.parseColor("#F8FAFC"))
-                setBackgroundResource(R.drawable.bg_card_pending)
+                setTextColor(themedColor("#F8FAFC"))
+                setThemedBackgroundResource(R.drawable.bg_card_pending)
                 setOnClickListener {
                     if (subUnitsPerIntake > 1) {
                         subUnitsPerIntake--
@@ -460,8 +460,8 @@ internal class SupplementEditorSheet(
             unitsRow.addView(AppCompatButton(activity).apply {
                 layoutParams = LinearLayout.LayoutParams((40 * d).toInt(), (36 * d).toInt())
                 text = "+"
-                setTextColor(Color.parseColor("#F8FAFC"))
-                setBackgroundResource(R.drawable.bg_card_pending)
+                setTextColor(themedColor("#F8FAFC"))
+                setThemedBackgroundResource(R.drawable.bg_card_pending)
                 setOnClickListener {
                     if (subUnitsPerIntake < 12) {
                         subUnitsPerIntake++
@@ -479,7 +479,7 @@ internal class SupplementEditorSheet(
                     existingSub != null -> existingSub.stockEnabled
                     else -> true
                 }
-                setTextColor(Color.parseColor("#F8FAFC"))
+                setTextColor(themedColor("#F8FAFC"))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
@@ -563,7 +563,7 @@ internal class SupplementEditorSheet(
                         }
                         tvBundleScanProgress.visibility = View.VISIBLE
                         tvBundleScanProgress.text = "✓ Podpięto: ${built.name} — ${built.displayDose()}"
-                        tvBundleScanProgress.setTextColor(Color.parseColor("#34D399"))
+                        tvBundleScanProgress.setTextColor(themedColor("#34D399"))
                         btnReopenGoogleForSub.visibility = View.GONE
                         HapticHelper.triggerClick(activity)
                         onBundleChangedCallback?.invoke()
@@ -579,7 +579,7 @@ internal class SupplementEditorSheet(
             lastScannedSubBarcode = normalized
             tvBundleScanProgress.visibility = View.VISIBLE
             tvBundleScanProgress.text = "⏳ Szukam kodu $normalized i zalecanej dawki..."
-            tvBundleScanProgress.setTextColor(Color.parseColor("#38BDF8"))
+            tvBundleScanProgress.setTextColor(themedColor("#38BDF8"))
             btnReopenGoogleForSub.visibility = View.GONE
             btnAddSubScan.isEnabled = false
             btnAddSubEan.isEnabled = false
@@ -590,24 +590,24 @@ internal class SupplementEditorSheet(
                 when (result) {
                     is BarcodeLookupResult.Found -> {
                         tvBundleScanProgress.text = "✓ Znaleziono: ${result.draft.displayName} • Dawka: ${result.draft.effectiveDoseLabel()}"
-                        tvBundleScanProgress.setTextColor(Color.parseColor("#34D399"))
+                        tvBundleScanProgress.setTextColor(themedColor("#34D399"))
                         HapticHelper.triggerClick(activity)
                         showBundledSubItemDialog(editIndex = null, scannedDraft = result.draft)
                     }
                     is BarcodeLookupResult.NotFound -> {
                         tvBundleScanProgress.text = "🌐 Otwieram Auto-import z Google dla $normalized..."
-                        tvBundleScanProgress.setTextColor(Color.parseColor("#7DD3FC"))
+                        tvBundleScanProgress.setTextColor(themedColor("#7DD3FC"))
                         btnReopenGoogleForSub.visibility = View.VISIBLE
                         GoogleWebBarcodeDialog.show(activity, result.barcode) { importedDraft ->
                             tvBundleScanProgress.text = "✓ Pobrano z Google: ${importedDraft.displayName} • Dawka: ${importedDraft.effectiveDoseLabel()}"
-                            tvBundleScanProgress.setTextColor(Color.parseColor("#34D399"))
+                            tvBundleScanProgress.setTextColor(themedColor("#34D399"))
                             btnReopenGoogleForSub.visibility = View.GONE
                             showBundledSubItemDialog(editIndex = null, scannedDraft = importedDraft)
                         }
                     }
                     is BarcodeLookupResult.Error -> {
                         tvBundleScanProgress.text = "⚠ ${result.message}"
-                        tvBundleScanProgress.setTextColor(Color.parseColor("#FCA5A5"))
+                        tvBundleScanProgress.setTextColor(themedColor("#FCA5A5"))
                         btnReopenGoogleForSub.visibility = if (normalized.length >= 6 && !normalized.startsWith("http", ignoreCase = true)) {
                             View.VISIBLE
                         } else {
@@ -641,9 +641,9 @@ internal class SupplementEditorSheet(
                 hint = "np. 5902114019761"
                 inputType = InputType.TYPE_CLASS_NUMBER
                 setText(lastScannedSubBarcode)
-                setTextColor(Color.parseColor("#F8FAFC"))
-                setHintTextColor(Color.parseColor("#64748B"))
-                setBackgroundResource(R.drawable.bg_input)
+                setTextColor(themedColor("#F8FAFC"))
+                setHintTextColor(themedColor("#64748B"))
+                setThemedBackgroundResource(R.drawable.bg_input)
                 setPadding((14 * d).toInt(), (10 * d).toInt(), (14 * d).toInt(), (10 * d).toInt())
             }
             val wrap = LinearLayout(activity).apply {
@@ -720,7 +720,7 @@ internal class SupplementEditorSheet(
                 idsToMergeOnSave.add(chosen.id)
                 tvBundleScanProgress.visibility = View.VISIBLE
                 tvBundleScanProgress.text = "✓ Dodano „${chosen.name}” do tego kafelka (osobny kafelek zniknie po Zapisz)."
-                tvBundleScanProgress.setTextColor(Color.parseColor("#34D399"))
+                tvBundleScanProgress.setTextColor(themedColor("#34D399"))
                 HapticHelper.triggerClick(activity)
                 onBundleChangedCallback?.invoke()
             }
@@ -742,15 +742,15 @@ internal class SupplementEditorSheet(
             text = "${draftTarget}x dziennie"
             textSize = 15f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#38BDF8"))
+            setTextColor(themedColor("#38BDF8"))
             gravity = Gravity.CENTER
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
         stepperRow.addView(AppCompatButton(activity).apply {
             layoutParams = LinearLayout.LayoutParams((44 * d).toInt(), (40 * d).toInt())
             text = "−"
-            setTextColor(Color.parseColor("#F8FAFC"))
-            setBackgroundResource(R.drawable.bg_card_pending)
+            setTextColor(themedColor("#F8FAFC"))
+            setThemedBackgroundResource(R.drawable.bg_card_pending)
             setOnClickListener {
                 if (draftTarget > 1) {
                     draftTarget--
@@ -762,8 +762,8 @@ internal class SupplementEditorSheet(
         stepperRow.addView(AppCompatButton(activity).apply {
             layoutParams = LinearLayout.LayoutParams((44 * d).toInt(), (40 * d).toInt())
             text = "+"
-            setTextColor(Color.parseColor("#F8FAFC"))
-            setBackgroundResource(R.drawable.bg_card_pending)
+            setTextColor(themedColor("#F8FAFC"))
+            setThemedBackgroundResource(R.drawable.bg_card_pending)
             setOnClickListener {
                 if (draftTarget < SupplementRepository.MAX_TARGET) {
                     draftTarget++
@@ -788,7 +788,7 @@ internal class SupplementEditorSheet(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { topMargin = (8 * d).toInt() }
-                setBackgroundResource(R.drawable.bg_fluid_glass_panel)
+                setThemedBackgroundResource(R.drawable.bg_fluid_glass_panel)
                 setPadding((11 * d).toInt(), (9 * d).toInt(), (11 * d).toInt(), (9 * d).toInt())
             }
 
@@ -803,7 +803,7 @@ internal class SupplementEditorSheet(
                 gravity = Gravity.CENTER_VERTICAL
                 setTypeface(null, Typeface.BOLD)
                 val headerColor = if (learnActive) "#7DD3FC" else "#94A3B8"
-                setTextColor(Color.parseColor(headerColor))
+                setTextColor(themedColor(headerColor))
                 SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_clock, headerColor, sizeDp = 13, paddingDp = 5)
             }
             learnCard.addView(tvLearnHeader)
@@ -814,7 +814,7 @@ internal class SupplementEditorSheet(
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { topMargin = (4 * d).toInt() }
                 textSize = 11f
-                setTextColor(Color.parseColor("#CBD5E1"))
+                setTextColor(themedColor("#CBD5E1"))
             }
             learnCard.addView(tvLearnDetails)
 
@@ -827,8 +827,8 @@ internal class SupplementEditorSheet(
                 textSize = 10.5f
                 isAllCaps = false
                 setPadding((10 * d).toInt(), 0, (10 * d).toInt(), 0)
-                setTextColor(Color.parseColor("#F8FAFC"))
-                setBackgroundResource(R.drawable.bg_card_pending)
+                setTextColor(themedColor("#F8FAFC"))
+                setThemedBackgroundResource(R.drawable.bg_card_pending)
                 SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_cycle, "#94A3B8", sizeDp = 13, paddingDp = 5)
             }
             learnCard.addView(btnResetLearn)
@@ -873,8 +873,8 @@ internal class SupplementEditorSheet(
         fun refreshBlockButtons() {
             blockButtons.forEach { (blk, btn) ->
                 val active = draftBlocks.contains(blk)
-                btn.setBackgroundResource(if (active) R.drawable.bg_card_due else R.drawable.bg_card_pending)
-                btn.setTextColor(if (active) Color.parseColor("#F8FAFC") else Color.parseColor("#64748B"))
+                btn.setThemedBackgroundResource(if (active) R.drawable.bg_card_due else R.drawable.bg_card_pending)
+                btn.setTextColor(if (active) themedColor("#F8FAFC") else themedColor("#64748B"))
             }
         }
         TimeOfDayBlock.entries.forEachIndexed { idx, blk ->
@@ -943,26 +943,26 @@ internal class SupplementEditorSheet(
             when {
                 relevantLimit != null -> {
                     tvLiveInteraction.visibility = View.VISIBLE
-                    tvLiveInteraction.setBackgroundResource(R.drawable.bg_interaction_conflict)
-                    tvLiveInteraction.setTextColor(Color.parseColor("#FDE68A"))
+                    tvLiveInteraction.setThemedBackgroundResource(R.drawable.bg_interaction_conflict)
+                    tvLiveInteraction.setTextColor(themedColor("#FDE68A"))
                     tvLiveInteraction.text = "⚠ Limit dzienny (${relevantLimit.nutrient.displayName}): ${relevantLimit.formattedTotal()} / ${relevantLimit.formattedLimit()}\n${relevantLimit.nutrient.limitNote}"
                 }
                 relevantConflict != null -> {
                     tvLiveInteraction.visibility = View.VISIBLE
-                    tvLiveInteraction.setBackgroundResource(R.drawable.bg_interaction_conflict)
-                    tvLiveInteraction.setTextColor(Color.parseColor("#FDE68A"))
+                    tvLiveInteraction.setThemedBackgroundResource(R.drawable.bg_interaction_conflict)
+                    tvLiveInteraction.setTextColor(themedColor("#FDE68A"))
                     tvLiveInteraction.text = "⚠ Konflikt: ${relevantConflict.title}\n${relevantConflict.description}"
                 }
                 relevantSynergy != null -> {
                     tvLiveInteraction.visibility = View.VISIBLE
-                    tvLiveInteraction.setBackgroundResource(R.drawable.bg_interaction_synergy)
-                    tvLiveInteraction.setTextColor(Color.parseColor("#6EE7B7"))
+                    tvLiveInteraction.setThemedBackgroundResource(R.drawable.bg_interaction_synergy)
+                    tvLiveInteraction.setTextColor(themedColor("#6EE7B7"))
                     tvLiveInteraction.text = "✨ ${relevantSynergy.title}\n${relevantSynergy.description}"
                 }
                 relevantTip != null -> {
                     tvLiveInteraction.visibility = View.VISIBLE
-                    tvLiveInteraction.setBackgroundResource(R.drawable.bg_fluid_glass_panel)
-                    tvLiveInteraction.setTextColor(Color.parseColor("#7DD3FC"))
+                    tvLiveInteraction.setThemedBackgroundResource(R.drawable.bg_fluid_glass_panel)
+                    tvLiveInteraction.setTextColor(themedColor("#7DD3FC"))
                     tvLiveInteraction.text = "💡 ${relevantTip.title}\n${relevantTip.description}"
                 }
                 else -> {
@@ -1003,8 +1003,8 @@ internal class SupplementEditorSheet(
         fun refreshDayButtons() {
             dayButtons.forEach { (dayNum, btn) ->
                 val active = draftDays.contains(dayNum)
-                btn.setBackgroundResource(if (active) R.drawable.bg_card_due else R.drawable.bg_card_pending)
-                btn.setTextColor(if (active) Color.parseColor("#F8FAFC") else Color.parseColor("#64748B"))
+                btn.setThemedBackgroundResource(if (active) R.drawable.bg_card_due else R.drawable.bg_card_pending)
+                btn.setTextColor(if (active) themedColor("#F8FAFC") else themedColor("#64748B"))
             }
         }
         fun makePresetBtn(label: String, days: Set<Int>) = AppCompatButton(activity).apply {
@@ -1014,8 +1014,8 @@ internal class SupplementEditorSheet(
             text = label
             textSize = 11f
             isAllCaps = false
-            setTextColor(Color.parseColor("#CBD5E1"))
-            setBackgroundResource(R.drawable.bg_card_pending)
+            setTextColor(themedColor("#CBD5E1"))
+            setThemedBackgroundResource(R.drawable.bg_card_pending)
             setOnClickListener {
                 draftDays.clear()
                 draftDays.addAll(days)
@@ -1083,7 +1083,7 @@ internal class SupplementEditorSheet(
             }
             textSize = 11.5f
             gravity = Gravity.CENTER_VERTICAL
-            setTextColor(Color.parseColor("#94A3B8"))
+            setTextColor(themedColor("#94A3B8"))
             SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_cycle, "#38BDF8", sizeDp = 14, paddingDp = 6)
         })
         root.addView(cycleLinkCard)
@@ -1100,7 +1100,7 @@ internal class SupplementEditorSheet(
             SupleSheetUi.styleSwitch(this)
             text = "Śledź zapas w opakowaniu"
             isChecked = existing?.stockEnabled ?: true
-            setTextColor(Color.parseColor("#F8FAFC"))
+            setTextColor(themedColor("#F8FAFC"))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -1137,7 +1137,7 @@ internal class SupplementEditorSheet(
             text = "Zapas jest śledzony osobno dla każdego podpiętego suplementu u góry (schodzi automatycznie przy odhaczeniu kafelka)."
             textSize = 11f
             gravity = Gravity.CENTER_VERTICAL
-            setTextColor(Color.parseColor("#94A3B8"))
+            setTextColor(themedColor("#94A3B8"))
             SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_package, "#94A3B8", sizeDp = 13, paddingDp = 6)
             visibility = View.GONE
         }
@@ -1171,7 +1171,7 @@ internal class SupplementEditorSheet(
                 val row = LinearLayout(activity).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
-                    setBackgroundResource(R.drawable.bg_card_pending)
+                    setThemedBackgroundResource(R.drawable.bg_card_pending)
                     setPadding((10 * d).toInt(), (7 * d).toInt(), (6 * d).toInt(), (7 * d).toInt())
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
@@ -1196,7 +1196,7 @@ internal class SupplementEditorSheet(
                     text = sub.name
                     textSize = 12.5f
                     setTypeface(null, Typeface.BOLD)
-                    setTextColor(Color.parseColor("#F8FAFC"))
+                    setTextColor(themedColor("#F8FAFC"))
                     maxLines = 1
                     ellipsize = TextUtils.TruncateAt.END
                 })
@@ -1206,7 +1206,7 @@ internal class SupplementEditorSheet(
                     textSize = 11f
                     gravity = Gravity.CENTER_VERTICAL
                     setTypeface(null, Typeface.BOLD)
-                    setTextColor(Color.parseColor("#7DD3FC"))
+                    setTextColor(themedColor("#7DD3FC"))
                     maxLines = 1
                     ellipsize = TextUtils.TruncateAt.END
                     SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_pill, "#7DD3FC", sizeDp = 12, paddingDp = 5)
@@ -1220,7 +1220,7 @@ internal class SupplementEditorSheet(
                         text = "Zapas: ${sub.stockRemaining}/${maxOf(sub.stockCapacity, sub.stockRemaining)} ${sub.stockUnit}"
                         textSize = 10f
                         gravity = Gravity.CENTER_VERTICAL
-                        setTextColor(Color.parseColor("#94A3B8"))
+                        setTextColor(themedColor("#94A3B8"))
                         maxLines = 1
                         ellipsize = TextUtils.TruncateAt.END
                         SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_package, "#94A3B8", sizeDp = 11, paddingDp = 5)
@@ -1235,8 +1235,8 @@ internal class SupplementEditorSheet(
                     gravity = Gravity.CENTER
                     text = "✎"
                     textSize = 15f
-                    setTextColor(Color.parseColor("#CBD5E1"))
-                    setBackgroundResource(R.drawable.bg_circle_btn)
+                    setTextColor(themedColor("#CBD5E1"))
+                    setThemedBackgroundResource(R.drawable.bg_circle_btn)
                     setOnClickListener { showBundledSubItemDialog(idx, null) }
                 })
 
@@ -1245,8 +1245,8 @@ internal class SupplementEditorSheet(
                     gravity = Gravity.CENTER
                     text = "✕"
                     textSize = 14f
-                    setTextColor(Color.parseColor("#FCA5A5"))
-                    setBackgroundResource(R.drawable.bg_circle_btn)
+                    setTextColor(themedColor("#FCA5A5"))
+                    setThemedBackgroundResource(R.drawable.bg_circle_btn)
                     setOnClickListener {
                         draftBundledItems.removeAt(idx)
                         onBundleChangedCallback?.invoke()
@@ -1350,7 +1350,7 @@ internal class SupplementEditorSheet(
         body.addView(TextView(activity).apply {
             text = "Czy na pewno chcesz usunąć suplement „${item.name}” z listy i widgetu? Tej operacji nie można cofnąć."
             textSize = 13.5f
-            setTextColor(Color.parseColor("#CBD5E1"))
+            setTextColor(themedColor("#CBD5E1"))
             setLineSpacing(0f, 1.25f)
         })
 

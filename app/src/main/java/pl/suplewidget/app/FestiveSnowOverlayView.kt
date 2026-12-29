@@ -69,12 +69,17 @@ class FestiveSnowOverlayView @JvmOverloads constructor(
 
     private var snowEnabled = false
     private var paused = false
+    private var lightBackground = false
     private var overlayStyle: OverlayStyle = OverlayStyle.WINTER_SNOW
     private var lastFrameMs = 0L
 
     init {
         isClickable = false
         isFocusable = false
+    }
+
+    fun setLightBackgroundMode(isLight: Boolean) {
+        lightBackground = isLight
     }
 
     fun configureFestiveMode(enabled: Boolean, style: OverlayStyle) {
@@ -117,28 +122,38 @@ class FestiveSnowOverlayView @JvmOverloads constructor(
     fun triggerCelebrationBurst() {
         val w = if (width > 0) width else resources.displayMetrics.widthPixels
         val d = resources.displayMetrics.density
-        val palette = when (overlayStyle) {
-            OverlayStyle.CHRISTMAS_LIGHTS -> intArrayOf(
-                Color.parseColor("#FCD34D"),
-                Color.parseColor("#F59E0B"),
-                Color.parseColor("#EF4444"),
-                Color.parseColor("#F8FAFC"),
-                Color.parseColor("#34D399")
+        val palette = if (lightBackground) {
+            intArrayOf(
+                0xFF059669.toInt(),
+                0xFF0284C7.toInt(),
+                0xFFD97706.toInt(),
+                0xFF0D9488.toInt(),
+                0xFF6D28D9.toInt()
             )
-            OverlayStyle.NEW_YEAR_SPARKLES -> intArrayOf(
-                Color.parseColor("#FDE68A"),
-                Color.parseColor("#F5D07A"),
-                Color.parseColor("#D4AF37"),
-                Color.parseColor("#2DD4BF"),
-                Color.parseColor("#FFFBEB")
-            )
-            OverlayStyle.WINTER_SNOW -> intArrayOf(
-                Color.parseColor("#2DD4BF"),
-                Color.parseColor("#34D399"),
-                Color.parseColor("#7DD3FC"),
-                Color.parseColor("#38BDF8"),
-                Color.parseColor("#E2E8F0")
-            )
+        } else {
+            when (overlayStyle) {
+                OverlayStyle.CHRISTMAS_LIGHTS -> intArrayOf(
+                    Color.parseColor("#FCD34D"),
+                    Color.parseColor("#F59E0B"),
+                    Color.parseColor("#EF4444"),
+                    Color.parseColor("#F8FAFC"),
+                    Color.parseColor("#34D399")
+                )
+                OverlayStyle.NEW_YEAR_SPARKLES -> intArrayOf(
+                    Color.parseColor("#FDE68A"),
+                    Color.parseColor("#F5D07A"),
+                    Color.parseColor("#D4AF37"),
+                    Color.parseColor("#2DD4BF"),
+                    Color.parseColor("#FFFBEB")
+                )
+                OverlayStyle.WINTER_SNOW -> intArrayOf(
+                    Color.parseColor("#2DD4BF"),
+                    Color.parseColor("#34D399"),
+                    Color.parseColor("#7DD3FC"),
+                    Color.parseColor("#38BDF8"),
+                    Color.parseColor("#E2E8F0")
+                )
+            }
         }
 
         val useStars = overlayStyle == OverlayStyle.CHRISTMAS_LIGHTS || overlayStyle == OverlayStyle.NEW_YEAR_SPARKLES

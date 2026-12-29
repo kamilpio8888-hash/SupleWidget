@@ -49,6 +49,7 @@ class MiniPercentRingView @JvmOverloads constructor(
 
     private val arcRect = RectF()
     private var cachedSize = -1
+    private var cachedLight = false
 
     fun setPercent(pct: Int, subtitle: String = "") {
         percent = pct.coerceIn(0, 100)
@@ -61,6 +62,8 @@ class MiniPercentRingView @JvmOverloads constructor(
         val size = minOf(width, height).toFloat()
         if (size <= 0f) return
 
+        val palette = AppUiPalette.current
+        val isLight = palette.isLight
         val strokeW = size * 0.115f
         val pad = strokeW * 1.15f
         val cx = width / 2f
@@ -68,21 +71,36 @@ class MiniPercentRingView @JvmOverloads constructor(
         val radius = (size / 2f) - pad
         arcRect.set(cx - radius, cy - radius, cx + radius, cy + radius)
 
+        trackPaint.color = if (isLight) palette.ringTrack else Color.parseColor("#21344D")
         trackPaint.strokeWidth = strokeW
+        glowPaint.color = if (isLight) 0x24059669 else Color.parseColor("#3310B981")
         glowPaint.strokeWidth = strokeW * 1.75f
         progressPaint.strokeWidth = strokeW
+        valuePaint.color = palette.textPrimary
+        subPaint.color = palette.textSecondary
 
-        if (cachedSize != size.toInt()) {
+        if (cachedSize != size.toInt() || cachedLight != isLight) {
             cachedSize = size.toInt()
-            progressPaint.shader = SweepGradient(
-                cx,
-                cy,
+            cachedLight = isLight
+            val colors = if (isLight) {
+                intArrayOf(
+                    0xFF059669.toInt(),
+                    0xFF0284C7.toInt(),
+                    0xFF047857.toInt(),
+                    0xFF059669.toInt()
+                )
+            } else {
                 intArrayOf(
                     Color.parseColor("#34D399"),
                     Color.parseColor("#22D3EE"),
                     Color.parseColor("#10B981"),
                     Color.parseColor("#34D399")
-                ),
+                )
+            }
+            progressPaint.shader = SweepGradient(
+                cx,
+                cy,
+                colors,
                 floatArrayOf(0f, 0.5f, 0.85f, 1f)
             )
         }

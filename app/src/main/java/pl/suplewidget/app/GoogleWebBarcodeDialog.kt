@@ -221,9 +221,10 @@ object GoogleWebBarcodeDialog {
         var dialogRef: AlertDialog? = null
         var dismissed = false
 
+        val p = AppUiPalette.current
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#0F172A"))
+            setBackgroundColor(if (p.isLight) p.screenBgTop else Color.parseColor("#0F172A"))
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
@@ -235,7 +236,7 @@ object GoogleWebBarcodeDialog {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding((14 * d).toInt(), (10 * d).toInt(), (10 * d).toInt(), (8 * d).toInt())
-            setBackgroundColor(Color.parseColor("#111C33"))
+            setBackgroundColor(if (p.isLight) p.panelBg else Color.parseColor("#111C33"))
         }
 
         val tvTitle = TextView(context).apply {
@@ -244,7 +245,7 @@ object GoogleWebBarcodeDialog {
             textSize = 13f
             gravity = Gravity.CENTER_VERTICAL
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#F8FAFC"))
+            setTextColor(themedColor("#F8FAFC"))
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
             SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_globe, "#38BDF8", sizeDp = 15, paddingDp = 6)
@@ -259,8 +260,8 @@ object GoogleWebBarcodeDialog {
             textSize = 11f
             isAllCaps = false
             setPadding((10 * d).toInt(), 0, (10 * d).toInt(), 0)
-            setTextColor(Color.parseColor("#7DD3FC"))
-            setBackgroundResource(R.drawable.bg_card_pending)
+            setTextColor(themedColor("#7DD3FC"))
+            setThemedBackgroundResource(R.drawable.bg_card_pending)
             SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_cycle, "#7DD3FC", sizeDp = 13, paddingDp = 5)
         }
 
@@ -273,8 +274,8 @@ object GoogleWebBarcodeDialog {
             textSize = 12f
             isAllCaps = false
             setPadding((10 * d).toInt(), 0, (10 * d).toInt(), 0)
-            setTextColor(Color.parseColor("#CBD5E1"))
-            setBackgroundResource(R.drawable.bg_card_pending)
+            setTextColor(themedColor("#CBD5E1"))
+            setThemedBackgroundResource(R.drawable.bg_card_pending)
         }
 
         topBar.addView(tvTitle)
@@ -304,7 +305,7 @@ object GoogleWebBarcodeDialog {
         // Dolny panel z wykrytymi produktami do 1-klikniecia
         val resultsPanel = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#111C33"))
+            setBackgroundColor(if (p.isLight) p.panelBg else Color.parseColor("#111C33"))
             setPadding((12 * d).toInt(), (9 * d).toInt(), (12 * d).toInt(), (10 * d).toInt())
         }
 
@@ -312,7 +313,7 @@ object GoogleWebBarcodeDialog {
             text = "⏳ Ładuję wyniki Google dla kodu $barcode..."
             textSize = 11.5f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#38BDF8"))
+            setTextColor(themedColor("#38BDF8"))
         }
         resultsPanel.addView(tvExtractStatus)
 
@@ -335,23 +336,23 @@ object GoogleWebBarcodeDialog {
 
             if (isConsentScreen) {
                 tvExtractStatus.text = "🍪 Zaakceptuj (lub odrzuć) cookies Google powyżej — tylko ten jeden raz, a potem wyniki pobiorą się same."
-                tvExtractStatus.setTextColor(Color.parseColor("#FBBF24"))
+                tvExtractStatus.setTextColor(themedColor("#FBBF24"))
                 return
             }
 
             if (candidates.isEmpty()) {
                 tvExtractStatus.text = "Jeśli wyniki są już widoczne, dotknij „Odczytaj” u góry (albo kliknij wybrany sklep i potem „Odczytaj”)."
-                tvExtractStatus.setTextColor(Color.parseColor("#94A3B8"))
+                tvExtractStatus.setTextColor(themedColor("#94A3B8"))
                 return
             }
 
             tvExtractStatus.text = "✓ Wykryto w Google — kliknij produkt, aby automatycznie wypełnić formularz:"
-            tvExtractStatus.setTextColor(Color.parseColor("#34D399"))
+            tvExtractStatus.setTextColor(themedColor("#34D399"))
 
             candidates.take(3).forEachIndexed { idx, draft ->
                 val card = LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL
-                    setBackgroundResource(if (idx == 0) R.drawable.bg_interaction_synergy else R.drawable.bg_fluid_glass_panel)
+                    setThemedBackgroundResource(if (idx == 0) R.drawable.bg_interaction_synergy else R.drawable.bg_fluid_glass_panel)
                     setPadding((10 * d).toInt(), (8 * d).toInt(), (10 * d).toInt(), (8 * d).toInt())
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
@@ -376,7 +377,7 @@ object GoogleWebBarcodeDialog {
                     text = "${SupplementIcons.shortEmojiForIcon(draft.icon)} ${draft.displayName}$stockPart"
                     textSize = 12.5f
                     setTypeface(null, Typeface.BOLD)
-                    setTextColor(Color.parseColor("#F8FAFC"))
+                    setTextColor(themedColor("#F8FAFC"))
                     maxLines = 1
                     ellipsize = TextUtils.TruncateAt.END
                 })
@@ -387,7 +388,7 @@ object GoogleWebBarcodeDialog {
                     textSize = 11.5f
                     gravity = Gravity.CENTER_VERTICAL
                     setTypeface(null, Typeface.BOLD)
-                    setTextColor(Color.parseColor("#7DD3FC"))
+                    setTextColor(themedColor("#7DD3FC"))
                     maxLines = 1
                     ellipsize = TextUtils.TruncateAt.END
                     SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_pill, "#7DD3FC", sizeDp = 12, paddingDp = 5)
@@ -410,7 +411,7 @@ object GoogleWebBarcodeDialog {
                 card.addView(TextView(context).apply {
                     text = "$blockLabel$tagsPart$sourcePart • Dotknij, aby podpiąć"
                     textSize = 10f
-                    setTextColor(if (idx == 0) Color.parseColor("#6EE7B7") else Color.parseColor("#CBD5E1"))
+                    setTextColor(if (idx == 0) themedColor("#6EE7B7") else themedColor("#CBD5E1"))
                     maxLines = 1
                     ellipsize = TextUtils.TruncateAt.END
                     layoutParams = LinearLayout.LayoutParams(
@@ -463,7 +464,7 @@ object GoogleWebBarcodeDialog {
 
         btnRescan.setOnClickListener {
             tvExtractStatus.text = "⏳ Odczytuję widoczną stronę..."
-            tvExtractStatus.setTextColor(Color.parseColor("#38BDF8"))
+            tvExtractStatus.setTextColor(themedColor("#38BDF8"))
             runExtraction()
         }
 

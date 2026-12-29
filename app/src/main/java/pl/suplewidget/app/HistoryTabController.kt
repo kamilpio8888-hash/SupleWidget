@@ -55,7 +55,7 @@ internal class HistoryTabController(
                 text = day.dayShort
                 textSize = 11f
                 setTypeface(null, if (day.isToday) Typeface.BOLD else Typeface.NORMAL)
-                setTextColor(if (day.isToday) Color.parseColor("#F8FAFC") else Color.parseColor("#94A3B8"))
+                setTextColor(if (day.isToday) themedColor("#F8FAFC") else themedColor("#94A3B8"))
             }
 
             val ringView = ImageView(activity).apply {
@@ -64,7 +64,7 @@ internal class HistoryTabController(
                 }
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 contentDescription = "${day.dayShort}: ${day.completedDoses}/${day.requiredDoses}"
-                setImageDrawable(DayProgressRingRenderer.createDrawable(day, lightSurface = false))
+                setImageDrawable(DayProgressRingRenderer.createDrawable(day, lightSurface = AppUiPalette.current.isLight))
             }
 
             col.addView(tvDay)
@@ -92,12 +92,12 @@ internal class HistoryTabController(
             text = "Historia"
             textSize = 21f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#F8FAFC"))
+            setTextColor(themedColor("#F8FAFC"))
         })
         root.addView(TextView(activity).apply {
             text = "Regularność i kalendarz miesięczny • dotknij dzień, aby edytować"
             textSize = 12f
-            setTextColor(Color.parseColor("#94A3B8"))
+            setTextColor(themedColor("#94A3B8"))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -108,7 +108,7 @@ internal class HistoryTabController(
         // Karta 1: Kompaktowe podsumowanie 7 dni + segmentowany pasek Ostatnie 7 dni
         val reportCard = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundResource(historyPanelBg)
+            setThemedBackgroundResource(historyPanelBg)
             setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (14 * d).toInt())
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -134,12 +134,12 @@ internal class HistoryTabController(
             text = "Raport 7 dni"
             textSize = 14f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#F8FAFC"))
+            setTextColor(themedColor("#F8FAFC"))
         })
         reportInfo.addView(TextView(activity).apply {
             text = "Pełne dni: ${report7.fullDaysCount}/${report7.activeDaysCount} • passa ${PolishDateLabels.formatDays(report7.currentStreak)}"
             textSize = 11.5f
-            setTextColor(Color.parseColor("#CBD5E1"))
+            setTextColor(themedColor("#CBD5E1"))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -148,7 +148,7 @@ internal class HistoryTabController(
         reportInfo.addView(TextView(activity).apply {
             text = "Rekord: ${PolishDateLabels.formatDays(best)} • dotknij po szczegóły"
             textSize = 10.5f
-            setTextColor(Color.parseColor("#94A3B8"))
+            setTextColor(themedColor("#94A3B8"))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -158,7 +158,7 @@ internal class HistoryTabController(
         reportHeaderRow.addView(TextView(activity).apply {
             text = "›"
             textSize = 20f
-            setTextColor(Color.parseColor("#64748B"))
+            setTextColor(themedColor("#64748B"))
         })
         reportCard.addView(reportHeaderRow)
 
@@ -176,7 +176,7 @@ internal class HistoryTabController(
             text = "Zielone = wzięte • Czerwone = pominięte"
             textSize = 9.5f
             gravity = Gravity.CENTER
-            setTextColor(Color.parseColor("#7C8FA6"))
+            setTextColor(themedColor("#7C8FA6"))
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
             layoutParams = LinearLayout.LayoutParams(
@@ -189,7 +189,7 @@ internal class HistoryTabController(
         // Karta 2: Kalendarz miesieczny
         val calCard = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundResource(historyPanelBg)
+            setThemedBackgroundResource(historyPanelBg)
             setPadding((14 * d).toInt(), (14 * d).toInt(), (14 * d).toInt(), (14 * d).toInt())
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -206,23 +206,23 @@ internal class HistoryTabController(
             gravity = Gravity.CENTER
             textSize = 15f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#F8FAFC"))
+            setTextColor(themedColor("#F8FAFC"))
         }
         val btnPrev = AppCompatButton(activity).apply {
             layoutParams = LinearLayout.LayoutParams((44 * d).toInt(), (44 * d).toInt())
             text = "◀"
             textSize = 15f
             setPadding(0, 0, 0, 0)
-            setTextColor(Color.parseColor("#F8FAFC"))
-            setBackgroundResource(R.drawable.bg_input)
+            setTextColor(themedColor("#F8FAFC"))
+            setThemedBackgroundResource(R.drawable.bg_input)
         }
         val btnNext = AppCompatButton(activity).apply {
             layoutParams = LinearLayout.LayoutParams((44 * d).toInt(), (44 * d).toInt())
             text = "▶"
             textSize = 15f
             setPadding(0, 0, 0, 0)
-            setTextColor(Color.parseColor("#F8FAFC"))
-            setBackgroundResource(R.drawable.bg_input)
+            setTextColor(themedColor("#F8FAFC"))
+            setThemedBackgroundResource(R.drawable.bg_input)
         }
         navRow.addView(btnPrev)
         navRow.addView(tvTitle)
@@ -252,7 +252,7 @@ internal class HistoryTabController(
                     text = dayName
                     textSize = 11f
                     setTypeface(null, Typeface.BOLD)
-                    setTextColor(Color.parseColor("#94A3B8"))
+                    setTextColor(themedColor("#94A3B8"))
                     setPadding(0, 0, 0, (6 * d).toInt())
                 })
             }
@@ -288,7 +288,7 @@ internal class HistoryTabController(
                             setImageDrawable(
                                 DayProgressRingRenderer.createDrawable(
                                     day = day,
-                                    lightSurface = false,
+                                    lightSurface = AppUiPalette.current.isLight,
                                     centerTextOverride = day.date.dayOfMonth.toString(),
                                     frozenCornerBadge = day.isFrozen
                                 )
@@ -365,7 +365,7 @@ internal class HistoryTabController(
         if (summary.isFrozen) {
             val frozenCard = LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
-                setBackgroundResource(R.drawable.bg_btn_freeze_active)
+                setThemedBackgroundResource(R.drawable.bg_btn_freeze_active)
                 setPadding((12 * d).toInt(), (10 * d).toInt(), (12 * d).toInt(), (10 * d).toInt())
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
@@ -381,12 +381,12 @@ internal class HistoryTabController(
                 }
                 textSize = 13f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor("#E0F2FE"))
+                setTextColor(themedColor("#E0F2FE"))
             })
             frozenCard.addView(TextView(activity).apply {
                 text = "Seria dni została zachowana mimo niepełnych dawek."
                 textSize = 11.5f
-                setTextColor(Color.parseColor("#BAE6FD"))
+                setTextColor(themedColor("#BAE6FD"))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
@@ -437,7 +437,7 @@ internal class HistoryTabController(
             takenGroup.addView(TextView(activity).apply {
                 text = "Brak odhaczonych suplementów w tym dniu."
                 textSize = 12f
-                setTextColor(Color.parseColor("#94A3B8"))
+                setTextColor(themedColor("#94A3B8"))
             })
         } else {
             takenList.forEachIndexed { idx, entry ->
@@ -463,7 +463,7 @@ internal class HistoryTabController(
                     text = entry.item.name
                     textSize = 13.5f
                     setTypeface(null, Typeface.BOLD)
-                    setTextColor(Color.parseColor("#F8FAFC"))
+                    setTextColor(themedColor("#F8FAFC"))
                 })
                 val detailParts = mutableListOf<String>()
                 if (entry.times.isNotEmpty()) {
@@ -477,15 +477,15 @@ internal class HistoryTabController(
                 col.addView(TextView(activity).apply {
                     text = detailParts.joinToString(" • ")
                     textSize = 11f
-                    setTextColor(Color.parseColor("#A7F3D0"))
+                    setTextColor(themedColor("#A7F3D0"))
                 })
                 row.addView(col)
                 row.addView(TextView(activity).apply {
                     text = "${entry.count}/${entry.target}"
                     textSize = 11.5f
                     setTypeface(null, Typeface.BOLD)
-                    setTextColor(if (entry.count >= entry.target) Color.parseColor("#34D399") else Color.parseColor("#FBBF24"))
-                    setBackgroundResource(if (entry.count >= entry.target) R.drawable.bg_pill_done else R.drawable.bg_pill_amber)
+                    setTextColor(if (entry.count >= entry.target) themedColor("#34D399") else themedColor("#FBBF24"))
+                    setThemedBackgroundResource(if (entry.count >= entry.target) R.drawable.bg_pill_done else R.drawable.bg_pill_amber)
                     setPadding((8 * d).toInt(), (3 * d).toInt(), (8 * d).toInt(), (3 * d).toInt())
                 })
                 takenGroup.addView(row)
@@ -504,14 +504,14 @@ internal class HistoryTabController(
             missedGroup.addView(TextView(activity).apply {
                 text = "Dzień wolny — brak zaplanowanych dawek."
                 textSize = 12f
-                setTextColor(Color.parseColor("#94A3B8"))
+                setTextColor(themedColor("#94A3B8"))
             })
         } else if (missedList.isEmpty()) {
             missedGroup.addView(TextView(activity).apply {
                 text = "✓ Komplet — niczego nie zabrakło!"
                 textSize = 12.5f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor("#34D399"))
+                setTextColor(themedColor("#34D399"))
             })
         } else {
             missedList.forEachIndexed { idx, entry ->
@@ -539,21 +539,21 @@ internal class HistoryTabController(
                     text = entry.item.name
                     textSize = 13.5f
                     setTypeface(null, Typeface.BOLD)
-                    setTextColor(Color.parseColor("#E2E8F0"))
+                    setTextColor(themedColor("#E2E8F0"))
                 })
                 col.addView(TextView(activity).apply {
                     val missWord = if (missing == 1) "brakuje 1 dawki" else "brakuje $missing dawek"
                     text = "$blocksLabel • $missWord"
                     textSize = 11f
-                    setTextColor(Color.parseColor("#94A3B8"))
+                    setTextColor(themedColor("#94A3B8"))
                 })
                 row.addView(col)
                 row.addView(TextView(activity).apply {
                     text = "${entry.count}/${entry.target}"
                     textSize = 11.5f
                     setTypeface(null, Typeface.BOLD)
-                    setTextColor(Color.parseColor("#FCA5A5"))
-                    setBackgroundResource(R.drawable.bg_pill_danger)
+                    setTextColor(themedColor("#FCA5A5"))
+                    setThemedBackgroundResource(R.drawable.bg_pill_danger)
                     setPadding((8 * d).toInt(), (3 * d).toInt(), (8 * d).toInt(), (3 * d).toInt())
                 })
                 missedGroup.addView(row)
@@ -568,7 +568,7 @@ internal class HistoryTabController(
                 text = "Nawodnienie tego dnia: $waterMl / $goal ml"
                 textSize = 11.5f
                 gravity = Gravity.CENTER_VERTICAL
-                setTextColor(Color.parseColor("#7DD3FC"))
+                setTextColor(themedColor("#7DD3FC"))
                 SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_water, "#38BDF8", sizeDp = 13, paddingDp = 5)
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
@@ -627,7 +627,7 @@ internal class HistoryTabController(
                 text = item.name
                 textSize = 14f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor("#F8FAFC"))
+                setTextColor(themedColor("#F8FAFC"))
             }
             val tvVal = TextView(activity).apply {
                 text = "${counts[item.id]}/$target"
@@ -635,14 +635,14 @@ internal class HistoryTabController(
                 setTypeface(null, Typeface.BOLD)
                 gravity = Gravity.CENTER
                 minWidth = (44 * d).toInt()
-                setTextColor(Color.parseColor("#38BDF8"))
+                setTextColor(themedColor("#38BDF8"))
             }
             val btnSize = (36 * d).toInt()
             val btnMinus = AppCompatButton(activity).apply {
                 layoutParams = LinearLayout.LayoutParams(btnSize, btnSize)
                 text = "−"
-                setTextColor(Color.parseColor("#F8FAFC"))
-                setBackgroundResource(R.drawable.bg_sheet_btn_secondary)
+                setTextColor(themedColor("#F8FAFC"))
+                setThemedBackgroundResource(R.drawable.bg_sheet_btn_secondary)
                 setOnClickListener {
                     val cur = counts[item.id] ?: 0
                     if (cur > 0) {
@@ -655,8 +655,8 @@ internal class HistoryTabController(
             val btnPlus = AppCompatButton(activity).apply {
                 layoutParams = LinearLayout.LayoutParams(btnSize, btnSize)
                 text = "+"
-                setTextColor(Color.parseColor("#041614"))
-                setBackgroundResource(R.drawable.bg_sheet_btn_primary)
+                setTextColor(themedColor("#041614"))
+                setThemedBackgroundResource(R.drawable.bg_sheet_btn_primary)
                 setOnClickListener {
                     val cur = counts[item.id] ?: 0
                     if (cur < target) {
@@ -706,7 +706,7 @@ internal class HistoryTabController(
         val ringCard = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setBackgroundResource(R.drawable.bg_bento_card_accent)
+            setThemedBackgroundResource(R.drawable.bg_bento_card_accent)
             setPadding((16 * d).toInt(), (14 * d).toInt(), (16 * d).toInt(), (14 * d).toInt())
         }
         val bigRing = MiniPercentRingView(activity).apply {
@@ -729,13 +729,13 @@ internal class HistoryTabController(
             }
             textSize = 15f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#F8FAFC"))
+            setTextColor(themedColor("#F8FAFC"))
         })
         val freezeNote = if (report.frozenDaysCount > 0) " • ${report.frozenDaysCount} zamr." else ""
         ringTextCol.addView(TextView(activity).apply {
             text = "Pełne dni (100%): ${report.fullDaysCount}/${report.activeDaysCount}$freezeNote"
             textSize = 12f
-            setTextColor(Color.parseColor("#BAE6FD"))
+            setTextColor(themedColor("#BAE6FD"))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -765,19 +765,19 @@ internal class HistoryTabController(
                     marginStart = (marginStartDp * d).toInt()
                     marginEnd = (marginEndDp * d).toInt()
                 }
-                setBackgroundResource(R.drawable.bg_bento_card)
+                setThemedBackgroundResource(R.drawable.bg_bento_card)
                 setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
                 addView(TextView(activity).apply {
                     text = label
                     textSize = 11f
-                    setTextColor(Color.parseColor("#94A3B8"))
+                    setTextColor(themedColor("#94A3B8"))
                 })
                 addView(TextView(activity).apply {
                     text = value
                     textSize = 18f
                     gravity = Gravity.CENTER_VERTICAL
                     setTypeface(null, Typeface.BOLD)
-                    setTextColor(Color.parseColor("#F8FAFC"))
+                    setTextColor(themedColor("#F8FAFC"))
                     if (valueIconRes != null) {
                         SupleSheetUi.setCompoundIconStart(this, valueIconRes, valueIconTint, sizeDp = 17, paddingDp = 6)
                     }
@@ -807,7 +807,7 @@ internal class HistoryTabController(
                 "Zero pominiętych dawek — kompletny tydzień! ✓"
             }
             textSize = 13f
-            setTextColor(if (report.mostMissedCount > 0) Color.parseColor("#FDE68A") else Color.parseColor("#34D399"))
+            setTextColor(if (report.mostMissedCount > 0) themedColor("#FDE68A") else themedColor("#34D399"))
         })
         root.addView(missedCard)
 
@@ -823,7 +823,7 @@ internal class HistoryTabController(
                 text = "Średnio wypijano: ${report.avgWaterMl} ml / dzień (cel: $goalMl ml)"
                 textSize = 13f
                 gravity = Gravity.CENTER_VERTICAL
-                setTextColor(Color.parseColor("#7DD3FC"))
+                setTextColor(themedColor("#7DD3FC"))
                 SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_water, "#38BDF8", sizeDp = 14, paddingDp = 6)
             })
             root.addView(waterCard)

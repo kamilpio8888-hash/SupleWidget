@@ -20,6 +20,7 @@ class DailyProgressRingView @JvmOverloads constructor(
     private var total = 0
     private var subtitle = "0/0 porcji"
     private var hasSupplements = true
+    private var isLightTheme = false
 
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -52,6 +53,14 @@ class DailyProgressRingView @JvmOverloads constructor(
 
     private val arcRect = RectF()
     private var cachedShaderSize = -1
+    private var cachedShaderLight = false
+
+    fun setLightTheme(light: Boolean) {
+        if (isLightTheme == light) return
+        isLightTheme = light
+        cachedShaderSize = -1
+        invalidate()
+    }
 
     fun setProgressData(
         completedDoses: Int,
@@ -71,6 +80,7 @@ class DailyProgressRingView @JvmOverloads constructor(
         val size = minOf(width, height).toFloat()
         if (size <= 0f) return
 
+        val palette = if (isLightTheme) AppUiPalette.LIGHT else AppUiPalette.DARK
         val strokeW = size * 0.095f
         val pad = strokeW * 1.15f
         val cx = width / 2f
@@ -79,21 +89,35 @@ class DailyProgressRingView @JvmOverloads constructor(
 
         arcRect.set(cx - radius, cy - radius, cx + radius, cy + radius)
 
+        trackPaint.color = palette.ringTrack
         trackPaint.strokeWidth = strokeW
+        glowPaint.color = if (isLightTheme) 0x26059669 else 0x382DD4BF
         glowPaint.strokeWidth = strokeW * 1.8f
         progressPaint.strokeWidth = strokeW
+        valuePaint.color = palette.textPrimary
 
-        if (cachedShaderSize != size.toInt()) {
+        if (cachedShaderSize != size.toInt() || cachedShaderLight != isLightTheme) {
             cachedShaderSize = size.toInt()
-            progressPaint.shader = SweepGradient(
-                cx,
-                cy,
+            cachedShaderLight = isLightTheme
+            val colors = if (isLightTheme) {
+                intArrayOf(
+                    0xFF059669.toInt(),
+                    0xFF0D9488.toInt(),
+                    0xFF0284C7.toInt(),
+                    0xFF059669.toInt()
+                )
+            } else {
                 intArrayOf(
                     Color.parseColor("#34D399"),
                     Color.parseColor("#2DD4BF"),
                     Color.parseColor("#38BDF8"),
                     Color.parseColor("#34D399")
-                ),
+                )
+            }
+            progressPaint.shader = SweepGradient(
+                cx,
+                cy,
+                colors,
                 floatArrayOf(0f, 0.45f, 0.8f, 1f)
             )
         }
@@ -125,9 +149,9 @@ class DailyProgressRingView @JvmOverloads constructor(
         canvas.drawText(mainText, cx, cy + size * 0.05f, valuePaint)
 
         subPaint.color = when {
-            !hasSupplements -> Color.parseColor("#64748B")
-            total == 0 || completed >= total -> Color.parseColor("#34D399")
-            else -> Color.parseColor("#94A3B8")
+            !hasSupplements -> palette.textMuted
+            total == 0 || completed >= total -> palette.accentEmerald
+            else -> palette.textSecondary
         }
         canvas.drawText(subtitle, cx, cy + size * 0.21f, subPaint)
     }

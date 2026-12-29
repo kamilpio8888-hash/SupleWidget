@@ -69,7 +69,7 @@ internal class DashboardCardsRenderer(
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                     if (idx > 0) marginStart = (6 * d).toInt()
                 }
-                setBackgroundResource(bgRes)
+                setThemedBackgroundResource(bgRes)
                 setPadding((8 * d).toInt(), (8 * d).toInt(), (8 * d).toInt(), (8 * d).toInt())
                 setOnClickListener {
                     if (status.isCompleted) {
@@ -103,9 +103,9 @@ internal class DashboardCardsRenderer(
                 setTypeface(null, Typeface.BOLD)
                 setTextColor(
                     when {
-                        status.isCompleted -> Color.parseColor("#34D399")
-                        isNext -> Color.parseColor("#F8FAFC")
-                        else -> Color.parseColor("#CBD5E1")
+                        status.isCompleted -> themedColor("#34D399")
+                        isNext -> themedColor("#F8FAFC")
+                        else -> themedColor("#CBD5E1")
                     }
                 )
                 maxLines = 1
@@ -125,9 +125,9 @@ internal class DashboardCardsRenderer(
                 textSize = 10f
                 setTextColor(
                     when {
-                        status.isCompleted -> Color.parseColor("#6EE7B7")
-                        isNext -> Color.parseColor("#38BDF8")
-                        else -> Color.parseColor("#94A3B8")
+                        status.isCompleted -> themedColor("#6EE7B7")
+                        isNext -> themedColor("#38BDF8")
+                        else -> themedColor("#94A3B8")
                     }
                 )
                 maxLines = 1
@@ -168,7 +168,7 @@ internal class DashboardCardsRenderer(
                 }
                 dividerRow.addView(View(activity).apply {
                     layoutParams = LinearLayout.LayoutParams(0, (1 * d).toInt(), 1f)
-                    setBackgroundColor(Color.parseColor("#3394A3B8"))
+                    setBackgroundColor(if (AppUiPalette.current.isLight) AppUiPalette.current.divider else Color.parseColor("#3394A3B8"))
                 })
                 dividerRow.addView(TextView(activity).apply {
                     layoutParams = LinearLayout.LayoutParams(
@@ -181,13 +181,13 @@ internal class DashboardCardsRenderer(
                     text = "NA WIDGECIE (1–4) ▲ / W APLIKACJI ▼"
                     textSize = 9.5f
                     setTypeface(null, Typeface.BOLD)
-                    setTextColor(Color.parseColor("#94A3B8"))
-                    setBackgroundResource(R.drawable.bg_pill_neutral)
+                    setTextColor(themedColor("#94A3B8"))
+                    setThemedBackgroundResource(R.drawable.bg_pill_neutral)
                     setPadding((9 * d).toInt(), (3 * d).toInt(), (9 * d).toInt(), (3 * d).toInt())
                 })
                 dividerRow.addView(View(activity).apply {
                     layoutParams = LinearLayout.LayoutParams(0, (1 * d).toInt(), 1f)
-                    setBackgroundColor(Color.parseColor("#3394A3B8"))
+                    setBackgroundColor(if (AppUiPalette.current.isLight) AppUiPalette.current.divider else Color.parseColor("#3394A3B8"))
                 })
                 bentoGridContainer.addView(dividerRow)
             }
@@ -220,7 +220,7 @@ internal class DashboardCardsRenderer(
                 text = "Przytrzymaj i przeciągnij kartę, aby zmienić kolejność na widgecie"
                 textSize = 10.5f
                 gravity = Gravity.CENTER
-                setTextColor(Color.parseColor("#64748B"))
+                setTextColor(themedColor("#64748B"))
             })
         }
     }
@@ -229,7 +229,7 @@ internal class DashboardCardsRenderer(
         val d = activity.resources.displayMetrics.density
         val welcomeCard = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundResource(R.drawable.bg_obsidian_welcome_card)
+            setThemedBackgroundResource(R.drawable.bg_obsidian_welcome_card)
             setPadding((16 * d).toInt(), (16 * d).toInt(), (16 * d).toInt(), (16 * d).toInt())
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -242,8 +242,8 @@ internal class DashboardCardsRenderer(
             textSize = 10f
             gravity = Gravity.CENTER_VERTICAL
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#34D399"))
-            setBackgroundResource(R.drawable.bg_version_badge)
+            setTextColor(themedColor("#34D399"))
+            setThemedBackgroundResource(R.drawable.bg_version_badge)
             setPadding((9 * d).toInt(), (3 * d).toInt(), (9 * d).toInt(), (3 * d).toInt())
             SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_sparkles, "#34D399", sizeDp = 12, paddingDp = 4)
             layoutParams = LinearLayout.LayoutParams(
@@ -256,7 +256,7 @@ internal class DashboardCardsRenderer(
             text = "Wybierz zestaw startowy"
             textSize = 19f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#F8FAFC"))
+            setTextColor(themedColor("#F8FAFC"))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -267,7 +267,7 @@ internal class DashboardCardsRenderer(
             text = "Włącz gotowy szablon jednym kliknięciem (później możesz dowolnie edytować i usuwać pozycje) albo dodaj własny suplement ze skanerem EAN."
             textSize = 12f
             setLineSpacing(2 * d, 1.0f)
-            setTextColor(Color.parseColor("#94A3B8"))
+            setTextColor(themedColor("#94A3B8"))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -278,7 +278,7 @@ internal class DashboardCardsRenderer(
             val tplCard = LinearLayout(activity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setBackgroundResource(R.drawable.bg_obsidian_template_card)
+                setThemedBackgroundResource(R.drawable.bg_obsidian_template_card)
                 setPadding((12 * d).toInt(), (11 * d).toInt(), (12 * d).toInt(), (11 * d).toInt())
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
@@ -307,7 +307,7 @@ internal class DashboardCardsRenderer(
                 gravity = Gravity.CENTER
                 text = tpl.emoji
                 textSize = 17f
-                setBackgroundResource(R.drawable.bg_bento_icon_badge)
+                setThemedBackgroundResource(R.drawable.bg_bento_icon_badge)
             })
 
             val txtCol = LinearLayout(activity).apply {
@@ -320,13 +320,13 @@ internal class DashboardCardsRenderer(
                 text = tpl.title
                 textSize = 14f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor("#F8FAFC"))
+                setTextColor(themedColor("#F8FAFC"))
             })
             txtCol.addView(TextView(activity).apply {
                 text = tpl.summary
                 textSize = 11f
                 setLineSpacing(1.5f * d, 1.0f)
-                setTextColor(Color.parseColor("#94A3B8"))
+                setTextColor(themedColor("#94A3B8"))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
@@ -338,8 +338,8 @@ internal class DashboardCardsRenderer(
                 text = "Włącz ›"
                 textSize = 11f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor("#34D399"))
-                setBackgroundResource(R.drawable.bg_version_badge)
+                setTextColor(themedColor("#34D399"))
+                setThemedBackgroundResource(R.drawable.bg_version_badge)
                 setPadding((8 * d).toInt(), (4 * d).toInt(), (8 * d).toInt(), (4 * d).toInt())
             })
 
@@ -355,8 +355,8 @@ internal class DashboardCardsRenderer(
             textSize = 13f
             isAllCaps = false
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#E2E8F0"))
-            setBackgroundResource(R.drawable.bg_sheet_btn_secondary)
+            setTextColor(themedColor("#E2E8F0"))
+            setThemedBackgroundResource(R.drawable.bg_sheet_btn_secondary)
             setOnClickListener {
                 host.showSupplementEditor(null)
             }
@@ -403,7 +403,7 @@ internal class DashboardCardsRenderer(
                     if (isLeft) marginEnd = (6 * d).toInt() else marginStart = (6 * d).toInt()
                 }
             }
-            setBackgroundResource(bgRes)
+            setThemedBackgroundResource(bgRes)
             setPadding((15 * d).toInt(), (14 * d).toInt(), (15 * d).toInt(), (14 * d).toInt())
             alpha = if (activeToday) 1f else 0.58f
             setOnClickListener {
@@ -456,18 +456,18 @@ internal class DashboardCardsRenderer(
                         DragEvent.ACTION_DRAG_STARTED -> true
                         DragEvent.ACTION_DRAG_ENTERED -> {
                             if (draggedId != null && draggedId != item.id) {
-                                v.setBackgroundResource(R.drawable.bg_tile_drop_target)
+                                v.setThemedBackgroundResource(R.drawable.bg_tile_drop_target)
                                 v.animate().scaleX(1.03f).scaleY(1.03f).setDuration(110).start()
                             }
                             true
                         }
                         DragEvent.ACTION_DRAG_EXITED -> {
-                            v.setBackgroundResource(bgRes)
+                            v.setThemedBackgroundResource(bgRes)
                             v.animate().scaleX(1f).scaleY(1f).setDuration(110).start()
                             true
                         }
                         DragEvent.ACTION_DROP -> {
-                            v.setBackgroundResource(bgRes)
+                            v.setThemedBackgroundResource(bgRes)
                             v.scaleX = 1f
                             v.scaleY = 1f
                             val droppedId = draggedId
@@ -481,7 +481,7 @@ internal class DashboardCardsRenderer(
                             true
                         }
                         DragEvent.ACTION_DRAG_ENDED -> {
-                            v.setBackgroundResource(bgRes)
+                            v.setThemedBackgroundResource(bgRes)
                             v.scaleX = 1f
                             v.scaleY = 1f
                             v.alpha = restAlpha
@@ -517,8 +517,8 @@ internal class DashboardCardsRenderer(
             gravity = Gravity.CENTER
             text = "✎"
             textSize = 15f
-            setTextColor(Color.parseColor("#94A3B8"))
-            setBackgroundResource(R.drawable.bg_circle_btn)
+            setTextColor(themedColor("#94A3B8"))
+            setThemedBackgroundResource(R.drawable.bg_circle_btn)
             setOnClickListener { host.showSupplementEditor(item) }
         }
 
@@ -528,7 +528,7 @@ internal class DashboardCardsRenderer(
             val duePill = LinearLayout(activity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setBackgroundResource(R.drawable.bg_due_now_pill)
+                setThemedBackgroundResource(R.drawable.bg_due_now_pill)
                 setPadding((6 * d).toInt(), (3 * d).toInt(), (7 * d).toInt(), (3 * d).toInt())
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -548,7 +548,7 @@ internal class DashboardCardsRenderer(
                 text = "TERAZ"
                 textSize = 9.5f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor("#1C1003"))
+                setTextColor(themedColor("#1C1003"))
                 includeFontPadding = false
             })
             topRow.addView(duePill)
@@ -564,8 +564,8 @@ internal class DashboardCardsRenderer(
                 textSize = 10f
                 gravity = Gravity.CENTER_VERTICAL
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor("#7DD3FC"))
-                setBackgroundResource(R.drawable.bg_pill_neutral)
+                setTextColor(themedColor("#7DD3FC"))
+                setThemedBackgroundResource(R.drawable.bg_pill_neutral)
                 setPadding((7 * d).toInt(), (3 * d).toInt(), (7 * d).toInt(), (3 * d).toInt())
                 SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_package, "#7DD3FC", sizeDp = 11, paddingDp = 4)
                 setOnClickListener { host.showBundleContentsDialog(item) }
@@ -586,7 +586,7 @@ internal class DashboardCardsRenderer(
             text = item.name
             textSize = 16f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#F8FAFC"))
+            setTextColor(themedColor("#F8FAFC"))
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
         })
@@ -602,7 +602,7 @@ internal class DashboardCardsRenderer(
                     ).apply { topMargin = (4 * d).toInt() }
                     text = if (!cycleInfo.isOnPhase) cycleInfo.shortBadge else "Dzień wolny"
                     textSize = 11f
-                    setTextColor(Color.parseColor("#CBD5E1"))
+                    setTextColor(themedColor("#CBD5E1"))
                 })
             } else {
                 val subStatuses = repo.getBundledSubStatuses(item, today)
@@ -634,7 +634,7 @@ internal class DashboardCardsRenderer(
                         ).apply { topMargin = (4 * d).toInt() }
                         text = linesText
                         textSize = 11f
-                        setTextColor(if (isDone) Color.parseColor("#A7F3D0") else Color.parseColor("#CBD5E1"))
+                        setTextColor(if (isDone) themedColor("#A7F3D0") else themedColor("#CBD5E1"))
                         maxLines = 4
                         ellipsize = TextUtils.TruncateAt.END
                     })
@@ -651,7 +651,7 @@ internal class DashboardCardsRenderer(
                         val subRow = LinearLayout(activity).apply {
                             orientation = LinearLayout.HORIZONTAL
                             gravity = Gravity.CENTER_VERTICAL
-                            setBackgroundResource(
+                            setThemedBackgroundResource(
                                 when (st) {
                                     BundledSubStatus.TAKEN -> R.drawable.bg_group_chip_done
                                     BundledSubStatus.SKIPPED -> R.drawable.bg_pill_neutral
@@ -684,9 +684,9 @@ internal class DashboardCardsRenderer(
                             setTypeface(null, Typeface.BOLD)
                             setTextColor(
                                 when (st) {
-                                    BundledSubStatus.TAKEN -> Color.parseColor("#A7F3D0")
-                                    BundledSubStatus.SKIPPED -> Color.parseColor("#94A3B8")
-                                    BundledSubStatus.PENDING -> Color.parseColor("#F8FAFC")
+                                    BundledSubStatus.TAKEN -> themedColor("#A7F3D0")
+                                    BundledSubStatus.SKIPPED -> themedColor("#94A3B8")
+                                    BundledSubStatus.PENDING -> themedColor("#F8FAFC")
                                 }
                             )
                             maxLines = 1
@@ -704,7 +704,7 @@ internal class DashboardCardsRenderer(
                                 "${sub.displayDose()}$lowSubTag"
                             }
                             textSize = 9.5f
-                            setTextColor(if (lowSubTag.isNotEmpty()) Color.parseColor("#FBBF24") else Color.parseColor("#94A3B8"))
+                            setTextColor(if (lowSubTag.isNotEmpty()) themedColor("#FBBF24") else themedColor("#94A3B8"))
                             maxLines = 1
                             ellipsize = TextUtils.TruncateAt.END
                         })
@@ -719,8 +719,8 @@ internal class DashboardCardsRenderer(
                             text = if (st == BundledSubStatus.TAKEN) "✓" else "○"
                             textSize = 11.5f
                             setTypeface(null, Typeface.BOLD)
-                            setTextColor(if (st == BundledSubStatus.TAKEN) Color.parseColor("#34D399") else Color.parseColor("#CBD5E1"))
-                            setBackgroundResource(R.drawable.bg_circle_btn)
+                            setTextColor(if (st == BundledSubStatus.TAKEN) themedColor("#34D399") else themedColor("#CBD5E1"))
+                            setThemedBackgroundResource(R.drawable.bg_circle_btn)
                             setOnClickListener {
                                 val nextSt = if (st == BundledSubStatus.TAKEN) BundledSubStatus.PENDING else BundledSubStatus.TAKEN
                                 repo.setBundledSubStatus(item.id, sub.id, nextSt, today)
@@ -743,8 +743,8 @@ internal class DashboardCardsRenderer(
                             text = if (st == BundledSubStatus.SKIPPED) "Cofnij" else "Pomiń"
                             textSize = 9.5f
                             setTypeface(null, Typeface.BOLD)
-                            setTextColor(if (st == BundledSubStatus.SKIPPED) Color.parseColor("#FDE68A") else Color.parseColor("#94A3B8"))
-                            setBackgroundResource(R.drawable.bg_pill_neutral)
+                            setTextColor(if (st == BundledSubStatus.SKIPPED) themedColor("#FDE68A") else themedColor("#94A3B8"))
+                            setThemedBackgroundResource(R.drawable.bg_pill_neutral)
                             setPadding((6 * d).toInt(), 0, (6 * d).toInt(), 0)
                             setOnClickListener {
                                 val nextSt = if (st == BundledSubStatus.SKIPPED) BundledSubStatus.PENDING else BundledSubStatus.SKIPPED
@@ -771,8 +771,8 @@ internal class DashboardCardsRenderer(
                         text = if (isDone) "↶ Cofnij cały zestaw" else "✓ Zalicz cały zestaw"
                         textSize = 10.5f
                         setTypeface(null, Typeface.BOLD)
-                        setTextColor(if (isDone) Color.parseColor("#CBD5E1") else Color.parseColor("#042F2E"))
-                        setBackgroundResource(if (isDone) R.drawable.bg_pill_neutral else R.drawable.bg_day_full)
+                        setTextColor(if (isDone) themedColor("#CBD5E1") else themedColor("#042F2E"))
+                        setThemedBackgroundResource(if (isDone) R.drawable.bg_pill_neutral else R.drawable.bg_day_full)
                         setPadding((8 * d).toInt(), (5 * d).toInt(), (8 * d).toInt(), (5 * d).toInt())
                         setOnClickListener {
                             val nextVal = if (isDone) 0 else target
@@ -801,8 +801,8 @@ internal class DashboardCardsRenderer(
                     }
                     textSize = 10f
                     setTypeface(null, Typeface.BOLD)
-                    setTextColor(Color.parseColor("#7DD3FC"))
-                    setBackgroundResource(R.drawable.bg_pill_neutral)
+                    setTextColor(themedColor("#7DD3FC"))
+                    setThemedBackgroundResource(R.drawable.bg_pill_neutral)
                     setPadding((8 * d).toInt(), (3 * d).toInt(), (8 * d).toInt(), (3 * d).toInt())
                     setOnClickListener {
                         if (expandedBundleIds.contains(item.id)) {
@@ -837,7 +837,7 @@ internal class DashboardCardsRenderer(
                 ).apply { topMargin = (4 * d).toInt() }
                 text = subLine1
                 textSize = 11.5f
-                setTextColor(if (isDone) Color.parseColor("#A7F3D0") else Color.parseColor("#CBD5E1"))
+                setTextColor(if (isDone) themedColor("#A7F3D0") else themedColor("#CBD5E1"))
                 maxLines = 4
                 ellipsize = TextUtils.TruncateAt.END
             })
@@ -850,7 +850,7 @@ internal class DashboardCardsRenderer(
                     ).apply { topMargin = (3 * d).toInt() }
                     text = productName
                     textSize = 10.5f
-                    setTextColor(Color.parseColor("#94A3B8"))
+                    setTextColor(themedColor("#94A3B8"))
                     maxLines = 3
                     ellipsize = TextUtils.TruncateAt.END
                 })
@@ -895,8 +895,8 @@ internal class DashboardCardsRenderer(
                 text = "⚠ $lowBadgeText • + Nowe"
                 textSize = 10f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor("#FDE68A"))
-                setBackgroundResource(R.drawable.bg_pill_amber)
+                setTextColor(themedColor("#FDE68A"))
+                setThemedBackgroundResource(R.drawable.bg_pill_amber)
                 setPadding((8 * d).toInt(), (3 * d).toInt(), (8 * d).toInt(), (3 * d).toInt())
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
@@ -969,8 +969,8 @@ internal class DashboardCardsRenderer(
                         text = chipLabel
                         textSize = 10.5f
                         setTypeface(null, Typeface.BOLD)
-                        setTextColor(Color.parseColor(chipTextColor))
-                        setBackgroundResource(chipBg)
+                        setTextColor(themedColor(chipTextColor))
+                        setThemedBackgroundResource(chipBg)
                         setPadding((4 * d).toInt(), (6 * d).toInt(), (4 * d).toInt(), (6 * d).toInt())
                         maxLines = 1
                         ellipsize = TextUtils.TruncateAt.END
@@ -1056,8 +1056,8 @@ internal class DashboardCardsRenderer(
             textSize = 10.5f
             gravity = Gravity.CENTER_VERTICAL
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor(pillColor))
-            setBackgroundResource(pillBg)
+            setTextColor(themedColor(pillColor))
+            setThemedBackgroundResource(pillBg)
             setPadding((8 * d).toInt(), (3 * d).toInt(), (8 * d).toInt(), (3 * d).toInt())
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
@@ -1083,8 +1083,8 @@ internal class DashboardCardsRenderer(
                 text = "−"
                 textSize = 17f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor("#CBD5E1"))
-                setBackgroundResource(R.drawable.bg_circle_btn)
+                setTextColor(themedColor("#CBD5E1"))
+                setThemedBackgroundResource(R.drawable.bg_circle_btn)
                 setOnClickListener {
                     repo.setCount(item.id, count - 1, today)
                     HapticHelper.triggerClick(activity)
@@ -1100,8 +1100,8 @@ internal class DashboardCardsRenderer(
                 text = "+"
                 textSize = 17f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor("#38BDF8"))
-                setBackgroundResource(R.drawable.bg_circle_btn)
+                setTextColor(themedColor("#38BDF8"))
+                setThemedBackgroundResource(R.drawable.bg_circle_btn)
                 setOnClickListener {
                     repo.setCount(item.id, count + 1, today)
                     HapticHelper.triggerClick(activity)
@@ -1227,7 +1227,7 @@ internal class DashboardCardsRenderer(
                 text = entry.label
                 textSize = 12.5f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor("#F1F5F9"))
+                setTextColor(themedColor("#F1F5F9"))
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
             })
@@ -1243,7 +1243,7 @@ internal class DashboardCardsRenderer(
                 }
                 textSize = 11.5f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(if (entry.isLow) Color.parseColor("#F59E0B") else Color.parseColor("#34D399"))
+                setTextColor(if (entry.isLow) themedColor("#F59E0B") else themedColor("#34D399"))
                 maxLines = 1
             })
             row.addView(topLine)

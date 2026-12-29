@@ -50,6 +50,7 @@
                         android:src="@drawable/ic_app_logo" />
 
                     <TextView
+                        android:id="@+id/tv_brand_suple"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Suple"
@@ -58,6 +59,7 @@
                         android:textStyle="bold" />
 
                     <TextView
+                        android:id="@+id/tv_brand_widget"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Widget"
@@ -79,7 +81,7 @@
                         android:paddingTop="4dp"
                         android:paddingRight="10dp"
                         android:paddingBottom="4dp"
-                        android:text="v9.8 ✓"
+                        android:text="v9.9 ✓"
                         android:textColor="#34D399"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -220,6 +222,7 @@
                             android:orientation="horizontal">
 
                             <ImageView
+                                android:id="@+id/iv_water_icon"
                                 android:layout_width="16dp"
                                 android:layout_height="16dp"
                                 android:layout_marginEnd="6dp"
@@ -228,6 +231,7 @@
                                 android:tint="#38BDF8" />
 
                             <TextView
+                                android:id="@+id/tv_water_title"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
@@ -239,6 +243,7 @@
                                 android:textStyle="bold" />
 
                             <TextView
+                                android:id="@+id/tv_water_goal_link"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Cel ›"
@@ -346,12 +351,14 @@
                         android:orientation="horizontal">
 
                         <FrameLayout
+                            android:id="@+id/fl_widget_onboarding_icon_wrap"
                             android:layout_width="36dp"
                             android:layout_height="36dp"
                             android:layout_marginEnd="10dp"
                             android:background="@drawable/bg_obsidian_icon_circle">
 
                             <ImageView
+                                android:id="@+id/iv_widget_onboarding_icon"
                                 android:layout_width="18dp"
                                 android:layout_height="18dp"
                                 android:layout_gravity="center"
@@ -368,6 +375,7 @@
                             android:orientation="vertical">
 
                             <TextView
+                                android:id="@+id/tv_widget_onboarding_title"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:text="Dodaj widget na pulpit"
@@ -376,6 +384,7 @@
                                 android:textStyle="bold" />
 
                             <TextView
+                                android:id="@+id/tv_widget_onboarding_desc"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
@@ -464,6 +473,7 @@
                         android:orientation="horizontal">
 
                         <TextView
+                            android:id="@+id/tv_group_checkin_title"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
@@ -473,6 +483,7 @@
                             android:textStyle="bold" />
 
                         <TextView
+                            android:id="@+id/tv_group_checkin_hint"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="1 klik = cała pora"
@@ -521,6 +532,7 @@
                         android:orientation="horizontal">
 
                         <TextView
+                            android:id="@+id/tv_last7_title"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginEnd="8dp"
@@ -561,6 +573,7 @@
                     android:padding="14dp">
 
                     <TextView
+                        android:id="@+id/tv_stock_title"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Zapasy w opakowaniach"

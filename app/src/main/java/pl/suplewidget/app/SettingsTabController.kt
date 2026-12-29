@@ -58,7 +58,7 @@ internal class SettingsTabController(
             text = "Ustawienia"
             textSize = 21f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#F8FAFC"))
+            setTextColor(themedColor("#F8FAFC"))
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
         val settingsVerBadge = TextView(activity).apply {
@@ -106,7 +106,7 @@ internal class SettingsTabController(
             val seasonalMode = currentSettings.seasonalThemeMode
             ImageViewCompat.setImageTintList(
                 ivThemeIcon,
-                ColorStateList.valueOf(Color.parseColor(themeAccentHex(activeTheme)))
+                ColorStateList.valueOf(themedColor(themeAccentHex(activeTheme)))
             )
             tvThemeValue.text = currentSettings.formatThemeEntrySummary()
             tvThemeBadge.text = if (seasonalMode == SeasonalThemeMode.AUTO) "Auto sezonowy" else "Motyw ręczny"
@@ -118,13 +118,13 @@ internal class SettingsTabController(
                 if (pending != null) {
                     tvUpdateSub?.text = "Dostępna nowa wersja v${pending.versionName}"
                     tvUpdatePill?.text = "⬆ v${pending.versionName}"
-                    tvUpdatePill?.setTextColor(Color.parseColor("#E0F2FE"))
-                    tvUpdatePill?.setBackgroundResource(R.drawable.bg_version_badge_update)
+                    tvUpdatePill?.setTextColor(themedColor("#E0F2FE"))
+                    tvUpdatePill?.setThemedBackgroundResource(R.drawable.bg_version_badge_update)
                 } else {
                     tvUpdateSub?.text = "Aplikacja jest aktualna"
                     tvUpdatePill?.text = "v$curVer ✓"
-                    tvUpdatePill?.setTextColor(Color.parseColor("#34D399"))
-                    tvUpdatePill?.setBackgroundResource(R.drawable.bg_version_badge)
+                    tvUpdatePill?.setTextColor(themedColor("#34D399"))
+                    tvUpdatePill?.setThemedBackgroundResource(R.drawable.bg_version_badge)
                 }
             }
         }
@@ -144,12 +144,12 @@ internal class SettingsTabController(
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
                 marginEnd = (6 * d).toInt()
             }
-            setBackgroundResource(R.drawable.bg_obsidian_panel)
+            setThemedBackgroundResource(R.drawable.bg_obsidian_panel)
             setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
         }
         val themeIconWrap = FrameLayout(activity).apply {
             layoutParams = LinearLayout.LayoutParams((36 * d).toInt(), (36 * d).toInt())
-            setBackgroundResource(R.drawable.bg_obsidian_icon_circle)
+            setThemedBackgroundResource(R.drawable.bg_obsidian_icon_circle)
         }
         ivThemeIcon = ImageView(activity).apply {
             layoutParams = FrameLayout.LayoutParams((19 * d).toInt(), (19 * d).toInt(), Gravity.CENTER)
@@ -161,7 +161,7 @@ internal class SettingsTabController(
             text = "Wygląd i motywy"
             textSize = 13f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#F8FAFC"))
+            setTextColor(themedColor("#F8FAFC"))
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
             layoutParams = LinearLayout.LayoutParams(
@@ -172,7 +172,7 @@ internal class SettingsTabController(
         tvThemeValue = TextView(activity).apply {
             textSize = 11f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#7DD3FC"))
+            setTextColor(themedColor("#7DD3FC"))
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
             layoutParams = LinearLayout.LayoutParams(
@@ -183,8 +183,8 @@ internal class SettingsTabController(
         cardTheme.addView(tvThemeValue)
         tvThemeBadge = TextView(activity).apply {
             textSize = 10f
-            setTextColor(Color.parseColor("#94A3B8"))
-            setBackgroundResource(R.drawable.bg_pill_neutral)
+            setTextColor(themedColor("#94A3B8"))
+            setThemedBackgroundResource(R.drawable.bg_pill_neutral)
             setPadding((7 * d).toInt(), (2 * d).toInt(), (7 * d).toInt(), (2 * d).toInt())
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -203,7 +203,7 @@ internal class SettingsTabController(
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
                 marginStart = (6 * d).toInt()
             }
-            setBackgroundResource(R.drawable.bg_obsidian_panel)
+            setThemedBackgroundResource(R.drawable.bg_obsidian_panel)
             setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
         }
         val scaleTop = LinearLayout(activity).apply {
@@ -214,14 +214,14 @@ internal class SettingsTabController(
             text = "Skala"
             textSize = 13.5f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#F8FAFC"))
+            setTextColor(themedColor("#F8FAFC"))
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
         tvScaleBadge = TextView(activity).apply {
             textSize = 10.5f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#34D399"))
-            setBackgroundResource(R.drawable.bg_version_badge)
+            setTextColor(themedColor("#34D399"))
+            setThemedBackgroundResource(R.drawable.bg_version_badge)
             setPadding((8 * d).toInt(), (2 * d).toInt(), (8 * d).toInt(), (2 * d).toInt())
         }
         scaleTop.addView(tvScaleBadge)
@@ -229,7 +229,7 @@ internal class SettingsTabController(
 
         val miniGrid = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundResource(R.drawable.bg_segmented_track)
+            setThemedBackgroundResource(R.drawable.bg_segmented_track)
             setPadding((7 * d).toInt(), (6 * d).toInt(), (7 * d).toInt(), (6 * d).toInt())
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -244,11 +244,11 @@ internal class SettingsTabController(
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1.35f).apply {
                 marginEnd = (4 * d).toInt()
             }
-            setBackgroundResource(R.drawable.bg_segmented_active)
+            setThemedBackgroundResource(R.drawable.bg_segmented_active)
         })
         mgTop.addView(View(activity).apply {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
-            setBackgroundResource(R.drawable.bg_bento_icon_badge)
+            setThemedBackgroundResource(R.drawable.bg_bento_icon_badge)
         })
         val mgBot = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -261,7 +261,7 @@ internal class SettingsTabController(
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
                     if (i > 0) marginStart = (4 * d).toInt()
                 }
-                setBackgroundResource(R.drawable.bg_bento_icon_badge)
+                setThemedBackgroundResource(R.drawable.bg_bento_icon_badge)
             })
         }
         miniGrid.addView(mgTop)
@@ -271,7 +271,7 @@ internal class SettingsTabController(
         cardScale.addView(TextView(activity).apply {
             text = "Ikony i nazwy 4×2 / 4×1"
             textSize = 10.5f
-            setTextColor(Color.parseColor("#94A3B8"))
+            setTextColor(themedColor("#94A3B8"))
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
             layoutParams = LinearLayout.LayoutParams(
@@ -298,20 +298,20 @@ internal class SettingsTabController(
             layoutParams = LinearLayout.LayoutParams(0, (126 * d).toInt(), 1f).apply {
                 marginEnd = (6 * d).toInt()
             }
-            setBackgroundResource(R.drawable.bg_obsidian_panel)
+            setThemedBackgroundResource(R.drawable.bg_obsidian_panel)
             setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (10 * d).toInt())
         }
         cardOpacity.addView(TextView(activity).apply {
             text = "Krycie tła"
             textSize = 13.5f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#F8FAFC"))
+            setTextColor(themedColor("#F8FAFC"))
         })
         tvOpacityVal = TextView(activity).apply {
             text = "${currentSettings.opacityPercent}%"
             textSize = 24f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#F8FAFC"))
+            setTextColor(themedColor("#F8FAFC"))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -345,7 +345,7 @@ internal class SettingsTabController(
         cardOpacity.addView(TextView(activity).apply {
             text = "Przezroczystość widgetu"
             textSize = 10f
-            setTextColor(Color.parseColor("#94A3B8"))
+            setTextColor(themedColor("#94A3B8"))
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
         })
@@ -356,16 +356,16 @@ internal class SettingsTabController(
             layoutParams = LinearLayout.LayoutParams(0, (126 * d).toInt(), 1f).apply {
                 marginStart = (6 * d).toInt()
             }
-            setBackgroundResource(R.drawable.bg_obsidian_panel)
+            setThemedBackgroundResource(R.drawable.bg_obsidian_panel)
             setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
         }
         val widgetIconWrap = FrameLayout(activity).apply {
             layoutParams = LinearLayout.LayoutParams((36 * d).toInt(), (36 * d).toInt())
-            setBackgroundResource(R.drawable.bg_obsidian_icon_circle)
+            setThemedBackgroundResource(R.drawable.bg_obsidian_icon_circle)
             addView(ImageView(activity).apply {
                 layoutParams = FrameLayout.LayoutParams((19 * d).toInt(), (19 * d).toInt(), Gravity.CENTER)
                 setImageResource(R.drawable.ic_ui_widget)
-                ImageViewCompat.setImageTintList(this, ColorStateList.valueOf(Color.parseColor("#818CF8")))
+                ImageViewCompat.setImageTintList(this, ColorStateList.valueOf(themedColor("#818CF8")))
             })
         }
         cardAddWidgetShortcut.addView(widgetIconWrap)
@@ -373,7 +373,7 @@ internal class SettingsTabController(
             text = "Dodaj widget"
             textSize = 13.5f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#F8FAFC"))
+            setTextColor(themedColor("#F8FAFC"))
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
             layoutParams = LinearLayout.LayoutParams(
@@ -385,7 +385,7 @@ internal class SettingsTabController(
             text = "4×2 i 4×1"
             textSize = 11.5f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#34D399"))
+            setTextColor(themedColor("#34D399"))
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
             layoutParams = LinearLayout.LayoutParams(
@@ -396,8 +396,8 @@ internal class SettingsTabController(
         cardAddWidgetShortcut.addView(TextView(activity).apply {
             text = "Ekran główny"
             textSize = 10f
-            setTextColor(Color.parseColor("#94A3B8"))
-            setBackgroundResource(R.drawable.bg_pill_neutral)
+            setTextColor(themedColor("#94A3B8"))
+            setThemedBackgroundResource(R.drawable.bg_pill_neutral)
             setPadding((7 * d).toInt(), (2 * d).toInt(), (7 * d).toInt(), (2 * d).toInt())
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -411,7 +411,7 @@ internal class SettingsTabController(
         root.addView(bentoRow2)
 
         val notifGroup = SupleSheetUi.createGroupCard(activity, "Powiadomienia i widoczność").apply {
-            setBackgroundResource(R.drawable.bg_obsidian_panel)
+            setThemedBackgroundResource(R.drawable.bg_obsidian_panel)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -562,7 +562,7 @@ internal class SettingsTabController(
         root.addView(notifGroup)
 
         val sysGroup = SupleSheetUi.createGroupCard(activity, "System").apply {
-            setBackgroundResource(R.drawable.bg_obsidian_panel)
+            setThemedBackgroundResource(R.drawable.bg_obsidian_panel)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -587,11 +587,11 @@ internal class SettingsTabController(
                 text = "Aktualizacja"
                 textSize = 13.5f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor("#F8FAFC"))
+                setTextColor(themedColor("#F8FAFC"))
             })
             tvUpdateSub = TextView(activity).apply {
                 textSize = 11f
-                setTextColor(Color.parseColor("#94A3B8"))
+                setTextColor(themedColor("#94A3B8"))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
@@ -612,7 +612,7 @@ internal class SettingsTabController(
             updRow.addView(TextView(activity).apply {
                 text = "›"
                 textSize = 19f
-                setTextColor(Color.parseColor("#64748B"))
+                setTextColor(themedColor("#64748B"))
             })
             updRow.setOnClickListener {
                 showAppUpdateSheet { refreshBentoDashboard() }
@@ -676,7 +676,7 @@ internal class SettingsTabController(
         val previewInner = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setBackgroundResource(R.drawable.bg_fluid_card_cyan)
+            setThemedBackgroundResource(R.drawable.bg_fluid_card_cyan)
             setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
@@ -697,19 +697,19 @@ internal class SettingsTabController(
             text = "Kreatyna"
             textSize = 14.5f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#F8FAFC"))
+            setTextColor(themedColor("#F8FAFC"))
         })
         prevTextCol.addView(TextView(activity).apply {
             text = "Podgląd podświetlenia w porze dawki"
             textSize = 11f
-            setTextColor(Color.parseColor("#CBD5E1"))
+            setTextColor(themedColor("#CBD5E1"))
         })
         previewInner.addView(prevTextCol)
 
         val previewPill = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setBackgroundResource(R.drawable.bg_due_now_pill)
+            setThemedBackgroundResource(R.drawable.bg_due_now_pill)
             setPadding((7 * d).toInt(), (3 * d).toInt(), (8 * d).toInt(), (3 * d).toInt())
         }
         previewPill.addView(ProgressBar(activity).apply {
@@ -724,7 +724,7 @@ internal class SettingsTabController(
             text = "TERAZ"
             textSize = 9.5f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#1C1003"))
+            setTextColor(themedColor("#1C1003"))
         })
         previewInner.addView(previewPill)
         previewWrapper.addView(previewInner)
@@ -754,7 +754,7 @@ internal class SettingsTabController(
             optionCards.forEach { (mode, pair) ->
                 val (card, check) = pair
                 val sel = activeMode == mode
-                card.setBackgroundResource(if (sel) R.drawable.bg_bento_card_accent else R.drawable.bg_bento_card)
+                card.setThemedBackgroundResource(if (sel) R.drawable.bg_bento_card_accent else R.drawable.bg_bento_card)
                 check.text = if (sel) "✓" else ""
                 check.visibility = if (sel) View.VISIBLE else View.INVISIBLE
             }
@@ -792,12 +792,12 @@ internal class SettingsTabController(
                 text = mode.title
                 textSize = 13.5f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor("#F8FAFC"))
+                setTextColor(themedColor("#F8FAFC"))
             })
             txtCol.addView(TextView(activity).apply {
                 text = mode.description
                 textSize = 11f
-                setTextColor(Color.parseColor("#94A3B8"))
+                setTextColor(themedColor("#94A3B8"))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
@@ -810,8 +810,8 @@ internal class SettingsTabController(
                 gravity = Gravity.CENTER
                 textSize = 12f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor("#041614"))
-                setBackgroundResource(R.drawable.bg_day_full)
+                setTextColor(themedColor("#041614"))
+                setThemedBackgroundResource(R.drawable.bg_day_full)
             }
             card.addView(checkBadge)
 
@@ -862,7 +862,7 @@ internal class SettingsTabController(
 
         tvDueTimingHint = TextView(activity).apply {
             textSize = 10.5f
-            setTextColor(Color.parseColor("#64748B"))
+            setTextColor(themedColor("#64748B"))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -894,7 +894,7 @@ internal class SettingsTabController(
 
         val segTrack = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
-            setBackgroundResource(R.drawable.bg_segmented_track)
+            setThemedBackgroundResource(R.drawable.bg_segmented_track)
             setPadding((4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt())
         }
         val scaleBtns = mutableMapOf<WidgetScaleMode, AppCompatButton>()
@@ -904,11 +904,11 @@ internal class SettingsTabController(
             scaleBtns.forEach { (smode, btn) ->
                 val sel = currentSettings.widgetScaleMode == smode
                 if (sel) {
-                    btn.setBackgroundResource(R.drawable.bg_segmented_active)
-                    btn.setTextColor(Color.parseColor("#041614"))
+                    btn.setThemedBackgroundResource(R.drawable.bg_segmented_active)
+                    btn.setTextColor(themedColor("#041614"))
                 } else {
                     btn.setBackgroundColor(Color.TRANSPARENT)
-                    btn.setTextColor(Color.parseColor("#94A3B8"))
+                    btn.setTextColor(themedColor("#94A3B8"))
                 }
             }
             tvScaleInfo.text = when (currentSettings.widgetScaleMode) {
@@ -948,7 +948,7 @@ internal class SettingsTabController(
         tvScaleInfo = TextView(activity).apply {
             textSize = 12.5f
             setLineSpacing(2 * d, 1.0f)
-            setTextColor(Color.parseColor("#CBD5E1"))
+            setTextColor(themedColor("#CBD5E1"))
         }
         infoCard.addView(tvScaleInfo)
         root.addView(infoCard)
@@ -979,7 +979,7 @@ internal class SettingsTabController(
             text = "Twoje dane są zapisane lokalnie na tym telefonie. Przed zmianą telefonu lub odinstalowaniem wyeksportuj plik JSON — przywrócisz nim suplementy, całą historię, passę i ustawienia."
             textSize = 12f
             setLineSpacing(2 * d, 1.0f)
-            setTextColor(Color.parseColor("#CBD5E1"))
+            setTextColor(themedColor("#CBD5E1"))
         })
         root.addView(infoCard)
 
@@ -1046,19 +1046,19 @@ internal class SettingsTabController(
 
         val heroCard = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundResource(if (pending != null) R.drawable.bg_bento_card_accent else R.drawable.bg_bento_card)
+            setThemedBackgroundResource(if (pending != null) R.drawable.bg_bento_card_accent else R.drawable.bg_bento_card)
             setPadding((16 * d).toInt(), (14 * d).toInt(), (16 * d).toInt(), (14 * d).toInt())
         }
         heroCard.addView(TextView(activity).apply {
             text = if (pending != null) "⬆ Dostępna wersja v${pending.versionName}" else "✓ SupleWidget v$curVer"
             textSize = 15.5f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#F8FAFC"))
+            setTextColor(themedColor("#F8FAFC"))
         })
         heroCard.addView(TextView(activity).apply {
             text = "Aplikacja sprawdza nowe wydania w GitHub Releases i pozwala pobrać aktualizację w przeglądarce bez utraty danych."
             textSize = 12f
-            setTextColor(Color.parseColor("#CBD5E1"))
+            setTextColor(themedColor("#CBD5E1"))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -1120,20 +1120,20 @@ internal class SettingsTabController(
 
         val heroCard = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundResource(R.drawable.bg_bento_card)
+            setThemedBackgroundResource(R.drawable.bg_bento_card)
             setPadding((15 * d).toInt(), (13 * d).toInt(), (15 * d).toInt(), (13 * d).toInt())
         }
         heroCard.addView(TextView(activity).apply {
             text = "SupleWidget v$curVer (build $buildCode)"
             textSize = 15f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#F8FAFC"))
+            setTextColor(themedColor("#F8FAFC"))
         })
         heroCard.addView(TextView(activity).apply {
             text = "Darmowy, prywatny tracker suplementacji z widgetami 4×2 i 4×1. Bez konta, bez reklam — Twoje dane pozostają wyłącznie na urządzeniu."
             textSize = 12f
             setLineSpacing(2 * d, 1.0f)
-            setTextColor(Color.parseColor("#CBD5E1"))
+            setTextColor(themedColor("#CBD5E1"))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -1151,7 +1151,7 @@ internal class SettingsTabController(
             text = "Aplikacja ma charakter wyłącznie informacyjny i organizacyjny — nie stanowi porady medycznej ani dietetycznej."
             textSize = 12f
             setLineSpacing(2 * d, 1.0f)
-            setTextColor(Color.parseColor("#E2E8F0"))
+            setTextColor(themedColor("#E2E8F0"))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -1202,7 +1202,7 @@ internal class SettingsTabController(
                 "• Kotlin Standard Library — Apache License 2.0"
             textSize = 11.5f
             setLineSpacing(3 * d, 1.0f)
-            setTextColor(Color.parseColor("#94A3B8"))
+            setTextColor(themedColor("#94A3B8"))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -1236,7 +1236,7 @@ internal class SettingsTabController(
         body.addView(TextView(activity).apply {
             text = "Import pliku kopii zapasowej nadpisze obecne suplementy, historię dawek, passę oraz ustawienia na tym urządzeniu.\n\nCzy chcesz kontynuować?"
             textSize = 13.5f
-            setTextColor(Color.parseColor("#CBD5E1"))
+            setTextColor(themedColor("#CBD5E1"))
             setLineSpacing(0f, 1.25f)
         })
 
@@ -1270,7 +1270,7 @@ internal class SettingsTabController(
         body.addView(TextView(activity).apply {
             text = "Wyczyści wyłącznie zapamiętane godziny adaptacyjne (~HH:MM) dla wszystkich suplementów i dawek.\n\nTwoje suplementy, historia zaliczonych dni, seria (passa) i ręczne przypomnienia pozostaną nietknięte."
             textSize = 13.5f
-            setTextColor(Color.parseColor("#CBD5E1"))
+            setTextColor(themedColor("#CBD5E1"))
             setLineSpacing(0f, 1.25f)
         })
 

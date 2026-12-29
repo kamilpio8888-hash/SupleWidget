@@ -82,10 +82,16 @@ class MainActivity : AppCompatActivity(), MainUiHost {
     private var activeTab: AppTab = AppTab.HOME
     private var lastSysBottomInset: Int = 0
 
+    private lateinit var tvBrandSuple: TextView
+    private lateinit var tvBrandWidget: TextView
     private lateinit var heroSummaryRow: LinearLayout
     private lateinit var heroProgressCard: LinearLayout
     private lateinit var heroStreakBlock: LinearLayout
     private lateinit var panelWidgetOnboarding: LinearLayout
+    private lateinit var flWidgetOnboardingIconWrap: FrameLayout
+    private lateinit var ivWidgetOnboardingIcon: ImageView
+    private lateinit var tvWidgetOnboardingTitle: TextView
+    private lateinit var tvWidgetOnboardingDesc: TextView
     private lateinit var btnWidgetOnboardingClose: TextView
     private lateinit var btnWidgetOnboardingAdd: AppCompatButton
     private lateinit var btnWidgetOnboardingLater: AppCompatButton
@@ -104,10 +110,15 @@ class MainActivity : AppCompatActivity(), MainUiHost {
     private lateinit var tvStreakFreezeLabel: TextView
 
     private lateinit var panelGroupCheckIn: LinearLayout
+    private lateinit var tvGroupCheckinTitle: TextView
+    private lateinit var tvGroupCheckinHint: TextView
     private lateinit var groupCheckInButtonsContainer: LinearLayout
     private lateinit var bentoGridContainer: LinearLayout
     private lateinit var panelWaterTracker: LinearLayout
     private lateinit var rowWaterHeader: LinearLayout
+    private lateinit var ivWaterIcon: ImageView
+    private lateinit var tvWaterTitle: TextView
+    private lateinit var tvWaterGoalLink: TextView
     private lateinit var tvWaterSubtitle: TextView
     private lateinit var tvWaterBadge: TextView
     private lateinit var pbWaterProgress: ProgressBar
@@ -115,8 +126,11 @@ class MainActivity : AppCompatActivity(), MainUiHost {
     private lateinit var btnWaterAddStep: AppCompatButton
 
     private lateinit var panelLast7Card: LinearLayout
+    private lateinit var tvLast7Title: TextView
+    private lateinit var tvLast7Legend: TextView
     private lateinit var last7Container: LinearLayout
     private lateinit var panelStockCard: LinearLayout
+    private lateinit var tvStockTitle: TextView
     private lateinit var stockGridContainer: LinearLayout
     private lateinit var tvStockEmptyHint: TextView
     private lateinit var btnBottomAdd: AppCompatButton
@@ -336,10 +350,16 @@ class MainActivity : AppCompatActivity(), MainUiHost {
         ivNavSettings = findViewById(R.id.iv_nav_settings)
         tvNavSettings = findViewById(R.id.tv_nav_settings)
 
+        tvBrandSuple = findViewById(R.id.tv_brand_suple)
+        tvBrandWidget = findViewById(R.id.tv_brand_widget)
         heroSummaryRow = findViewById(R.id.hero_summary_row)
         heroProgressCard = findViewById(R.id.hero_progress_card)
         heroStreakBlock = findViewById(R.id.hero_streak_block)
         panelWidgetOnboarding = findViewById(R.id.panel_widget_onboarding)
+        flWidgetOnboardingIconWrap = findViewById(R.id.fl_widget_onboarding_icon_wrap)
+        ivWidgetOnboardingIcon = findViewById(R.id.iv_widget_onboarding_icon)
+        tvWidgetOnboardingTitle = findViewById(R.id.tv_widget_onboarding_title)
+        tvWidgetOnboardingDesc = findViewById(R.id.tv_widget_onboarding_desc)
         btnWidgetOnboardingClose = findViewById(R.id.btn_widget_onboarding_close)
         btnWidgetOnboardingAdd = findViewById(R.id.btn_widget_onboarding_add)
         btnWidgetOnboardingLater = findViewById(R.id.btn_widget_onboarding_later)
@@ -356,10 +376,15 @@ class MainActivity : AppCompatActivity(), MainUiHost {
         tvStreakFreezeLabel = findViewById(R.id.tv_streak_freeze_label)
 
         panelGroupCheckIn = findViewById(R.id.panel_group_checkin)
+        tvGroupCheckinTitle = findViewById(R.id.tv_group_checkin_title)
+        tvGroupCheckinHint = findViewById(R.id.tv_group_checkin_hint)
         groupCheckInButtonsContainer = findViewById(R.id.group_checkin_buttons_container)
         bentoGridContainer = findViewById(R.id.bento_grid_container)
         panelWaterTracker = findViewById(R.id.panel_water_tracker)
         rowWaterHeader = findViewById(R.id.row_water_header)
+        ivWaterIcon = findViewById(R.id.iv_water_icon)
+        tvWaterTitle = findViewById(R.id.tv_water_title)
+        tvWaterGoalLink = findViewById(R.id.tv_water_goal_link)
         tvWaterSubtitle = findViewById(R.id.tv_water_subtitle)
         tvWaterBadge = findViewById(R.id.tv_water_badge)
         pbWaterProgress = findViewById(R.id.pb_water_progress)
@@ -367,8 +392,11 @@ class MainActivity : AppCompatActivity(), MainUiHost {
         btnWaterAddStep = findViewById(R.id.btn_water_add_step)
 
         panelLast7Card = findViewById(R.id.panel_last7_card)
+        tvLast7Title = findViewById(R.id.tv_last7_title)
+        tvLast7Legend = findViewById(R.id.tv_last7_legend)
         last7Container = findViewById(R.id.last7_container)
         panelStockCard = findViewById(R.id.panel_stock_card)
+        tvStockTitle = findViewById(R.id.tv_stock_title)
         stockGridContainer = findViewById(R.id.stock_grid_container)
         tvStockEmptyHint = findViewById(R.id.tv_stock_empty_hint)
         btnBottomAdd = findViewById(R.id.btn_bottom_add)
@@ -402,8 +430,9 @@ class MainActivity : AppCompatActivity(), MainUiHost {
     }
 
     private fun updateBottomNavAppearance() {
-        val activeColor = Color.parseColor("#34D399")
-        val inactiveColor = Color.parseColor("#94A3B8")
+        val p = AppUiPalette.current
+        val activeColor = p.accentEmerald
+        val inactiveColor = p.iconNeutral
         val entries = listOf(
             Triple(AppTab.HOME, btnBottomHome, Pair(ivNavHome, tvNavHome)),
             Triple(AppTab.TOOLS, btnBottomTools, Pair(ivNavTools, tvNavTools)),
@@ -413,7 +442,11 @@ class MainActivity : AppCompatActivity(), MainUiHost {
         entries.forEach { (tab, container, views) ->
             val isSelected = tab == activeTab
             val color = if (isSelected) activeColor else inactiveColor
-            container.setBackgroundResource(if (isSelected) R.drawable.bg_obsidian_dock_tab_active else 0)
+            if (isSelected) {
+                AppUiPalette.applySurface(container, R.drawable.bg_obsidian_dock_tab_active, p)
+            } else {
+                container.background = null
+            }
             ImageViewCompat.setImageTintList(views.first, ColorStateList.valueOf(color))
             views.second.setTextColor(color)
         }
@@ -499,18 +532,19 @@ class MainActivity : AppCompatActivity(), MainUiHost {
     // =========================================================================
 
     override fun refreshVersionBadge() {
+        val p = AppUiPalette.current
         val currentVer = AppUpdateChecker.getCurrentVersionName(this)
         val pending = if (BuildConfig.ENABLE_SELF_UPDATE) latestAvailableUpdate else null
         val badges = listOfNotNull(tvVersionBadge, settingsTabController.settingsVersionBadge)
         badges.forEach { badge ->
             if (pending != null) {
                 badge.text = "⬆ v${pending.versionName}"
-                badge.setTextColor(Color.parseColor("#E0F2FE"))
-                badge.setBackgroundResource(R.drawable.bg_version_badge_update)
+                badge.setTextColor(if (p.isLight) p.pillInfoText else Color.parseColor("#E0F2FE"))
+                AppUiPalette.applySurface(badge, R.drawable.bg_version_badge_update, p)
             } else {
                 badge.text = "v$currentVer ✓"
-                badge.setTextColor(Color.parseColor("#34D399"))
-                badge.setBackgroundResource(R.drawable.bg_version_badge)
+                badge.setTextColor(if (p.isLight) p.pillDoneText else Color.parseColor("#34D399"))
+                AppUiPalette.applySurface(badge, R.drawable.bg_version_badge, p)
             }
         }
     }
@@ -702,6 +736,9 @@ class MainActivity : AppCompatActivity(), MainUiHost {
     // =========================================================================
 
     override fun refreshAll(rebuildSettingsTab: Boolean) {
+        applyAppFestiveAtmosphere()
+        val p = AppUiPalette.current
+
         val today = LocalDate.now()
         val settings = repo.getSettings()
         val supplements = repo.getSupplements()
@@ -784,25 +821,27 @@ class MainActivity : AppCompatActivity(), MainUiHost {
         when {
             travelOn -> {
                 ivStreakFreezeIcon.setImageResource(R.drawable.ic_ui_plane)
-                ImageViewCompat.setImageTintList(ivStreakFreezeIcon, ColorStateList.valueOf(Color.parseColor("#E0F2FE")))
+                ImageViewCompat.setImageTintList(ivStreakFreezeIcon, ColorStateList.valueOf(p.freezeBtnActiveText))
                 tvStreakFreezeLabel.text = "Wyjazd"
-                btnStreakFreeze.setBackgroundResource(R.drawable.bg_btn_freeze_active)
+                tvStreakFreezeLabel.setTextColor(p.freezeBtnActiveText)
+                AppUiPalette.applySurface(btnStreakFreeze, R.drawable.bg_btn_freeze_active, p)
             }
             todayFrozen -> {
                 ivStreakFreezeIcon.setImageResource(R.drawable.ic_ui_snowflake)
-                ImageViewCompat.setImageTintList(ivStreakFreezeIcon, ColorStateList.valueOf(Color.parseColor("#E0F2FE")))
+                ImageViewCompat.setImageTintList(ivStreakFreezeIcon, ColorStateList.valueOf(p.freezeBtnActiveText))
                 tvStreakFreezeLabel.text = "Zamr."
-                btnStreakFreeze.setBackgroundResource(R.drawable.bg_btn_freeze_active)
+                tvStreakFreezeLabel.setTextColor(p.freezeBtnActiveText)
+                AppUiPalette.applySurface(btnStreakFreeze, R.drawable.bg_btn_freeze_active, p)
             }
             else -> {
                 ivStreakFreezeIcon.setImageResource(R.drawable.ic_ui_snowflake)
-                ImageViewCompat.setImageTintList(ivStreakFreezeIcon, ColorStateList.valueOf(Color.parseColor("#BAE6FD")))
+                val idleTint = if (p.isLight) p.freezeBtnText else Color.parseColor("#BAE6FD")
+                ImageViewCompat.setImageTintList(ivStreakFreezeIcon, ColorStateList.valueOf(idleTint))
                 tvStreakFreezeLabel.text = "Zamroź ($freezesLeft)"
-                btnStreakFreeze.setBackgroundResource(R.drawable.bg_btn_freeze)
+                tvStreakFreezeLabel.setTextColor(p.freezeBtnText)
+                AppUiPalette.applySurface(btnStreakFreeze, R.drawable.bg_btn_freeze, p)
             }
         }
-
-        applyAppFestiveAtmosphere()
 
         val wasFullBefore = lastKnownFullDay
         val prevCompleted = lastKnownCompletedDoses
@@ -845,27 +884,86 @@ class MainActivity : AppCompatActivity(), MainUiHost {
     override fun applyAppFestiveAtmosphere() {
         val s = repo.getSettings()
         val activeTheme = s.effectiveThemeMode()
-        val bgRes = when (activeTheme) {
-            AppThemeMode.WINTER -> R.drawable.bg_app_root_winter
-            AppThemeMode.NEW_YEAR -> R.drawable.bg_app_root_new_year
-            AppThemeMode.CHRISTMAS -> R.drawable.bg_app_root_christmas
-            else -> R.drawable.bg_app_root
+        val p = AppUiPalette.forTheme(activeTheme)
+        AppUiPalette.current = p
+
+        // Paski systemowe (jasne z ciemnymi ikonami w trybie LIGHT, ciemne z jasnymi ikonami w pozostalych)
+        @Suppress("DEPRECATION")
+        window.statusBarColor = Color.TRANSPARENT
+        @Suppress("DEPRECATION")
+        window.navigationBarColor = Color.TRANSPARENT
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = p.isLight
+            isAppearanceLightNavigationBars = p.isLight
         }
-        appRootContainer.setBackgroundResource(bgRes)
-        val isNewYearTheme = activeTheme == AppThemeMode.NEW_YEAR
-        heroProgressCard.setBackgroundResource(
-            if (isNewYearTheme) {
-                R.drawable.bg_obsidian_panel_new_year
-            } else {
-                R.drawable.bg_obsidian_panel
+
+        if (p.isLight) {
+            appRootContainer.background = AppUiPalette.buildLightScreenBackground(p)
+        } else {
+            val bgRes = when (activeTheme) {
+                AppThemeMode.WINTER -> R.drawable.bg_app_root_winter
+                AppThemeMode.NEW_YEAR -> R.drawable.bg_app_root_new_year
+                AppThemeMode.CHRISTMAS -> R.drawable.bg_app_root_christmas
+                else -> R.drawable.bg_app_root
             }
-        )
+            appRootContainer.setBackgroundResource(bgRes)
+        }
+
+        val isNewYearTheme = activeTheme == AppThemeMode.NEW_YEAR
+        val heroBgRes = if (isNewYearTheme) R.drawable.bg_obsidian_panel_new_year else R.drawable.bg_obsidian_panel
+        AppUiPalette.applySurface(heroProgressCard, heroBgRes, p)
+
         val secondaryPanelRes = obsidianPanelBgRes(activeTheme)
-        panelWidgetOnboarding.setBackgroundResource(secondaryPanelRes)
-        panelLast7Card.setBackgroundResource(secondaryPanelRes)
-        panelStockCard.setBackgroundResource(secondaryPanelRes)
+        AppUiPalette.applySurface(panelWidgetOnboarding, secondaryPanelRes, p)
+        AppUiPalette.applySurface(panelGroupCheckIn, secondaryPanelRes, p)
+        AppUiPalette.applySurface(panelLast7Card, secondaryPanelRes, p)
+        AppUiPalette.applySurface(panelStockCard, secondaryPanelRes, p)
+        AppUiPalette.applySurface(panelWaterTracker, R.drawable.bg_obsidian_water_card, p)
+
+        // Naglowek marki i teksty statyczne Pulpitu
+        tvBrandSuple.setTextColor(p.textPrimary)
+        tvBrandWidget.setTextColor(p.accentEmerald)
+
+        AppUiPalette.applySurface(tvHeroStreak, R.drawable.bg_streak_badge, p)
+        tvHeroStreak.setTextColor(p.streakBadgeText)
+        tvHeroBest.setTextColor(if (p.isLight) p.textSecondary else Color.parseColor("#E2E8F0"))
+        tvHeroRegularity.setTextColor(p.accentEmerald)
+
+        ImageViewCompat.setImageTintList(ivWaterIcon, ColorStateList.valueOf(p.accentBlue))
+        tvWaterTitle.setTextColor(if (p.isLight) p.textPrimary else Color.parseColor("#E0F2FE"))
+        tvWaterGoalLink.setTextColor(if (p.isLight) p.accentBlue else Color.parseColor("#7DD3FC"))
+        tvWaterSubtitle.setTextColor(p.textSecondary)
+        AppUiPalette.applySurface(btnWaterMinus, R.drawable.bg_sheet_btn_secondary, p)
+        btnWaterMinus.setTextColor(if (p.isLight) p.onSecondaryButton else Color.parseColor("#CBD5E1"))
+        AppUiPalette.applySurface(btnWaterAddStep, R.drawable.bg_sheet_btn_primary, p)
+        btnWaterAddStep.setTextColor(p.onPrimaryButton)
+
+        AppUiPalette.applySurface(flWidgetOnboardingIconWrap, R.drawable.bg_obsidian_icon_circle, p)
+        ImageViewCompat.setImageTintList(ivWidgetOnboardingIcon, ColorStateList.valueOf(p.accentEmerald))
+        tvWidgetOnboardingTitle.setTextColor(p.textPrimary)
+        tvWidgetOnboardingDesc.setTextColor(p.textSecondary)
+        AppUiPalette.applySurface(btnWidgetOnboardingClose, R.drawable.bg_sheet_close_btn, p)
+        btnWidgetOnboardingClose.setTextColor(if (p.isLight) p.textSecondary else Color.parseColor("#CBD5E1"))
+        AppUiPalette.applySurface(btnWidgetOnboardingAdd, R.drawable.bg_sheet_btn_primary, p)
+        btnWidgetOnboardingAdd.setTextColor(p.onPrimaryButton)
+        AppUiPalette.applySurface(btnWidgetOnboardingLater, R.drawable.bg_sheet_btn_secondary, p)
+        btnWidgetOnboardingLater.setTextColor(if (p.isLight) p.onSecondaryButton else Color.parseColor("#CBD5E1"))
+
+        tvGroupCheckinTitle.setTextColor(p.textPrimary)
+        tvGroupCheckinHint.setTextColor(p.textSecondary)
+        tvLast7Title.setTextColor(p.textPrimary)
+        tvLast7Legend.setTextColor(if (p.isLight) p.textSecondary else Color.parseColor("#7C8FA6"))
+        tvStockTitle.setTextColor(p.textPrimary)
+        tvStockEmptyHint.setTextColor(p.textSecondary)
+
+        // Dolny pasek nawigacji i okragly przycisk +
+        AppUiPalette.applySurface(bottomNavDock, R.drawable.bg_obsidian_dock, p)
+        AppUiPalette.applySurface(btnBottomAdd, R.drawable.bg_obsidian_dock_add, p)
+        btnBottomAdd.setTextColor(p.onPrimaryButton)
+        updateBottomNavAppearance()
 
         val bottomSolidColor = when (activeTheme) {
+            AppThemeMode.LIGHT -> p.screenBgBottom
             AppThemeMode.WINTER -> Color.parseColor("#FF060C15")
             AppThemeMode.NEW_YEAR -> Color.parseColor("#FF050811")
             AppThemeMode.CHRISTMAS -> Color.parseColor("#FF160910")
@@ -877,6 +975,9 @@ class MainActivity : AppCompatActivity(), MainUiHost {
             intArrayOf(bottomTransparentColor, bottomSolidColor)
         )
         bottomNavScrimSolid.setBackgroundColor(bottomSolidColor)
+
+        ringDailyProgress.setLightTheme(p.isLight)
+        festiveSnowOverlay.setLightBackgroundMode(p.isLight)
 
         val isNewYear = activeTheme == AppThemeMode.NEW_YEAR
         val animEnabled = s.festiveAnimationsEnabled
@@ -923,6 +1024,7 @@ class MainActivity : AppCompatActivity(), MainUiHost {
     }
 
     override fun renderWaterTrackerCard(today: LocalDate) {
+        val p = AppUiPalette.current
         val s = repo.getSettings()
         if (!s.waterTrackerEnabled) {
             panelWaterTracker.visibility = View.GONE
@@ -945,7 +1047,7 @@ class MainActivity : AppCompatActivity(), MainUiHost {
             else -> "Cel $goal ml • $pct%"
         }
         tvWaterBadge.text = if (reached) "✓ $ml ml" else "$ml ml"
-        tvWaterBadge.setTextColor(if (reached) Color.parseColor("#34D399") else Color.parseColor("#F8FAFC"))
+        tvWaterBadge.setTextColor(if (reached) p.accentEmerald else p.textPrimary)
 
         pbWaterProgress.progress = pct
         pbWaterProgress.progressDrawable = ContextCompat.getDrawable(

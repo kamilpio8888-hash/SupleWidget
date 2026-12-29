@@ -87,7 +87,7 @@ internal class MainSheets(
         val heroCard = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setBackgroundResource(R.drawable.bg_bento_card_accent)
+            setThemedBackgroundResource(R.drawable.bg_bento_card_accent)
             setPadding((16 * d).toInt(), (14 * d).toInt(), (16 * d).toInt(), (14 * d).toInt())
         }
         heroCard.addView(
@@ -101,12 +101,12 @@ internal class MainSheets(
             text = "Dostępne zamrożenia: $remaining / ${SupplementRepository.MAX_MONTHLY_FREEZES}"
             textSize = 14.5f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#F8FAFC"))
+            setTextColor(themedColor("#F8FAFC"))
         })
         heroCol.addView(TextView(activity).apply {
             text = "Zamrożony dzień chroni Twoją passę i nie obniża miesięcznej regularności."
             textSize = 11.5f
-            setTextColor(Color.parseColor("#BAE6FD"))
+            setTextColor(themedColor("#BAE6FD"))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -126,8 +126,8 @@ internal class MainSheets(
             textSize = 12.5f
             isAllCaps = false
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#F8FAFC"))
-            setBackgroundResource(if (todayFrozen) R.drawable.bg_btn_freeze_active else R.drawable.bg_btn_freeze)
+            setTextColor(themedColor("#F8FAFC"))
+            setThemedBackgroundResource(if (todayFrozen) R.drawable.bg_btn_freeze_active else R.drawable.bg_btn_freeze)
             isEnabled = todayFrozen || remaining > 0
             alpha = if (isEnabled) 1f else 0.45f
             setOnClickListener {
@@ -154,8 +154,8 @@ internal class MainSheets(
                 textSize = 12.5f
                 isAllCaps = false
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor("#E0F2FE"))
-                setBackgroundResource(R.drawable.bg_sheet_btn_secondary)
+                setTextColor(themedColor("#E0F2FE"))
+                setThemedBackgroundResource(R.drawable.bg_sheet_btn_secondary)
                 isEnabled = yesterdayFrozen || remaining > 0
                 alpha = if (isEnabled) 1f else 0.45f
                 setOnClickListener {
@@ -227,18 +227,18 @@ internal class MainSheets(
         val infoRow = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setBackgroundResource(R.drawable.bg_obsidian_panel)
+            setThemedBackgroundResource(R.drawable.bg_obsidian_panel)
             setPadding((12 * d).toInt(), (12 * d).toInt(), (12 * d).toInt(), (12 * d).toInt())
         }
         val iconCircle = FrameLayout(activity).apply {
             layoutParams = LinearLayout.LayoutParams((38 * d).toInt(), (38 * d).toInt()).apply {
                 marginEnd = (12 * d).toInt()
             }
-            setBackgroundResource(R.drawable.bg_obsidian_icon_circle)
+            setThemedBackgroundResource(R.drawable.bg_obsidian_icon_circle)
             addView(ImageView(activity).apply {
                 layoutParams = FrameLayout.LayoutParams((19 * d).toInt(), (19 * d).toInt(), Gravity.CENTER)
                 setImageResource(R.drawable.ic_ui_bell)
-                ImageViewCompat.setImageTintList(this, ColorStateList.valueOf(Color.parseColor("#38BDF8")))
+                ImageViewCompat.setImageTintList(this, ColorStateList.valueOf(themedColor("#38BDF8")))
             })
         }
         infoRow.addView(iconCircle)
@@ -246,7 +246,7 @@ internal class MainSheets(
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             text = "SupleWidget może wysyłać krótkie przypomnienia o dawkach suplementów z możliwością odhaczenia prosto z paska powiadomień."
             textSize = 13f
-            setTextColor(Color.parseColor("#E2E8F0"))
+            setTextColor(themedColor("#E2E8F0"))
             setLineSpacing(0f, 1.25f)
         })
         body.addView(infoRow)
@@ -257,7 +257,7 @@ internal class MainSheets(
             ).apply { topMargin = (10 * d).toInt() }
             text = "Powiadomienia możesz w każdej chwili włączyć lub wyłączyć w zakładce Ustawienia."
             textSize = 11.5f
-            setTextColor(Color.parseColor("#94A3B8"))
+            setTextColor(themedColor("#94A3B8"))
         })
 
         SupleSheetUi.createSheet(
@@ -290,7 +290,7 @@ internal class MainSheets(
             text = "${s.waterDailyGoalMl} ml"
             textSize = 22f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#38BDF8"))
+            setTextColor(themedColor("#38BDF8"))
             gravity = Gravity.CENTER
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -301,7 +301,7 @@ internal class MainSheets(
 
         val goalPresetRow = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
-            setBackgroundResource(R.drawable.bg_segmented_track)
+            setThemedBackgroundResource(R.drawable.bg_segmented_track)
             setPadding((4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt())
         }
         val goalPresets = listOf(2000, 2500, 3000, 3500)
@@ -315,7 +315,7 @@ internal class MainSheets(
         }
         val stepRow = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
-            setBackgroundResource(R.drawable.bg_segmented_track)
+            setThemedBackgroundResource(R.drawable.bg_segmented_track)
             setPadding((4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt())
         }
         val stepPresets = listOf(200, 250, 300, 330)
@@ -326,21 +326,21 @@ internal class MainSheets(
             goalBtns.forEach { (valMl, btn) ->
                 val sel = s.waterDailyGoalMl == valMl
                 if (sel) {
-                    btn.setBackgroundResource(R.drawable.bg_segmented_active)
-                    btn.setTextColor(Color.parseColor("#041614"))
+                    btn.setThemedBackgroundResource(R.drawable.bg_segmented_active)
+                    btn.setTextColor(themedColor("#041614"))
                 } else {
                     btn.setBackgroundColor(Color.TRANSPARENT)
-                    btn.setTextColor(Color.parseColor("#94A3B8"))
+                    btn.setTextColor(themedColor("#94A3B8"))
                 }
             }
             stepBtns.forEach { (valStep, btn) ->
                 val sel = s.waterStepMl == valStep
                 if (sel) {
-                    btn.setBackgroundResource(R.drawable.bg_segmented_active)
-                    btn.setTextColor(Color.parseColor("#041614"))
+                    btn.setThemedBackgroundResource(R.drawable.bg_segmented_active)
+                    btn.setTextColor(themedColor("#041614"))
                 } else {
                     btn.setBackgroundColor(Color.TRANSPARENT)
-                    btn.setTextColor(Color.parseColor("#94A3B8"))
+                    btn.setTextColor(themedColor("#94A3B8"))
                 }
             }
         }
@@ -380,8 +380,8 @@ internal class MainSheets(
             text = "−100 ml"
             textSize = 12f
             isAllCaps = false
-            setTextColor(Color.parseColor("#CBD5E1"))
-            setBackgroundResource(R.drawable.bg_sheet_btn_secondary)
+            setTextColor(themedColor("#CBD5E1"))
+            setThemedBackgroundResource(R.drawable.bg_sheet_btn_secondary)
             setOnClickListener {
                 s = repo.getSettings().copy(waterDailyGoalMl = (s.waterDailyGoalMl - 100).coerceIn(1000, 5000))
                 repo.saveSettings(s)
@@ -397,8 +397,8 @@ internal class MainSheets(
             text = "+100 ml"
             textSize = 12f
             isAllCaps = false
-            setTextColor(Color.parseColor("#CBD5E1"))
-            setBackgroundResource(R.drawable.bg_sheet_btn_secondary)
+            setTextColor(themedColor("#CBD5E1"))
+            setThemedBackgroundResource(R.drawable.bg_sheet_btn_secondary)
             setOnClickListener {
                 s = repo.getSettings().copy(waterDailyGoalMl = (s.waterDailyGoalMl + 100).coerceIn(1000, 5000))
                 repo.saveSettings(s)
@@ -570,14 +570,14 @@ internal class MainSheets(
                 "Zalicz cały zestaw 1 kliknięciem albo odhacz / pomiń wybrane pozycje (np. gdy konkretny składnik się skończył):"
             }
             textSize = 11.5f
-            setTextColor(if (isDone) Color.parseColor("#34D399") else Color.parseColor("#CBD5E1"))
+            setTextColor(if (isDone) themedColor("#34D399") else themedColor("#CBD5E1"))
         })
 
         freshItem.bundledItems.forEach { sub ->
             val st = subStatuses[sub.id] ?: BundledSubStatus.PENDING
             val subCard = LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
-                setBackgroundResource(
+                setThemedBackgroundResource(
                     when (st) {
                         BundledSubStatus.TAKEN -> R.drawable.bg_group_chip_done
                         BundledSubStatus.SKIPPED -> R.drawable.bg_fluid_glass_panel
@@ -613,9 +613,9 @@ internal class MainSheets(
                 setTypeface(null, Typeface.BOLD)
                 setTextColor(
                     when (st) {
-                        BundledSubStatus.TAKEN -> Color.parseColor("#A7F3D0")
-                        BundledSubStatus.SKIPPED -> Color.parseColor("#94A3B8")
-                        BundledSubStatus.PENDING -> Color.parseColor("#F8FAFC")
+                        BundledSubStatus.TAKEN -> themedColor("#A7F3D0")
+                        BundledSubStatus.SKIPPED -> themedColor("#94A3B8")
+                        BundledSubStatus.PENDING -> themedColor("#F8FAFC")
                     }
                 )
             })
@@ -630,7 +630,7 @@ internal class MainSheets(
                 textSize = 11.5f
                 gravity = Gravity.CENTER_VERTICAL
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(if (st == BundledSubStatus.SKIPPED) Color.parseColor("#FDE68A") else Color.parseColor("#7DD3FC"))
+                setTextColor(if (st == BundledSubStatus.SKIPPED) themedColor("#FDE68A") else themedColor("#7DD3FC"))
                 if (st != BundledSubStatus.SKIPPED) {
                     SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_pill, "#7DD3FC", sizeDp = 13, paddingDp = 5)
                 }
@@ -655,9 +655,9 @@ internal class MainSheets(
                     textSize = 11f
                     setTextColor(
                         if (sub.isLowStock(freshItem.targetPerDay, freshItem.lowStockDays)) {
-                            Color.parseColor("#FBBF24")
+                            themedColor("#FBBF24")
                         } else {
-                            Color.parseColor("#94A3B8")
+                            themedColor("#94A3B8")
                         }
                     )
                     layoutParams = LinearLayout.LayoutParams(
@@ -683,8 +683,8 @@ internal class MainSheets(
                 textSize = 11f
                 isAllCaps = false
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(if (st == BundledSubStatus.TAKEN) Color.parseColor("#041614") else Color.parseColor("#E2E8F0"))
-                setBackgroundResource(if (st == BundledSubStatus.TAKEN) R.drawable.bg_sheet_btn_primary else R.drawable.bg_sheet_btn_secondary)
+                setTextColor(if (st == BundledSubStatus.TAKEN) themedColor("#041614") else themedColor("#E2E8F0"))
+                setThemedBackgroundResource(if (st == BundledSubStatus.TAKEN) R.drawable.bg_sheet_btn_primary else R.drawable.bg_sheet_btn_secondary)
                 setOnClickListener {
                     val nextSt = if (st == BundledSubStatus.TAKEN) BundledSubStatus.PENDING else BundledSubStatus.TAKEN
                     repo.setBundledSubStatus(freshItem.id, sub.id, nextSt, today)
@@ -706,8 +706,8 @@ internal class MainSheets(
                 textSize = 11f
                 isAllCaps = false
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(if (st == BundledSubStatus.SKIPPED) Color.parseColor("#FDE68A") else Color.parseColor("#CBD5E1"))
-                setBackgroundResource(R.drawable.bg_sheet_btn_secondary)
+                setTextColor(if (st == BundledSubStatus.SKIPPED) themedColor("#FDE68A") else themedColor("#CBD5E1"))
+                setThemedBackgroundResource(R.drawable.bg_sheet_btn_secondary)
                 setOnClickListener {
                     val nextSt = if (st == BundledSubStatus.SKIPPED) BundledSubStatus.PENDING else BundledSubStatus.SKIPPED
                     repo.setBundledSubStatus(freshItem.id, sub.id, nextSt, today)
@@ -799,14 +799,14 @@ internal class MainSheets(
             swatchCards.forEach { (mode, pair) ->
                 val (card, badgeView) = pair
                 val sel = active == mode
-                card.setBackgroundResource(if (sel) R.drawable.bg_bento_card_accent else R.drawable.bg_bento_card)
+                card.setThemedBackgroundResource(if (sel) R.drawable.bg_bento_card_accent else R.drawable.bg_bento_card)
                 if (sel) {
                     badgeView.visibility = View.VISIBLE
                     if (isAuto) {
                         badgeView.text = "Auto"
                         badgeView.textSize = 9f
-                        badgeView.setTextColor(Color.parseColor("#E0F2FE"))
-                        badgeView.setBackgroundResource(R.drawable.bg_pill_neutral)
+                        badgeView.setTextColor(themedColor("#E0F2FE"))
+                        badgeView.setThemedBackgroundResource(R.drawable.bg_pill_neutral)
                         badgeView.setPadding((6 * d).toInt(), (1 * d).toInt(), (6 * d).toInt(), (1 * d).toInt())
                         badgeView.layoutParams = FrameLayout.LayoutParams(
                             FrameLayout.LayoutParams.WRAP_CONTENT,
@@ -815,8 +815,8 @@ internal class MainSheets(
                     } else {
                         badgeView.text = "✓"
                         badgeView.textSize = 11f
-                        badgeView.setTextColor(Color.parseColor("#041614"))
-                        badgeView.setBackgroundResource(R.drawable.bg_day_full)
+                        badgeView.setTextColor(themedColor("#041614"))
+                        badgeView.setThemedBackgroundResource(R.drawable.bg_day_full)
                         badgeView.setPadding(0, 0, 0, 0)
                         badgeView.layoutParams = FrameLayout.LayoutParams(
                             (20 * d).toInt(),
@@ -828,6 +828,8 @@ internal class MainSheets(
                 }
             }
         }
+
+        var dialogRef: BottomSheetDialog? = null
 
         // 1. Gorna sekcja: Przelacznik „Auto sezonowy” z zywym statusem dat
         val autoCard = SupleSheetUi.createGroupCard(activity, "Tryb sezonowy").apply {
@@ -845,17 +847,22 @@ internal class MainSheets(
             iconTintHex = "#F5D07A"
         ) { checked ->
             if (isSyncingAutoSwitch) return@createToggleRow
+            val wasLight = AppUiPalette.current.isLight
             currentSettings = repo.getSettings().withAutoSeasonalEnabled(checked)
             repo.saveSettings(currentSettings)
             HapticHelper.triggerClick(activity)
-            refreshSwatches()
-            host.applyAppFestiveAtmosphere()
+            host.refreshAll(rebuildSettingsTab = true)
             val activeNow = currentSettings.effectiveThemeMode()
             if (activeNow.isFestive && currentSettings.festiveAnimationsEnabled) {
                 host.triggerFestiveCelebrationBurst()
             }
-            WidgetUpdater.updateAll(activity)
             onChanged()
+            if (AppUiPalette.current.isLight != wasLight) {
+                dialogRef?.dismiss()
+                showThemePickerSheet(onChanged)
+            } else {
+                refreshSwatches()
+            }
         }
         autoSwitchRef = swAuto
         autoCard.addView(rowAuto)
@@ -929,8 +936,8 @@ internal class MainSheets(
                     text = "✓"
                     textSize = 11f
                     setTypeface(null, Typeface.BOLD)
-                    setTextColor(Color.parseColor("#041614"))
-                    setBackgroundResource(R.drawable.bg_day_full)
+                    setTextColor(themedColor("#041614"))
+                    setThemedBackgroundResource(R.drawable.bg_day_full)
                 }
                 preview.addView(checkBadge)
                 card.addView(preview)
@@ -940,7 +947,7 @@ internal class MainSheets(
                     textSize = 11.5f
                     gravity = Gravity.CENTER
                     setTypeface(null, Typeface.BOLD)
-                    setTextColor(Color.parseColor("#F8FAFC"))
+                    setTextColor(themedColor("#F8FAFC"))
                     maxLines = 1
                     ellipsize = TextUtils.TruncateAt.END
                     layoutParams = LinearLayout.LayoutParams(
@@ -949,12 +956,12 @@ internal class MainSheets(
                     ).apply { topMargin = (6 * d).toInt() }
                 })
 
-                if (mode == AppThemeMode.LIGHT || mode == AppThemeMode.MATERIAL_YOU) {
+                if (mode == AppThemeMode.MATERIAL_YOU) {
                     card.addView(TextView(activity).apply {
                         text = "Widget"
                         textSize = 9.5f
                         gravity = Gravity.CENTER
-                        setTextColor(Color.parseColor("#94A3B8"))
+                        setTextColor(themedColor("#94A3B8"))
                         maxLines = 1
                         ellipsize = TextUtils.TruncateAt.END
                         layoutParams = LinearLayout.LayoutParams(
@@ -965,16 +972,21 @@ internal class MainSheets(
                 }
 
                 card.setOnClickListener {
+                    val wasLight = AppUiPalette.current.isLight
                     currentSettings = repo.getSettings().withManualThemeSelection(mode)
                     repo.saveSettings(currentSettings)
                     HapticHelper.triggerClick(activity)
-                    refreshSwatches()
-                    host.applyAppFestiveAtmosphere()
+                    host.refreshAll(rebuildSettingsTab = true)
                     if (mode.isFestive && currentSettings.festiveAnimationsEnabled) {
                         host.triggerFestiveCelebrationBurst()
                     }
-                    WidgetUpdater.updateAll(activity)
                     onChanged()
+                    if (AppUiPalette.current.isLight != wasLight) {
+                        dialogRef?.dismiss()
+                        showThemePickerSheet(onChanged)
+                    } else {
+                        refreshSwatches()
+                    }
                 }
                 swatchCards[mode] = Pair(card, checkBadge)
                 row.addView(card)
@@ -987,7 +999,7 @@ internal class MainSheets(
                 text = title
                 textSize = 11.5f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor("#94A3B8"))
+                setTextColor(themedColor("#94A3B8"))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
@@ -1031,13 +1043,15 @@ internal class MainSheets(
 
         refreshSwatches()
 
-        SupleSheetUi.createSheet(
+        val dialog = SupleSheetUi.createSheet(
             context = activity,
             title = "Wygląd i motywy",
             subtitle = "Wybierz tryb sezonowy lub ręczny styl aplikacji i widgetów",
             bodyView = root,
             actions = listOf(SheetAction("Gotowe", SheetActionStyle.PRIMARY))
-        ).show()
+        )
+        dialogRef = dialog
+        dialog.show()
     }
 
 
@@ -1058,7 +1072,7 @@ internal class MainSheets(
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                     if (isPrimary) marginEnd = (6 * d).toInt() else marginStart = (6 * d).toInt()
                 }
-                setBackgroundResource(if (isPrimary) R.drawable.bg_bento_card_accent else R.drawable.bg_bento_card)
+                setThemedBackgroundResource(if (isPrimary) R.drawable.bg_bento_card_accent else R.drawable.bg_bento_card)
                 setPadding((14 * d).toInt(), (14 * d).toInt(), (14 * d).toInt(), (14 * d).toInt())
                 addView(TextView(activity).apply {
                     text = icon
@@ -1068,7 +1082,7 @@ internal class MainSheets(
                     text = title
                     textSize = 14.5f
                     setTypeface(null, Typeface.BOLD)
-                    setTextColor(Color.parseColor("#F8FAFC"))
+                    setTextColor(themedColor("#F8FAFC"))
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
@@ -1077,7 +1091,7 @@ internal class MainSheets(
                 addView(TextView(activity).apply {
                     text = desc
                     textSize = 11f
-                    setTextColor(Color.parseColor("#94A3B8"))
+                    setTextColor(themedColor("#94A3B8"))
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT

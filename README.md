@@ -1,6 +1,12 @@
-# SupleWidget 9.8 — Bezpieczna Refaktoryzacja MainActivity (Etap 6)
+# SupleWidget 9.9 — Pełny Motyw Jasny w Aplikacji (Etap 5)
 
 Nowoczesna aplikacja do śledzenia suplementacji z inteligentnie skalowanymi widgetami (4×2 i 4×1), cyklowaniem, sumowaniem składników, szybkim licznikiem wody i podświetlaniem krawędziowym (*OLED Edge Lighting*).
+
+## Co nowego w v9.9
+- **Pełny motyw Jasny (`AppThemeMode.LIGHT`) wewnątrz całej aplikacji:** wprowadzono centralną paletę [`AppUiPalette.kt`] z kompletem tokenów kolorystycznych i dynamicznych powierzchni (z zachowaniem 4-stopniowych zaokrągleń z `dimens.xml` oraz kontrastu WCAG AA ≥ 4.5:1 dla tekstów głównych, pomocniczych i akcentów na kartach, pigułkach i przyciskach).
+- **Spójny wygląd wszystkich zakładek i okien:** Pulpit, Narzędzia, Historia (wraz z segmentowanymi obręczami `DayProgressRingRenderer` w trybie jasnym), Ustawienia, edytor suplementu, okno auto-importu Google oraz wszystkie panele Bottom Sheet, przełączniki `SwitchCompat`, pola tekstowe i pływający dolny pasek nawigacji dostosowują się natychmiast po zmianie motywu bez restartu aplikacji.
+- **Paski systemowe i czysta etykieta w wyborze motywów:** w trybie Jasny włączono ciemne ikony paska statusu i nawigacji (`WindowInsetsControllerCompat`) również na oknach Bottom Sheet, usunięto nieaktualną adnotację `Widget` przy motywie `Jasny` (zostawiając ją wyłącznie przy `Material You`) oraz dodano testy jednostkowe `AppUiPaletteTest` weryfikujące kontrasty WCAG AA i separację powierzchni.
+- **Bez zmian dla motywów ciemnych i sezonowych:** wszystkie motywy ciemne (`Fluid Dark`) oraz sezonowe (`Auto sezonowy`, `Nowy Rok` 60 FPS, `Zimowy mróz`, `Lampki`) zachowują dotychczasowy wygląd w 100%.
 
 ## Co nowego w v9.8
 - **Modułowy podział `MainActivity.kt` (czysta refaktoryzacja bez zmian wizualnych ani funkcjonalnych):** rozbito monolityczny plik `MainActivity.kt` (~7,4 tys. linii) na lekki orkiestrator cyklu życia/nawigacji oraz 7 czytelnych, niezależnych modułów z kontraktem wywołań zwrotnych `MainUiHost` (bez statycznych referencji do `Activity`/`Context` i bez dodatkowych bibliotek DI):

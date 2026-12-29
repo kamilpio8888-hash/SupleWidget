@@ -41,6 +41,7 @@ data class SheetAction(
 object SupleSheetUi {
 
     fun styleSwitch(sw: SwitchCompat) {
+        val p = AppUiPalette.current
         val states = arrayOf(
             intArrayOf(android.R.attr.state_checked),
             intArrayOf()
@@ -48,21 +49,29 @@ object SupleSheetUi {
         sw.thumbTintList = ColorStateList(
             states,
             intArrayOf(
-                Color.parseColor("#FFFFFF"),
-                Color.parseColor("#94A3B8")
+                p.switchThumbOn,
+                p.switchThumbOff
             )
         )
         sw.trackTintList = ColorStateList(
             states,
             intArrayOf(
-                Color.parseColor("#10B981"),
-                Color.parseColor("#24364E")
+                p.switchTrackOn,
+                p.switchTrackOff
             )
         )
     }
 
     fun styleSeekBar(context: Context, seek: SeekBar) {
-        seek.progressDrawable = ContextCompat.getDrawable(context, R.drawable.bg_seekbar_emerald)
+        val p = AppUiPalette.current
+        val trackDrawable = ContextCompat.getDrawable(context, R.drawable.bg_seekbar_emerald)?.mutate()
+        if (p.isLight && trackDrawable is android.graphics.drawable.LayerDrawable) {
+            val bg = trackDrawable.findDrawableByLayerId(android.R.id.background)?.mutate()
+            if (bg is android.graphics.drawable.GradientDrawable) {
+                bg.setColor(p.seekTrackBg)
+            }
+        }
+        seek.progressDrawable = trackDrawable
         seek.thumb = ContextCompat.getDrawable(context, R.drawable.bg_seekbar_thumb)
         seek.splitTrack = false
     }
@@ -73,6 +82,7 @@ object SupleSheetUi {
         dialog: BottomSheetDialog,
         heightDp: Int = 44
     ): AppCompatButton {
+        val p = AppUiPalette.current
         val d = context.resources.displayMetrics.density
         return AppCompatButton(context).apply {
             text = action.label
@@ -89,16 +99,16 @@ object SupleSheetUi {
             minimumHeight = (heightDp * d).toInt()
             when (action.style) {
                 SheetActionStyle.PRIMARY -> {
-                    setBackgroundResource(R.drawable.bg_sheet_btn_primary)
-                    setTextColor(Color.parseColor("#041614"))
+                    AppUiPalette.applySurface(this, R.drawable.bg_sheet_btn_primary, p)
+                    setTextColor(p.onPrimaryButton)
                 }
                 SheetActionStyle.SECONDARY -> {
-                    setBackgroundResource(R.drawable.bg_sheet_btn_secondary)
-                    setTextColor(Color.parseColor("#E2E8F0"))
+                    AppUiPalette.applySurface(this, R.drawable.bg_sheet_btn_secondary, p)
+                    setTextColor(p.onSecondaryButton)
                 }
                 SheetActionStyle.DANGER -> {
-                    setBackgroundResource(R.drawable.bg_sheet_btn_danger)
-                    setTextColor(Color.parseColor("#FDA4AF"))
+                    AppUiPalette.applySurface(this, R.drawable.bg_sheet_btn_danger, p)
+                    setTextColor(p.onDangerButton)
                 }
             }
             setOnClickListener {
@@ -125,7 +135,7 @@ object SupleSheetUi {
         val px = (sizeDp * d).toInt().coerceAtLeast(1)
         val drawable = ContextCompat.getDrawable(textView.context, iconRes)?.mutate() ?: return
         val wrapped = DrawableCompat.wrap(drawable)
-        DrawableCompat.setTint(wrapped, Color.parseColor(tintHex))
+        DrawableCompat.setTint(wrapped, AppUiPalette.current.adaptIconTint(tintHex))
         wrapped.setBounds(0, 0, px, px)
         textView.compoundDrawablePadding = (paddingDp * d).toInt()
         textView.setCompoundDrawablesRelative(wrapped, null, null, null)
@@ -144,6 +154,7 @@ object SupleSheetUi {
         titleIconRes: Int? = null,
         titleIconTintHex: String = "#34D399"
     ): BottomSheetDialog {
+        val p = AppUiPalette.current
         val d = context.resources.displayMetrics.density
         val dialog = BottomSheetDialog(context, R.style.Theme_SupleWidget_BottomSheet)
         dialog.setCancelable(cancelable)
@@ -152,7 +163,7 @@ object SupleSheetUi {
 
         val outer = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundResource(R.drawable.bg_sheet_container)
+            AppUiPalette.applySurface(this, R.drawable.bg_sheet_container, p)
             setPadding(0, (10 * d).toInt(), 0, (14 * d).toInt())
         }
 
@@ -161,7 +172,7 @@ object SupleSheetUi {
                 gravity = Gravity.CENTER_HORIZONTAL
                 bottomMargin = (12 * d).toInt()
             }
-            setBackgroundResource(R.drawable.bg_sheet_handle)
+            AppUiPalette.applySurface(this, R.drawable.bg_sheet_handle, p)
         }
         outer.addView(handle)
 
@@ -186,14 +197,14 @@ object SupleSheetUi {
                     marginEnd = (8 * d).toInt()
                 }
                 setImageResource(titleIconRes)
-                ImageViewCompat.setImageTintList(this, ColorStateList.valueOf(Color.parseColor(titleIconTintHex)))
+                ImageViewCompat.setImageTintList(this, ColorStateList.valueOf(p.adaptIconTint(titleIconTintHex)))
             })
         }
         titleLine.addView(TextView(context).apply {
             text = title
             textSize = 18.5f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#F8FAFC"))
+            setTextColor(p.textPrimary)
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
             layoutParams = LinearLayout.LayoutParams(
@@ -207,8 +218,8 @@ object SupleSheetUi {
                 text = badgeText
                 textSize = 10.5f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor("#34D399"))
-                setBackgroundResource(R.drawable.bg_version_badge)
+                setTextColor(if (p.isLight) p.pillDoneText else Color.parseColor("#34D399"))
+                AppUiPalette.applySurface(this, R.drawable.bg_version_badge, p)
                 setPadding((8 * d).toInt(), (3 * d).toInt(), (8 * d).toInt(), (3 * d).toInt())
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -222,7 +233,7 @@ object SupleSheetUi {
             titleCol.addView(TextView(context).apply {
                 text = subtitle
                 textSize = 11.5f
-                setTextColor(Color.parseColor("#94A3B8"))
+                setTextColor(p.textSecondary)
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
@@ -240,8 +251,8 @@ object SupleSheetUi {
                 text = "✕"
                 textSize = 13.5f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.parseColor("#CBD5E1"))
-                setBackgroundResource(R.drawable.bg_sheet_close_btn)
+                setTextColor(if (p.isLight) p.textSecondary else Color.parseColor("#CBD5E1"))
+                AppUiPalette.applySurface(this, R.drawable.bg_sheet_close_btn, p)
                 setOnClickListener { dialog.dismiss() }
             }
             header.addView(btnClose)
@@ -340,8 +351,14 @@ object SupleSheetUi {
 
         dialog.setContentView(outer)
         dialog.setOnShowListener {
+            val activePalette = AppUiPalette.current
             dialog.window?.let { win ->
-                WindowCompat.getInsetsController(win, win.decorView).isAppearanceLightNavigationBars = false
+                @Suppress("DEPRECATION")
+                win.navigationBarColor = if (activePalette.isLight) activePalette.sheetBg else Color.parseColor("#070D19")
+                WindowCompat.getInsetsController(win, win.decorView).apply {
+                    isAppearanceLightNavigationBars = activePalette.isLight
+                    isAppearanceLightStatusBars = activePalette.isLight
+                }
             }
             val sheet = dialog.findViewById<FrameLayout>(com.google.android.material.R.id.design_bottom_sheet)
             if (sheet != null) {
@@ -365,6 +382,7 @@ object SupleSheetUi {
         titleIconRes: Int? = null,
         titleIconTintHex: String = "#34D399"
     ): BottomSheetDialog {
+        val p = AppUiPalette.current
         val d = context.resources.displayMetrics.density
         val box = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -372,14 +390,14 @@ object SupleSheetUi {
         }
         val card = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundResource(R.drawable.bg_bento_group)
+            AppUiPalette.applySurface(this, R.drawable.bg_bento_group, p)
             setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
         }
         card.addView(TextView(context).apply {
             text = message
             textSize = 13f
             setLineSpacing(3 * d, 1.0f)
-            setTextColor(Color.parseColor("#CBD5E1"))
+            setTextColor(if (p.isLight) p.textPrimary else Color.parseColor("#CBD5E1"))
         })
         box.addView(card)
         val dialog = createSheet(
@@ -445,10 +463,11 @@ object SupleSheetUi {
     }
 
     fun createGroupCard(context: Context, sectionTitle: String?): LinearLayout {
+        val p = AppUiPalette.current
         val d = context.resources.displayMetrics.density
         return LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundResource(R.drawable.bg_bento_group)
+            AppUiPalette.applySurface(this, R.drawable.bg_bento_group, p)
             setPadding((14 * d).toInt(), (10 * d).toInt(), (14 * d).toInt(), (8 * d).toInt())
             if (!sectionTitle.isNullOrBlank()) {
                 addView(TextView(context).apply {
@@ -456,7 +475,7 @@ object SupleSheetUi {
                     textSize = 10.5f
                     letterSpacing = 0.08f
                     setTypeface(null, Typeface.BOLD)
-                    setTextColor(Color.parseColor("#64748B"))
+                    setTextColor(p.textMuted)
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
@@ -467,6 +486,7 @@ object SupleSheetUi {
     }
 
     fun createDivider(context: Context): View {
+        val p = AppUiPalette.current
         val d = context.resources.displayMetrics.density
         return View(context).apply {
             layoutParams = LinearLayout.LayoutParams(
@@ -476,7 +496,7 @@ object SupleSheetUi {
                 topMargin = (2 * d).toInt()
                 bottomMargin = (2 * d).toInt()
             }
-            setBackgroundColor(Color.parseColor("#1D314A"))
+            setBackgroundColor(p.divider)
         }
     }
 
@@ -486,6 +506,7 @@ object SupleSheetUi {
         tintHex: String = "#38BDF8",
         sizeDp: Int = 34
     ): FrameLayout {
+        val p = AppUiPalette.current
         val d = context.resources.displayMetrics.density
         val px = (sizeDp * d).toInt()
         val iconPx = ((sizeDp * 0.54f) * d).toInt()
@@ -493,11 +514,11 @@ object SupleSheetUi {
             layoutParams = LinearLayout.LayoutParams(px, px).apply {
                 marginEnd = (12 * d).toInt()
             }
-            setBackgroundResource(R.drawable.bg_obsidian_icon_circle)
+            AppUiPalette.applySurface(this, R.drawable.bg_obsidian_icon_circle, p)
             addView(ImageView(context).apply {
                 layoutParams = FrameLayout.LayoutParams(iconPx, iconPx, Gravity.CENTER)
                 setImageResource(iconRes)
-                ImageViewCompat.setImageTintList(this, ColorStateList.valueOf(Color.parseColor(tintHex)))
+                ImageViewCompat.setImageTintList(this, ColorStateList.valueOf(p.adaptIconTint(tintHex)))
             })
         }
     }
@@ -512,6 +533,7 @@ object SupleSheetUi {
         iconTintHex: String = "#38BDF8",
         onToggle: (Boolean) -> Unit
     ): Pair<LinearLayout, SwitchCompat> {
+        val p = AppUiPalette.current
         val d = context.resources.displayMetrics.density
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -529,7 +551,8 @@ object SupleSheetUi {
                 gravity = Gravity.CENTER
                 text = iconText
                 textSize = 15f
-                setBackgroundResource(R.drawable.bg_obsidian_icon_circle)
+                setTextColor(p.textPrimary)
+                AppUiPalette.applySurface(this, R.drawable.bg_obsidian_icon_circle, p)
             }
             row.addView(iconBadge)
         }
@@ -544,12 +567,12 @@ object SupleSheetUi {
             text = title
             textSize = 13.5f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#F8FAFC"))
+            setTextColor(p.textPrimary)
         })
         textCol.addView(TextView(context).apply {
             text = subtitle
             textSize = 11f
-            setTextColor(Color.parseColor("#94A3B8"))
+            setTextColor(p.textSecondary)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -584,6 +607,7 @@ object SupleSheetUi {
         iconTintHex: String = "#38BDF8",
         onClick: () -> Unit
     ): LinearLayout {
+        val p = AppUiPalette.current
         val d = context.resources.displayMetrics.density
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -602,7 +626,8 @@ object SupleSheetUi {
                 gravity = Gravity.CENTER
                 text = iconText
                 textSize = 15f
-                setBackgroundResource(R.drawable.bg_obsidian_icon_circle)
+                setTextColor(p.textPrimary)
+                AppUiPalette.applySurface(this, R.drawable.bg_obsidian_icon_circle, p)
             })
         }
 
@@ -616,13 +641,13 @@ object SupleSheetUi {
             text = title
             textSize = 13.5f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#F8FAFC"))
+            setTextColor(p.textPrimary)
         })
         if (!subtitle.isNullOrBlank()) {
             textCol.addView(TextView(context).apply {
                 text = subtitle
                 textSize = 11f
-                setTextColor(Color.parseColor("#94A3B8"))
+                setTextColor(p.textSecondary)
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
@@ -636,8 +661,18 @@ object SupleSheetUi {
                 text = trailingPill
                 textSize = 10.5f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(if (trailingPillHighlight) Color.parseColor("#E0F2FE") else Color.parseColor("#34D399"))
-                setBackgroundResource(if (trailingPillHighlight) R.drawable.bg_version_badge_update else R.drawable.bg_version_badge)
+                setTextColor(
+                    if (trailingPillHighlight) {
+                        if (p.isLight) p.pillInfoText else Color.parseColor("#E0F2FE")
+                    } else {
+                        if (p.isLight) p.pillDoneText else Color.parseColor("#34D399")
+                    }
+                )
+                AppUiPalette.applySurface(
+                    this,
+                    if (trailingPillHighlight) R.drawable.bg_version_badge_update else R.drawable.bg_version_badge,
+                    p
+                )
                 setPadding((8 * d).toInt(), (3 * d).toInt(), (8 * d).toInt(), (3 * d).toInt())
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -649,7 +684,7 @@ object SupleSheetUi {
         row.addView(TextView(context).apply {
             text = "›"
             textSize = 19f
-            setTextColor(Color.parseColor("#64748B"))
+            setTextColor(p.iconNeutral)
         })
 
         return row
