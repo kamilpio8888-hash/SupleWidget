@@ -58,4 +58,25 @@ object DashboardOnboardingPolicy {
             !permissionGranted &&
             !alreadyPrompted
     }
+
+    /**
+     * Dyskretna, jednorazowa karta na Pulpicie przypominająca o zgodzie POST_NOTIFICATIONS
+     * dla użytkownika, który ma już suplementy na Androidzie 13+, ale nie przyznał jeszcze zgody
+     * i nie zamknął / nie widział jednorazowej prośby.
+     */
+    fun shouldShowNotificationPermissionCard(
+        sdkInt: Int,
+        supplementCount: Int,
+        notificationsEnabled: Boolean,
+        permissionGranted: Boolean,
+        alreadyPrompted: Boolean
+    ): Boolean {
+        return shouldPromptNotificationPermission(
+            sdkInt = sdkInt,
+            supplementCount = supplementCount,
+            notificationsEnabled = notificationsEnabled,
+            permissionGranted = permissionGranted,
+            alreadyPrompted = alreadyPrompted
+        )
+    }
 }

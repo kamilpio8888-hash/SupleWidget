@@ -157,4 +157,62 @@ class DashboardOnboardingPolicyTest {
             )
         )
     }
+
+    @Test
+    fun notificationCard_visibleOnlyForExistingUserOnAndroid13PlusWithoutPermissionOrPriorPrompt() {
+        assertTrue(
+            DashboardOnboardingPolicy.shouldShowNotificationPermissionCard(
+                sdkInt = 33,
+                supplementCount = 2,
+                notificationsEnabled = true,
+                permissionGranted = false,
+                alreadyPrompted = false
+            )
+        )
+        assertFalse(
+            DashboardOnboardingPolicy.shouldShowNotificationPermissionCard(
+                sdkInt = 33,
+                supplementCount = 0,
+                notificationsEnabled = true,
+                permissionGranted = false,
+                alreadyPrompted = false
+            )
+        )
+        assertFalse(
+            DashboardOnboardingPolicy.shouldShowNotificationPermissionCard(
+                sdkInt = 32,
+                supplementCount = 2,
+                notificationsEnabled = true,
+                permissionGranted = false,
+                alreadyPrompted = false
+            )
+        )
+        assertFalse(
+            DashboardOnboardingPolicy.shouldShowNotificationPermissionCard(
+                sdkInt = 35,
+                supplementCount = 2,
+                notificationsEnabled = true,
+                permissionGranted = true,
+                alreadyPrompted = false
+            )
+        )
+        assertFalse(
+            DashboardOnboardingPolicy.shouldShowNotificationPermissionCard(
+                sdkInt = 35,
+                supplementCount = 2,
+                notificationsEnabled = true,
+                permissionGranted = false,
+                alreadyPrompted = true
+            )
+        )
+        assertFalse(
+            DashboardOnboardingPolicy.shouldShowNotificationPermissionCard(
+                sdkInt = 35,
+                supplementCount = 2,
+                notificationsEnabled = false,
+                permissionGranted = false,
+                alreadyPrompted = false
+            )
+        )
+    }
 }

@@ -1,6 +1,10 @@
-# SupleWidget 9.9 — Pełny Motyw Jasny w Aplikacji (Etap 5)
+# SupleWidget 10.0 — Domknięcie Onboardingu i Powiadomień (Etap 3)
 
 Nowoczesna aplikacja do śledzenia suplementacji z inteligentnie skalowanymi widgetami (4×2 i 4×1), cyklowaniem, sumowaniem składników, szybkim licznikiem wody i podświetlaniem krawędziowym (*OLED Edge Lighting*).
+
+## Co nowego w v10.0
+- **Dyskretna karta „Przypomnienia o dawkach” na Pulpicie (Android 13+):** dla użytkowników, którzy mają już co najmniej 1 suplement, włączone powiadomienia i brak zgody systemowej `POST_NOTIFICATIONS` (bez wcześniejszej prośby), Pulpit wyświetla jednorazową kartę podpowiedzi stylowaną przez `AppUiPalette` z wektorem `ic_ui_bell` i przyciskami `Włącz powiadomienia` (przez launcher w `MainActivity`) oraz `Nie teraz` / `✕`.
+- **Szlify ergonomii onboardingu i spójne wektory `ic_ui_*`:** powiększono pola dotyku przycisków zamknięcia i akcji w kartach onboardingowych (`40×40 dp` dla `✕`, `minHeight="44dp"` i `wrap_content` dla przycisków akcji oraz przycisku `+ Dodaj własny ręcznie`), zastąpiono emoji w 3 szablonach startowych wektorami `ic_ui_shield` / `ic_ui_bolt` / `ic_ui_sparkles`, dodano ikonę `ic_ui_bell` i etykietę `Włącz powiadomienia` w arkuszu wyjaśnienia oraz rozszerzono testy jednostkowe w `DashboardOnboardingPolicyTest`.
 
 ## Co nowego w v9.9
 - **Pełny motyw Jasny (`AppThemeMode.LIGHT`) wewnątrz całej aplikacji:** wprowadzono centralną paletę [`AppUiPalette.kt`] z kompletem tokenów kolorystycznych i dynamicznych powierzchni (z zachowaniem 4-stopniowych zaokrągleń z `dimens.xml` oraz kontrastu WCAG AA ≥ 4.5:1 dla tekstów głównych, pomocniczych i akcentów na kartach, pigułkach i przyciskach).

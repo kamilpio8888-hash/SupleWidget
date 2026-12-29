@@ -265,8 +265,10 @@ internal class MainSheets(
             title = "Przypomnienia o dawkach",
             subtitle = "Pomagają nie pominąć żadnej porcji suplementów",
             bodyView = body,
+            titleIconRes = R.drawable.ic_ui_bell,
+            titleIconTintHex = "#38BDF8",
             actions = listOf(
-                SheetAction("Włącz", SheetActionStyle.PRIMARY) {
+                SheetAction("Włącz powiadomienia", SheetActionStyle.PRIMARY) {
                     onRequestPermission()
                 },
                 SheetAction("Nie teraz", SheetActionStyle.SECONDARY)

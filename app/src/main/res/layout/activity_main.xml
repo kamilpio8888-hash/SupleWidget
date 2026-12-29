@@ -81,7 +81,7 @@
                         android:paddingTop="4dp"
                         android:paddingRight="10dp"
                         android:paddingBottom="4dp"
-                        android:text="v9.9 ✓"
+                        android:text="v10.0 ✓"
                         android:textColor="#34D399"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -395,14 +395,14 @@
 
                         <TextView
                             android:id="@+id/btn_widget_onboarding_close"
-                            android:layout_width="36dp"
-                            android:layout_height="36dp"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
                             android:background="@drawable/bg_sheet_close_btn"
                             android:contentDescription="Zamknij podpowiedź"
                             android:gravity="center"
                             android:text="✕"
                             android:textColor="#CBD5E1"
-                            android:textSize="12.5sp"
+                            android:textSize="13sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
@@ -423,11 +423,11 @@
                             android:ellipsize="end"
                             android:gravity="center"
                             android:maxLines="1"
-                            android:minHeight="40dp"
+                            android:minHeight="44dp"
                             android:paddingLeft="12dp"
-                            android:paddingTop="7dp"
+                            android:paddingTop="8dp"
                             android:paddingRight="12dp"
-                            android:paddingBottom="7dp"
+                            android:paddingBottom="8dp"
                             android:text="Dodaj widget"
                             android:textAllCaps="false"
                             android:textColor="#041614"
@@ -442,11 +442,133 @@
                             android:ellipsize="end"
                             android:gravity="center"
                             android:maxLines="1"
-                            android:minHeight="40dp"
+                            android:minHeight="44dp"
                             android:paddingLeft="14dp"
-                            android:paddingTop="7dp"
+                            android:paddingTop="8dp"
                             android:paddingRight="14dp"
-                            android:paddingBottom="7dp"
+                            android:paddingBottom="8dp"
+                            android:text="Nie teraz"
+                            android:textAllCaps="false"
+                            android:textColor="#CBD5E1"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Dyskretna jednorazowa karta podpowiedzi: Przypomnienia o dawkach (Android 13+) -->
+                <LinearLayout
+                    android:id="@+id/panel_notif_onboarding"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_obsidian_panel"
+                    android:orientation="vertical"
+                    android:padding="14dp"
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <FrameLayout
+                            android:id="@+id/fl_notif_onboarding_icon_wrap"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:layout_marginEnd="10dp"
+                            android:background="@drawable/bg_obsidian_icon_circle">
+
+                            <ImageView
+                                android:id="@+id/iv_notif_onboarding_icon"
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_ui_bell"
+                                android:tint="#38BDF8" />
+                        </FrameLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tv_notif_onboarding_title"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="Przypomnienia o dawkach"
+                                android:textColor="#F8FAFC"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tv_notif_onboarding_desc"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="Włącz powiadomienia, aby otrzymywać krótkie przypomnienia o porcjach suplementów."
+                                android:textColor="#94A3B8"
+                                android:textSize="11.5sp" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/btn_notif_onboarding_close"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:background="@drawable/bg_sheet_close_btn"
+                            android:contentDescription="Zamknij podpowiedź"
+                            android:gravity="center"
+                            android:text="✕"
+                            android:textColor="#CBD5E1"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="11dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <androidx.appcompat.widget.AppCompatButton
+                            android:id="@+id/btn_notif_onboarding_enable"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="8dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_sheet_btn_primary"
+                            android:ellipsize="end"
+                            android:gravity="center"
+                            android:maxLines="1"
+                            android:minHeight="44dp"
+                            android:paddingLeft="12dp"
+                            android:paddingTop="8dp"
+                            android:paddingRight="12dp"
+                            android:paddingBottom="8dp"
+                            android:text="Włącz powiadomienia"
+                            android:textAllCaps="false"
+                            android:textColor="#041614"
+                            android:textSize="12.5sp"
+                            android:textStyle="bold" />
+
+                        <androidx.appcompat.widget.AppCompatButton
+                            android:id="@+id/btn_notif_onboarding_later"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_sheet_btn_secondary"
+                            android:ellipsize="end"
+                            android:gravity="center"
+                            android:maxLines="1"
+                            android:minHeight="44dp"
+                            android:paddingLeft="14dp"
+                            android:paddingTop="8dp"
+                            android:paddingRight="14dp"
+                            android:paddingBottom="8dp"
                             android:text="Nie teraz"
                             android:textAllCaps="false"
                             android:textColor="#CBD5E1"

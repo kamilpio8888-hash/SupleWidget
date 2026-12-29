@@ -300,14 +300,22 @@ internal class DashboardCardsRenderer(
                 }
             }
 
-            tplCard.addView(TextView(activity).apply {
+            val (tplIconRes, tplTintHex) = when (tpl.id) {
+                "health_base" -> Pair(R.drawable.ic_ui_shield, "#34D399")
+                "training_pack" -> Pair(R.drawable.ic_ui_bolt, "#FBBF24")
+                "sleep_recovery" -> Pair(R.drawable.ic_ui_sparkles, "#A78BFA")
+                else -> Pair(R.drawable.ic_ui_pill, "#38BDF8")
+            }
+            tplCard.addView(FrameLayout(activity).apply {
                 layoutParams = LinearLayout.LayoutParams((38 * d).toInt(), (38 * d).toInt()).apply {
                     marginEnd = (11 * d).toInt()
                 }
-                gravity = Gravity.CENTER
-                text = tpl.emoji
-                textSize = 17f
                 setThemedBackgroundResource(R.drawable.bg_bento_icon_badge)
+                addView(ImageView(activity).apply {
+                    layoutParams = FrameLayout.LayoutParams((20 * d).toInt(), (20 * d).toInt(), Gravity.CENTER)
+                    setImageResource(tplIconRes)
+                    ImageViewCompat.setImageTintList(this, ColorStateList.valueOf(themedColor(tplTintHex)))
+                })
             })
 
             val txtCol = LinearLayout(activity).apply {
@@ -349,8 +357,11 @@ internal class DashboardCardsRenderer(
         welcomeCard.addView(AppCompatButton(activity).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                (42 * d).toInt()
+                LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = (14 * d).toInt() }
+            minHeight = (44 * d).toInt()
+            minimumHeight = (44 * d).toInt()
+            setPadding((14 * d).toInt(), (10 * d).toInt(), (14 * d).toInt(), (10 * d).toInt())
             text = "+ Dodaj własny ręcznie"
             textSize = 13f
             isAllCaps = false

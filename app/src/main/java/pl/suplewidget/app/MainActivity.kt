@@ -95,6 +95,14 @@ class MainActivity : AppCompatActivity(), MainUiHost {
     private lateinit var btnWidgetOnboardingClose: TextView
     private lateinit var btnWidgetOnboardingAdd: AppCompatButton
     private lateinit var btnWidgetOnboardingLater: AppCompatButton
+    private lateinit var panelNotifOnboarding: LinearLayout
+    private lateinit var flNotifOnboardingIconWrap: FrameLayout
+    private lateinit var ivNotifOnboardingIcon: ImageView
+    private lateinit var tvNotifOnboardingTitle: TextView
+    private lateinit var tvNotifOnboardingDesc: TextView
+    private lateinit var btnNotifOnboardingClose: TextView
+    private lateinit var btnNotifOnboardingEnable: AppCompatButton
+    private lateinit var btnNotifOnboardingLater: AppCompatButton
     private lateinit var emptyWaterSlot: FrameLayout
     private lateinit var newYearFireworksBg: NewYearFireworksView
     private lateinit var festiveSnowOverlay: FestiveSnowOverlayView
@@ -167,6 +175,7 @@ class MainActivity : AppCompatActivity(), MainUiHost {
         } else {
             Toast.makeText(this, "Brak zgody na powiadomienia w systemie", Toast.LENGTH_LONG).show()
         }
+        panelNotifOnboarding.visibility = View.GONE
     }
 
     private val exportBackupLauncher = registerForActivityResult(
@@ -363,6 +372,14 @@ class MainActivity : AppCompatActivity(), MainUiHost {
         btnWidgetOnboardingClose = findViewById(R.id.btn_widget_onboarding_close)
         btnWidgetOnboardingAdd = findViewById(R.id.btn_widget_onboarding_add)
         btnWidgetOnboardingLater = findViewById(R.id.btn_widget_onboarding_later)
+        panelNotifOnboarding = findViewById(R.id.panel_notif_onboarding)
+        flNotifOnboardingIconWrap = findViewById(R.id.fl_notif_onboarding_icon_wrap)
+        ivNotifOnboardingIcon = findViewById(R.id.iv_notif_onboarding_icon)
+        tvNotifOnboardingTitle = findViewById(R.id.tv_notif_onboarding_title)
+        tvNotifOnboardingDesc = findViewById(R.id.tv_notif_onboarding_desc)
+        btnNotifOnboardingClose = findViewById(R.id.btn_notif_onboarding_close)
+        btnNotifOnboardingEnable = findViewById(R.id.btn_notif_onboarding_enable)
+        btnNotifOnboardingLater = findViewById(R.id.btn_notif_onboarding_later)
         emptyWaterSlot = findViewById(R.id.empty_water_slot)
         newYearFireworksBg = findViewById(R.id.new_year_fireworks_bg)
         festiveSnowOverlay = findViewById(R.id.festive_snow_overlay)
@@ -481,6 +498,22 @@ class MainActivity : AppCompatActivity(), MainUiHost {
         }
         btnWidgetOnboardingClose.setOnClickListener { dismissWidgetOnboardingCard() }
         btnWidgetOnboardingLater.setOnClickListener { dismissWidgetOnboardingCard() }
+
+        btnNotifOnboardingEnable.setOnClickListener {
+            repo.setNotificationPermissionPromptShown(true)
+            HapticHelper.triggerClick(this)
+            panelNotifOnboarding.visibility = View.GONE
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                requestNotifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+        val dismissNotifOnboardingCard = {
+            repo.setNotificationPermissionPromptShown(true)
+            HapticHelper.triggerClick(this)
+            panelNotifOnboarding.visibility = View.GONE
+        }
+        btnNotifOnboardingClose.setOnClickListener { dismissNotifOnboardingCard() }
+        btnNotifOnboardingLater.setOnClickListener { dismissNotifOnboardingCard() }
 
         btnBottomHome.setOnClickListener {
             selectTab(AppTab.HOME)
@@ -669,6 +702,7 @@ class MainActivity : AppCompatActivity(), MainUiHost {
             alreadyPrompted = repo.wasNotificationPermissionPromptShown()
         )
         if (shouldPrompt) {
+            panelNotifOnboarding.visibility = View.GONE
             mainSheets.showNotificationPermissionRationaleSheet(markOneTimePrompt = true) {
                 requestNotifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
@@ -764,6 +798,15 @@ class MainActivity : AppCompatActivity(), MainUiHost {
             dismissed = repo.isWidgetPromptDismissed()
         )
         panelWidgetOnboarding.visibility = if (showWidgetOnboarding) View.VISIBLE else View.GONE
+
+        val showNotifOnboarding = DashboardOnboardingPolicy.shouldShowNotificationPermissionCard(
+            sdkInt = Build.VERSION.SDK_INT,
+            supplementCount = supplementCount,
+            notificationsEnabled = settings.notificationsEnabled,
+            permissionGranted = hasNotificationPermission(),
+            alreadyPrompted = repo.wasNotificationPermissionPromptShown()
+        )
+        panelNotifOnboarding.visibility = if (showNotifOnboarding) View.VISIBLE else View.GONE
 
         val ringSub = when {
             !hasAnySupps -> "Brak pozycji"
@@ -915,6 +958,7 @@ class MainActivity : AppCompatActivity(), MainUiHost {
 
         val secondaryPanelRes = obsidianPanelBgRes(activeTheme)
         AppUiPalette.applySurface(panelWidgetOnboarding, secondaryPanelRes, p)
+        AppUiPalette.applySurface(panelNotifOnboarding, secondaryPanelRes, p)
         AppUiPalette.applySurface(panelGroupCheckIn, secondaryPanelRes, p)
         AppUiPalette.applySurface(panelLast7Card, secondaryPanelRes, p)
         AppUiPalette.applySurface(panelStockCard, secondaryPanelRes, p)
@@ -948,6 +992,17 @@ class MainActivity : AppCompatActivity(), MainUiHost {
         btnWidgetOnboardingAdd.setTextColor(p.onPrimaryButton)
         AppUiPalette.applySurface(btnWidgetOnboardingLater, R.drawable.bg_sheet_btn_secondary, p)
         btnWidgetOnboardingLater.setTextColor(if (p.isLight) p.onSecondaryButton else Color.parseColor("#CBD5E1"))
+
+        AppUiPalette.applySurface(flNotifOnboardingIconWrap, R.drawable.bg_obsidian_icon_circle, p)
+        ImageViewCompat.setImageTintList(ivNotifOnboardingIcon, ColorStateList.valueOf(p.accentBlue))
+        tvNotifOnboardingTitle.setTextColor(p.textPrimary)
+        tvNotifOnboardingDesc.setTextColor(p.textSecondary)
+        AppUiPalette.applySurface(btnNotifOnboardingClose, R.drawable.bg_sheet_close_btn, p)
+        btnNotifOnboardingClose.setTextColor(if (p.isLight) p.textSecondary else Color.parseColor("#CBD5E1"))
+        AppUiPalette.applySurface(btnNotifOnboardingEnable, R.drawable.bg_sheet_btn_primary, p)
+        btnNotifOnboardingEnable.setTextColor(p.onPrimaryButton)
+        AppUiPalette.applySurface(btnNotifOnboardingLater, R.drawable.bg_sheet_btn_secondary, p)
+        btnNotifOnboardingLater.setTextColor(if (p.isLight) p.onSecondaryButton else Color.parseColor("#CBD5E1"))
 
         tvGroupCheckinTitle.setTextColor(p.textPrimary)
         tvGroupCheckinHint.setTextColor(p.textSecondary)
