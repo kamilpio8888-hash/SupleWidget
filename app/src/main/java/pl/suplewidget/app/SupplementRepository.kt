@@ -1625,6 +1625,22 @@ class SupplementRepository(context: Context) {
             .apply()
     }
 
+    fun isWidgetPromptDismissed(): Boolean {
+        return prefs.getBoolean(KEY_WIDGET_PROMPT_DISMISSED, false)
+    }
+
+    fun setWidgetPromptDismissed(dismissed: Boolean = true) {
+        prefs.edit().putBoolean(KEY_WIDGET_PROMPT_DISMISSED, dismissed).apply()
+    }
+
+    fun wasNotificationPermissionPromptShown(): Boolean {
+        return prefs.getBoolean(KEY_NOTIFICATION_PROMPT_SHOWN, false)
+    }
+
+    fun setNotificationPermissionPromptShown(shown: Boolean = true) {
+        prefs.edit().putBoolean(KEY_NOTIFICATION_PROMPT_SHOWN, shown).apply()
+    }
+
     fun exportToJson(): String {
         val root = JSONObject()
         root.put("version", 4)
@@ -2312,6 +2328,8 @@ class SupplementRepository(context: Context) {
         private const val KEY_BEST_STREAK = "best_streak"
         private const val KEY_LEARN_PREFIX = "learn_"
         private const val KEY_LEARN_MIGRATED_V2 = "learning_schema_v2_migrated"
+        private const val KEY_WIDGET_PROMPT_DISMISSED = "onboarding_widget_prompt_dismissed_v1"
+        private const val KEY_NOTIFICATION_PROMPT_SHOWN = "onboarding_notification_prompt_shown_v1"
         private const val BUCKET_WEEKDAY = "wd"
         private const val BUCKET_WEEKEND = "we"
 

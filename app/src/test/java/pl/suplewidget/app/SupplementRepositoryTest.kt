@@ -826,4 +826,17 @@ class SupplementRepositoryTest {
         val reloadedRepo = SupplementRepository(FakePrefsContext(prefs))
         assertFalse(reloadedRepo.hasLearnedSamples(item.id))
     }
+
+    @Test
+    fun onboardingFlags_persistAcrossRepositoryReload() {
+        assertFalse(repo.isWidgetPromptDismissed())
+        assertFalse(repo.wasNotificationPermissionPromptShown())
+
+        repo.setWidgetPromptDismissed(true)
+        repo.setNotificationPermissionPromptShown(true)
+
+        val reloadedRepo = SupplementRepository(FakePrefsContext(prefs))
+        assertTrue(reloadedRepo.isWidgetPromptDismissed())
+        assertTrue(reloadedRepo.wasNotificationPermissionPromptShown())
+    }
 }

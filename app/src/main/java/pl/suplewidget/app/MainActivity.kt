@@ -21,6 +21,7 @@ import android.text.TextWatcher
 import android.view.DragEvent
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.EditText
@@ -84,8 +85,14 @@ class MainActivity : AppCompatActivity() {
     private var lastSysBottomInset: Int = 0
     private var tvSettingsVersionBadge: TextView? = null
 
+    private lateinit var heroSummaryRow: LinearLayout
     private lateinit var heroProgressCard: LinearLayout
     private lateinit var heroStreakBlock: LinearLayout
+    private lateinit var panelWidgetOnboarding: LinearLayout
+    private lateinit var btnWidgetOnboardingClose: TextView
+    private lateinit var btnWidgetOnboardingAdd: AppCompatButton
+    private lateinit var btnWidgetOnboardingLater: AppCompatButton
+    private lateinit var emptyWaterSlot: FrameLayout
     private lateinit var newYearFireworksBg: NewYearFireworksView
     private lateinit var festiveSnowOverlay: FestiveSnowOverlayView
     private lateinit var tvVersionBadge: TextView
@@ -326,8 +333,14 @@ class MainActivity : AppCompatActivity() {
         ivNavSettings = findViewById(R.id.iv_nav_settings)
         tvNavSettings = findViewById(R.id.tv_nav_settings)
 
+        heroSummaryRow = findViewById(R.id.hero_summary_row)
         heroProgressCard = findViewById(R.id.hero_progress_card)
         heroStreakBlock = findViewById(R.id.hero_streak_block)
+        panelWidgetOnboarding = findViewById(R.id.panel_widget_onboarding)
+        btnWidgetOnboardingClose = findViewById(R.id.btn_widget_onboarding_close)
+        btnWidgetOnboardingAdd = findViewById(R.id.btn_widget_onboarding_add)
+        btnWidgetOnboardingLater = findViewById(R.id.btn_widget_onboarding_later)
+        emptyWaterSlot = findViewById(R.id.empty_water_slot)
         newYearFireworksBg = findViewById(R.id.new_year_fireworks_bg)
         festiveSnowOverlay = findViewById(R.id.festive_snow_overlay)
         tvVersionBadge = findViewById(R.id.tv_version_badge)
@@ -418,6 +431,18 @@ class MainActivity : AppCompatActivity() {
         btnStreakFreeze.setOnClickListener {
             showStreakFreezeDialog()
         }
+
+        btnWidgetOnboardingAdd.setOnClickListener {
+            HapticHelper.triggerClick(this)
+            showPinWidgetsSheet()
+        }
+        val dismissWidgetOnboardingCard = {
+            repo.setWidgetPromptDismissed(true)
+            HapticHelper.triggerClick(this)
+            panelWidgetOnboarding.visibility = View.GONE
+        }
+        btnWidgetOnboardingClose.setOnClickListener { dismissWidgetOnboardingCard() }
+        btnWidgetOnboardingLater.setOnClickListener { dismissWidgetOnboardingCard() }
 
         btnBottomHome.setOnClickListener {
             selectTab(AppTab.HOME)
@@ -741,16 +766,128 @@ class MainActivity : AppCompatActivity() {
         dialog.show()
     }
 
+    private fun hasNotificationPermission(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true
+        return ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.POST_NOTIFICATIONS
+        ) == PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun hasAnyActiveHomeWidget(): Boolean {
+        return try {
+            val manager = AppWidgetManager.getInstance(this)
+            val fullIds = manager.getAppWidgetIds(ComponentName(this, SupplementWidgetProvider::class.java))
+            val compactIds = manager.getAppWidgetIds(ComponentName(this, CompactSupplementWidgetProvider::class.java))
+            fullIds.isNotEmpty() || compactIds.isNotEmpty()
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     private fun ensureNotificationPermissionIfNeeded() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val granted = ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
-            if (!granted) {
-                requestNotifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasNotificationPermission()) {
+            showNotificationPermissionRationaleSheet(markOneTimePrompt = true)
+        }
+    }
+
+    private fun maybePromptNotificationPermissionAfterFirstSupplement() {
+        val settings = repo.getSettings()
+        val shouldPrompt = DashboardOnboardingPolicy.shouldPromptNotificationPermission(
+            sdkInt = Build.VERSION.SDK_INT,
+            supplementCount = repo.getSupplements().size,
+            notificationsEnabled = settings.notificationsEnabled,
+            permissionGranted = hasNotificationPermission(),
+            alreadyPrompted = repo.wasNotificationPermissionPromptShown()
+        )
+        if (shouldPrompt) {
+            showNotificationPermissionRationaleSheet(markOneTimePrompt = true)
+        }
+    }
+
+    private fun showNotificationPermissionRationaleSheet(markOneTimePrompt: Boolean) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || hasNotificationPermission()) return
+        if (isFinishing || isDestroyed) return
+        if (markOneTimePrompt) {
+            repo.setNotificationPermissionPromptShown(true)
+        }
+        val d = resources.displayMetrics.density
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((16 * d).toInt(), (4 * d).toInt(), (16 * d).toInt(), (6 * d).toInt())
+        }
+        val infoRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setBackgroundResource(R.drawable.bg_obsidian_panel)
+            setPadding((12 * d).toInt(), (12 * d).toInt(), (12 * d).toInt(), (12 * d).toInt())
+        }
+        val iconCircle = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams((38 * d).toInt(), (38 * d).toInt()).apply {
+                marginEnd = (12 * d).toInt()
+            }
+            setBackgroundResource(R.drawable.bg_obsidian_icon_circle)
+            addView(ImageView(this@MainActivity).apply {
+                layoutParams = FrameLayout.LayoutParams((19 * d).toInt(), (19 * d).toInt(), Gravity.CENTER)
+                setImageResource(R.drawable.ic_ui_bell)
+                ImageViewCompat.setImageTintList(this, ColorStateList.valueOf(Color.parseColor("#38BDF8")))
+            })
+        }
+        infoRow.addView(iconCircle)
+        infoRow.addView(TextView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            text = "SupleWidget może wysyłać krótkie przypomnienia o dawkach suplementów z możliwością odhaczenia prosto z paska powiadomień."
+            textSize = 13f
+            setTextColor(Color.parseColor("#E2E8F0"))
+            setLineSpacing(0f, 1.25f)
+        })
+        body.addView(infoRow)
+        body.addView(TextView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (10 * d).toInt() }
+            text = "Powiadomienia możesz w każdej chwili włączyć lub wyłączyć w zakładce Ustawienia."
+            textSize = 11.5f
+            setTextColor(Color.parseColor("#94A3B8"))
+        })
+
+        SupleSheetUi.createSheet(
+            context = this,
+            title = "Przypomnienia o dawkach",
+            subtitle = "Pomagają nie pominąć żadnej porcji suplementów",
+            bodyView = body,
+            actions = listOf(
+                SheetAction("Włącz", SheetActionStyle.PRIMARY) {
+                    requestNotifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                },
+                SheetAction("Nie teraz", SheetActionStyle.SECONDARY)
+            )
+        ).show()
+    }
+
+    private fun updateWaterCardPlacement(placeBelowWelcome: Boolean, density: Float) {
+        val targetParent: ViewGroup = if (placeBelowWelcome) emptyWaterSlot else heroSummaryRow
+        if (panelWaterTracker.parent !== targetParent) {
+            (panelWaterTracker.parent as? ViewGroup)?.removeView(panelWaterTracker)
+            if (placeBelowWelcome) {
+                panelWaterTracker.layoutParams = FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.WRAP_CONTENT
+                )
+                emptyWaterSlot.addView(panelWaterTracker)
+            } else {
+                panelWaterTracker.layoutParams = LinearLayout.LayoutParams(
+                    0,
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    1f
+                ).apply {
+                    marginStart = (10 * density).toInt()
+                }
+                heroSummaryRow.addView(panelWaterTracker)
             }
         }
+        emptyWaterSlot.visibility = if (placeBelowWelcome) View.VISIBLE else View.GONE
     }
 
     private fun startBarcodeScan(onScanned: (String) -> Unit) {
@@ -789,12 +926,28 @@ class MainActivity : AppCompatActivity() {
         val today = LocalDate.now()
         val settings = repo.getSettings()
         val supplements = repo.getSupplements()
-        val hasAnySupps = supplements.isNotEmpty()
+        val supplementCount = supplements.size
+        val hasAnySupps = DashboardOnboardingPolicy.shouldShowDashboardStats(supplementCount)
         val todaySummary = repo.getDaySummary(today, today)
         val streak = repo.getCurrentStreak(today)
         val best = repo.getBestStreak(today)
         val monthlyPct = repo.getMonthlyRegularityPercent(YearMonth.now(), today)
         val d = resources.displayMetrics.density
+
+        val placeWaterBelowWelcome = DashboardOnboardingPolicy.shouldPlaceWaterBelowWelcome(
+            supplementCount = supplementCount,
+            waterTrackerEnabled = settings.waterTrackerEnabled
+        )
+        updateWaterCardPlacement(placeWaterBelowWelcome, d)
+        heroSummaryRow.visibility = if (hasAnySupps) View.VISIBLE else View.GONE
+        heroProgressCard.visibility = if (hasAnySupps) View.VISIBLE else View.GONE
+
+        val showWidgetOnboarding = DashboardOnboardingPolicy.shouldShowAddWidgetCard(
+            supplementCount = supplementCount,
+            hasActiveWidget = hasAnyActiveHomeWidget(),
+            dismissed = repo.isWidgetPromptDismissed()
+        )
+        panelWidgetOnboarding.visibility = if (showWidgetOnboarding) View.VISIBLE else View.GONE
 
         val ringSub = when {
             !hasAnySupps -> "Brak pozycji"
@@ -926,6 +1079,7 @@ class MainActivity : AppCompatActivity() {
             }
         )
         val secondaryPanelRes = obsidianPanelBgRes(activeTheme)
+        panelWidgetOnboarding.setBackgroundResource(secondaryPanelRes)
         panelLast7Card.setBackgroundResource(secondaryPanelRes)
         panelStockCard.setBackgroundResource(secondaryPanelRes)
 
@@ -1227,6 +1381,7 @@ class MainActivity : AppCompatActivity() {
                         "Włączono zestaw „${tpl.title}” ✓",
                         Toast.LENGTH_SHORT
                     ).show()
+                    maybePromptNotificationPermissionAfterFirstSupplement()
                 }
             }
 
@@ -6977,13 +7132,10 @@ class MainActivity : AppCompatActivity() {
                         repo.deleteSupplement(mergedId)
                     }
                 }
-                val currentSettings = repo.getSettings()
-                if (currentSettings.notificationsEnabled && (savedItem.reminderTimes.isNotBlank() || currentSettings.smartRemindersEnabled)) {
-                    ensureNotificationPermissionIfNeeded()
-                }
                 AlarmScheduler.scheduleAll(this)
                 refreshAll()
                 Toast.makeText(this, "Zapisano kafelek: $name", Toast.LENGTH_SHORT).show()
+                maybePromptNotificationPermissionAfterFirstSupplement()
             }
         )
         if (!isNew && existing != null) {

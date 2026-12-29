@@ -79,7 +79,7 @@
                         android:paddingTop="4dp"
                         android:paddingRight="10dp"
                         android:paddingBottom="4dp"
-                        android:text="v9.5 ✓"
+                        android:text="v9.6 ✓"
                         android:textColor="#34D399"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -302,6 +302,124 @@
                     </LinearLayout>
                 </LinearLayout>
 
+                <!-- Jednorazowa karta onboardingowa: Dodaj widget na pulpit -->
+                <LinearLayout
+                    android:id="@+id/panel_widget_onboarding"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_obsidian_panel"
+                    android:orientation="vertical"
+                    android:padding="14dp"
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <FrameLayout
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:layout_marginEnd="10dp"
+                            android:background="@drawable/bg_obsidian_icon_circle">
+
+                            <ImageView
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_ui_widget"
+                                android:tint="#34D399" />
+                        </FrameLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="Dodaj widget na pulpit"
+                                android:textColor="#F8FAFC"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="Odhaczaj dawki jednym stuknięciem prosto z ekranu głównego."
+                                android:textColor="#94A3B8"
+                                android:textSize="11.5sp" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/btn_widget_onboarding_close"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:background="@drawable/bg_sheet_close_btn"
+                            android:contentDescription="Zamknij podpowiedź"
+                            android:gravity="center"
+                            android:text="✕"
+                            android:textColor="#CBD5E1"
+                            android:textSize="12.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="11dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <androidx.appcompat.widget.AppCompatButton
+                            android:id="@+id/btn_widget_onboarding_add"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="8dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_sheet_btn_primary"
+                            android:ellipsize="end"
+                            android:gravity="center"
+                            android:maxLines="1"
+                            android:minHeight="40dp"
+                            android:paddingLeft="12dp"
+                            android:paddingTop="7dp"
+                            android:paddingRight="12dp"
+                            android:paddingBottom="7dp"
+                            android:text="Dodaj widget"
+                            android:textAllCaps="false"
+                            android:textColor="#041614"
+                            android:textSize="12.5sp"
+                            android:textStyle="bold" />
+
+                        <androidx.appcompat.widget.AppCompatButton
+                            android:id="@+id/btn_widget_onboarding_later"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_sheet_btn_secondary"
+                            android:ellipsize="end"
+                            android:gravity="center"
+                            android:maxLines="1"
+                            android:minHeight="40dp"
+                            android:paddingLeft="14dp"
+                            android:paddingTop="7dp"
+                            android:paddingRight="14dp"
+                            android:paddingBottom="7dp"
+                            android:text="Nie teraz"
+                            android:textAllCaps="false"
+                            android:textColor="#CBD5E1"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
                 <!-- Odhaczanie grupowe (Pory dnia) -->
                 <LinearLayout
                     android:id="@+id/panel_group_checkin"
@@ -351,6 +469,14 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
                     android:orientation="vertical" />
+
+                <!-- Slot na karte wody na pustym ekranie startowym (ponizej szablonow, bez zajmowania gory) -->
+                <FrameLayout
+                    android:id="@+id/empty_water_slot"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:visibility="gone" />
 
                 <!-- Ostatnie 7 dni (Klikalne kolka historii) -->
                 <LinearLayout

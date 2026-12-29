@@ -1,6 +1,11 @@
-# SupleWidget 9.5 — Porządki Kodu i Zasobów (Grupa B) + Material You Due Card
+# SupleWidget 9.6 — Czystszy Onboarding, Karta Widgetu i Powiadomienia (Grupa C1)
 
 Nowoczesna aplikacja do śledzenia suplementacji z inteligentnie skalowanymi widgetami (4×2 i 4×1), cyklowaniem, sumowaniem składników, szybkim licznikiem wody i podświetlaniem krawędziowym (*OLED Edge Lighting*).
+
+## Co nowego w v9.6
+- **Czystszy pusty ekran startowy:** gdy użytkownik nie ma jeszcze żadnego suplementu, Pulpit ukrywa pusty blok statystyk (`0%`, passa `0 dni`, przycisk `Zamroź`) oraz pusty pasek `Ostatnie 7 dni`, eksponując od razu kartę powitalną z 3 szablonami startowymi i przyciskiem ręcznego dodania pierwszego suplementu (włączony licznik wody przesuwa się dyskretnie poniżej karty startowej). Po dodaniu pierwszego suplementu wszystkie statystyki natychmiast wracają bez restartu aplikacji.
+- **Jednorazowa karta „Dodaj widget na pulpit”:** po dodaniu co najmniej 1 suplementu aplikacja sprawdza przez `AppWidgetManager`, czy na pulpicie istnieje aktywny widget `4×2` lub `4×1`. Jeśli nie — i użytkownik wcześniej jej nie zamknął — wyświetla spójną kartę z przyciskiem `Dodaj widget` (`showPinWidgetsSheet()`) oraz trwałym zamknięciem `Nie teraz` / `✕`.
+- **Naturalny moment prośby o uprawnienie `POST_NOTIFICATIONS` (Android 13+):** zamiast surowego systemowego okna lub powtarzających się komunikatów aplikacja pyta jednorazowo dopiero po dodaniu pierwszego suplementu (z szablonu lub ręcznie), poprzedzając systemowy dialog krótkim, przyjaznym wyjaśnieniem w Bottom Sheet (`Przypomnienia o dawkach`). Decyzja jest zapisywana trwale, a pełną kontrolę nadal zapewnia przełącznik w Ustawieniach.
 
 ## Co nowego w v9.5
 - **Podpięto `bg_card_due_dynamic.xml` pod motyw Material You:** w `WidgetUpdater.resolveCardBackground` aktywne kafelki `TERAZ` w trybie `MATERIAL_YOU` używają teraz dynamicznego tła/akcentu Material You (`bg_card_due_dynamic.xml`) zamiast ogólnego ciemnego tła.
