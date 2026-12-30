@@ -1,8 +1,13 @@
 import { ChevronLeft, ChevronRight, Clock, Coffee } from "lucide-react";
-import type { DayEntry, ShiftEntry } from "../types/schedule";
-import { formatShiftRange, getShiftStyle } from "../utils/schedule";
+import type { DayEntry, ScheduleMeta, ShiftEntry } from "../types/schedule";
+import {
+  formatShiftRange,
+  getShiftStyle,
+  getShortMonthName,
+} from "../utils/schedule";
 
 interface TodayCardProps {
+  meta: ScheduleMeta;
   dayEntry: DayEntry;
   dayIndex: number;
   totalDays: number;
@@ -12,6 +17,7 @@ interface TodayCardProps {
 }
 
 export function TodayCard({
+  meta,
   dayEntry,
   dayIndex,
   totalDays,
@@ -22,6 +28,7 @@ export function TodayCard({
   const style = getShiftStyle(shift.type);
   const canPrev = dayIndex > 0;
   const canNext = dayIndex < totalDays - 1;
+  const shortMonth = getShortMonthName(meta.monthNumber);
 
   return (
     <section
@@ -47,7 +54,7 @@ export function TodayCard({
           </span>
           <span className="text-[10px] text-slate-300 dark:text-slate-600">•</span>
           <span className="text-[11px] font-medium tabular-nums text-slate-500 dark:text-slate-400">
-            {dayEntry.day} sty 2027
+            {dayEntry.day} {shortMonth} {meta.year}
           </span>
         </div>
 

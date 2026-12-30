@@ -7,18 +7,24 @@ import {
   Moon,
   PanelRightClose,
   Pin,
+  RotateCcw,
   Sun,
+  Upload,
   X,
 } from "lucide-react";
-import type { TrainerSummary } from "../types/schedule";
+import type { ScheduleMeta, TrainerSummary } from "../types/schedule";
 import { getInitials } from "../utils/schedule";
 import { startWindowDrag } from "../utils/window";
 
 interface TitleBarProps {
   inTauri: boolean;
+  meta: ScheduleMeta;
+  isCustomData: boolean;
   trainers: TrainerSummary[];
   selectedTrainer: string;
   onSelectTrainer: (name: string) => void;
+  onUploadFile: (file: File) => void;
+  onResetSchedule: () => void;
   alwaysOnTop: boolean;
   onToggleAlwaysOnTop: () => void;
   theme: "dark" | "light";
@@ -31,9 +37,13 @@ interface TitleBarProps {
 
 export function TitleBar({
   inTauri,
+  meta,
+  isCustomData,
   trainers,
   selectedTrainer,
   onSelectTrainer,
+  onUploadFile,
+  onResetSchedule,
   alwaysOnTop,
   onToggleAlwaysOnTop,
   theme,
@@ -45,6 +55,7 @@ export function TitleBar({
 }: TitleBarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     function handleOutsideClick(e: MouseEvent) {
@@ -71,16 +82,34 @@ export function TitleBar({
   const handleDragMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!inTauri || e.button !== 0) return;
     const target = e.target as HTMLElement;
-    if (target.closest("button, [data-no-drag='true']")) return;
+    if (target.closest("button, input, [data-no-drag='true']")) return;
     void startWindowDrag();
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      onUploadFile(file);
+    }
+    e.target.value = "";
   };
 
   return (
     <header
       data-tauri-drag-region={inTauri ? "" : undefined}
       onMouseDown={inTauri ? handleDragMouseDown : undefined}
-      className="relative z-30 flex h-10 shrink-0 items-center justify-between border-b border-slate-900/[0.07] px-2.5 dark:border-white/[0.07]"
+      className="relative z-30 flex h-10 shrink-0 items-center justify-between gap-1 border-b border-slate-900/[0.07] px-2.5 dark:border-white/[0.07]"
     >
+      {/* Ukryty input dla wyboru pliku .xlsx */}
+      <input
+        ref={fileInputRef}
+        id="xlsx-file-input"
+        type="file"
+        accept=".xlsx,.xls"
+        onChange={handleFileChange}
+        className="hidden"
+      />
+
       {/* Lewa strona: wybór osoby */}
       <div
         ref={dropdownRef}
@@ -97,7 +126,7 @@ export function TitleBar({
           <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-sky-500/15 text-[10px] font-semibold text-sky-700 ring-1 ring-sky-500/25 dark:bg-sky-400/15 dark:text-sky-300 dark:ring-sky-400/25">
             {getInitials(selectedTrainer)}
           </span>
-          <span className="max-w-[140px] truncate text-[12px] font-semibold tracking-tight text-slate-800 dark:text-slate-100">
+          <span className="max-w-[126px] truncate text-[12px] font-semibold tracking-tight text-slate-800 dark:text-slate-100">
             {selectedTrainer}
           </span>
           <ChevronDown
@@ -114,7 +143,7 @@ export function TitleBar({
             className="absolute left-0 top-full mt-1.5 w-56 overflow-hidden rounded-xl border border-slate-900/10 bg-white/95 p-1 shadow-xl backdrop-blur-2xl dark:border-white/10 dark:bg-slate-900/95"
           >
             <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-              Trenerzy • Styczeń 2027
+              Trenerzy • {meta.month} {meta.year}
             </div>
             {trainers.map((t) => {
               const active = t.name === selectedTrainer;
@@ -148,7 +177,9 @@ export function TitleBar({
                   </span>
                   <span className="ml-2 flex items-center gap-1.5 text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
                     {t.totalHours}h
-                    {active && <Check className="h-3.5 w-3.5 text-sky-500 dark:text-sky-400" />}
+                    {active && (
+                      <Check className="h-3.5 w-3.5 text-sky-500 dark:text-sky-400" />
+                    )}
                   </span>
                 </button>
               );
@@ -157,7 +188,7 @@ export function TitleBar({
         )}
       </div>
 
-      {/* Środek: uchwyt przeciągania (tylko w natywnym oknie Tauri) */}
+      {/* Środek: uchwyt przeciągania (Tauri) lub wskaźnik miesiąca (przeglądarka) */}
       {inTauri ? (
         <div
           data-tauri-drag-region
@@ -167,15 +198,49 @@ export function TitleBar({
           <span className="h-1 w-7 rounded-full bg-slate-900/10 dark:bg-white/10" />
         </div>
       ) : (
-        <div className="flex flex-1 items-center justify-center">
-          <span className="text-[10.5px] font-medium tracking-tight text-slate-400 dark:text-slate-500">
-            Styczeń 2027
+        <div className="flex min-w-0 flex-1 items-center justify-center gap-1">
+          <span
+            id="active-month-badge"
+            title={`Źródło: ${meta.sourceFile}`}
+            className="inline-flex items-center gap-1.5 truncate rounded-md px-1.5 py-0.5 text-[10.5px] font-medium tracking-tight text-slate-500 dark:text-slate-400"
+          >
+            {isCustomData && (
+              <span
+                className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500 dark:bg-emerald-400"
+                title="Wczytano własny plik Excel"
+              />
+            )}
+            <span className="truncate">
+              {meta.month} {meta.year}
+            </span>
           </span>
         </div>
       )}
 
-      {/* Prawa strona: narzędzia i (w Tauri) sterowanie oknem */}
-      <div data-no-drag="true" className="flex items-center gap-0.5">
+      {/* Prawa strona: upload .xlsx, reset, narzędzia i (w Tauri) sterowanie oknem */}
+      <div data-no-drag="true" className="flex shrink-0 items-center gap-0.5">
+        <button
+          id="btn-upload-xlsx"
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          title="Wczytaj grafik z pliku Excel (.xlsx) lub upuść plik na okno"
+          className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-900/[0.06] hover:text-sky-600 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-sky-300"
+        >
+          <Upload className="h-3.5 w-3.5" />
+        </button>
+
+        {isCustomData && (
+          <button
+            id="btn-reset-schedule"
+            type="button"
+            onClick={onResetSchedule}
+            title="Przywróć domyślny grafik wbudowany w plik"
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-amber-600 transition-colors hover:bg-amber-500/12 dark:text-amber-400 dark:hover:bg-amber-400/15"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+          </button>
+        )}
+
         {inTauri && (
           <button
             id="btn-pin-top"
@@ -189,7 +254,11 @@ export function TitleBar({
                 : "text-slate-500 hover:bg-slate-900/[0.06] hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-slate-100"
             }`}
           >
-            <Pin className={`h-3.5 w-3.5 transition-transform ${alwaysOnTop ? "-rotate-45" : ""}`} />
+            <Pin
+              className={`h-3.5 w-3.5 transition-transform ${
+                alwaysOnTop ? "-rotate-45" : ""
+              }`}
+            />
           </button>
         )}
 
@@ -197,7 +266,11 @@ export function TitleBar({
           id="btn-toggle-theme"
           type="button"
           onClick={onToggleTheme}
-          title={theme === "dark" ? "Przełącz na motyw jasny" : "Przełącz na motyw ciemny"}
+          title={
+            theme === "dark"
+              ? "Przełącz na motyw jasny"
+              : "Przełącz na motyw ciemny"
+          }
           className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-900/[0.06] hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-slate-100"
         >
           {theme === "dark" ? (

@@ -1,6 +1,10 @@
 import { Building2, Calendar } from "lucide-react";
 import type { DayEntry, ScheduleMeta, TrainerSummary } from "../types/schedule";
-import { getMonthLeadingEmptyCells, getShiftStyle } from "../utils/schedule";
+import {
+  getMonthLeadingEmptyCells,
+  getShiftStyle,
+  getShortMonthName,
+} from "../utils/schedule";
 
 interface MonthViewProps {
   inTauri?: boolean;
@@ -26,6 +30,14 @@ export function MonthView({
 }: MonthViewProps) {
   const leadingEmpty = getMonthLeadingEmptyCells(meta.year, meta.monthNumber);
   const selectedDay = days[selectedIndex];
+  const shortMonth = getShortMonthName(meta.monthNumber);
+  const totalCalendarRows = Math.ceil((leadingEmpty + days.length) / 7);
+  const rowGridClass =
+    totalCalendarRows <= 4
+      ? "grid-rows-4"
+      : totalCalendarRows === 5
+      ? "grid-rows-5"
+      : "grid-rows-6";
 
   // Statystyki wolnych stanowisk w dni robocze (dni z pracującą obsadą)
   const activeDays = days.filter((d) =>
@@ -125,9 +137,9 @@ export function MonthView({
         ))}
       </div>
 
-      {/* Siatka dni stycznia 2027 */}
+      {/* Siatka dni wybranego miesiąca */}
       <div
-        className={`mt-1.5 grid flex-1 grid-cols-7 grid-rows-5 ${
+        className={`mt-1.5 grid flex-1 grid-cols-7 ${rowGridClass} ${
           inTauri ? "gap-1.5" : "gap-1 sm:gap-1.5 lg:gap-2"
         }`}
       >
@@ -145,7 +157,7 @@ export function MonthView({
               key={entry.date}
               type="button"
               onClick={() => onSelectDayIndex(idx)}
-              title={`${entry.weekday}, ${entry.day} sty — ${shift.label} (${shift.raw}) | Wolne stan.: 8-16 (${entry.freeStations.morning8_16}), 15-22 (${entry.freeStations.evening15_22})`}
+              title={`${entry.weekday}, ${entry.day} ${shortMonth} — ${shift.label} (${shift.raw}) | Wolne stan.: 8-16 (${entry.freeStations.morning8_16}), 15-22 (${entry.freeStations.evening15_22})`}
               className={`group relative flex flex-col items-center justify-between rounded-lg border transition-all ${
                 inTauri
                   ? "px-1 py-1.5"
@@ -191,7 +203,7 @@ export function MonthView({
           <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200">
             <Building2 className="h-3.5 w-3.5 text-sky-500 dark:text-sky-400" />
             <span>
-              Wolne stanowiska • {selectedDay.day} sty
+              Wolne stanowiska • {selectedDay.day} {shortMonth}
             </span>
           </div>
           <span className="text-[10px] tabular-nums text-slate-400 dark:text-slate-500">

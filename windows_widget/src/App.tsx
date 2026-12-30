@@ -1,6 +1,20 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type DragEvent,
+} from "react";
+import { AlertCircle, CheckCircle2, FileSpreadsheet, X } from "lucide-react";
 import rawSchedule from "./data/grafik.json";
 import type { ScheduleData } from "./types/schedule";
+import {
+  clearCustomSchedule,
+  loadCustomSchedule,
+  parseScheduleFile,
+  saveCustomSchedule,
+} from "./utils/excelParser";
 import {
   getDefaultDayIndex,
   getHoursWorkedUpTo,
@@ -20,21 +34,34 @@ import { UpcomingStrip } from "./components/UpcomingStrip";
 import { FooterStats } from "./components/FooterStats";
 import { MonthView } from "./components/MonthView";
 
-const schedule = rawSchedule as ScheduleData;
+const defaultSchedule = rawSchedule as ScheduleData;
 
 const STORAGE_TRAINER_KEY = "grafik_trenerow_selected_trainer";
 const STORAGE_THEME_KEY = "grafik_trenerow_theme";
 
-function loadInitialTrainer(): string {
+interface ToastMessage {
+  kind: "success" | "error";
+  text: string;
+}
+
+function loadInitialSchedule(): { data: ScheduleData; isCustom: boolean } {
+  const custom = loadCustomSchedule();
+  if (custom) {
+    return { data: custom, isCustom: true };
+  }
+  return { data: defaultSchedule, isCustom: false };
+}
+
+function loadInitialTrainer(scheduleData: ScheduleData): string {
   try {
     const saved = localStorage.getItem(STORAGE_TRAINER_KEY);
-    if (saved && schedule.trainers.some((t) => t.name === saved)) {
+    if (saved && scheduleData.trainers.some((t) => t.name === saved)) {
       return saved;
     }
   } catch {
     // ignore storage errors
   }
-  return schedule.trainers[0]?.name ?? "Piotrak Kamil";
+  return scheduleData.trainers[0]?.name ?? "Piotrak Kamil";
 }
 
 function loadInitialTheme(): "dark" | "light" {
@@ -48,15 +75,48 @@ function loadInitialTheme(): "dark" | "light" {
 }
 
 export function App() {
-  const [selectedTrainer, setSelectedTrainer] = useState<string>(loadInitialTrainer);
+  const initial = useMemo(() => loadInitialSchedule(), []);
+  const [schedule, setSchedule] = useState<ScheduleData>(initial.data);
+  const [isCustomData, setIsCustomData] = useState<boolean>(initial.isCustom);
+  const [selectedTrainer, setSelectedTrainer] = useState<string>(() =>
+    loadInitialTrainer(initial.data)
+  );
   const [theme, setTheme] = useState<"dark" | "light">(loadInitialTheme);
   const [alwaysOnTop, setAlwaysOnTop] = useState<boolean>(false);
   const [expanded, setExpanded] = useState<boolean>(false);
   const [dayIndex, setDayIndex] = useState<number>(() =>
-    getDefaultDayIndex(schedule)
+    getDefaultDayIndex(initial.data)
   );
+  const [isDraggingFile, setIsDraggingFile] = useState<boolean>(false);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  const dragDepthRef = useRef(0);
+  const toastTimerRef = useRef<number | null>(null);
 
   const inTauri = useMemo(() => isTauriRuntime(), []);
+
+  const showToast = useCallback((nextToast: ToastMessage) => {
+    setToast(nextToast);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+      toastTimerRef.current = null;
+    }, 4500);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    document.title = `Grafik Trenerów — ${schedule.meta.month} ${schedule.meta.year}`;
+  }, [schedule.meta.month, schedule.meta.year]);
 
   useEffect(() => {
     try {
@@ -80,6 +140,90 @@ export function App() {
     }
   }, [theme]);
 
+  const handleImportFile = useCallback(
+    async (file: File) => {
+      try {
+        const parsed = await parseScheduleFile(file);
+        saveCustomSchedule(parsed);
+        setSchedule(parsed);
+        setIsCustomData(true);
+        setSelectedTrainer((prev) =>
+          parsed.trainers.some((t) => t.name === prev)
+            ? prev
+            : parsed.trainers[0].name
+        );
+        setDayIndex(getDefaultDayIndex(parsed));
+        showToast({
+          kind: "success",
+          text: `Wczytano grafik: ${parsed.meta.month} ${parsed.meta.year} (${parsed.days.length} dni)`,
+        });
+      } catch (err) {
+        const msg =
+          err instanceof Error
+            ? err.message
+            : "Nie udało się odczytać pliku Excel.";
+        showToast({ kind: "error", text: msg });
+      }
+    },
+    [showToast]
+  );
+
+  const handleResetSchedule = useCallback(() => {
+    clearCustomSchedule();
+    setSchedule(defaultSchedule);
+    setIsCustomData(false);
+    setSelectedTrainer((prev) =>
+      defaultSchedule.trainers.some((t) => t.name === prev)
+        ? prev
+        : defaultSchedule.trainers[0].name
+    );
+    setDayIndex(getDefaultDayIndex(defaultSchedule));
+    showToast({
+      kind: "success",
+      text: `Przywrócono domyślny grafik (${defaultSchedule.meta.month} ${defaultSchedule.meta.year})`,
+    });
+  }, [showToast]);
+
+  const handleDragEnter = useCallback((e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!e.dataTransfer.types.includes("Files")) return;
+    dragDepthRef.current += 1;
+    setIsDraggingFile(true);
+  }, []);
+
+  const handleDragOver = useCallback((e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.dataTransfer.types.includes("Files")) {
+      e.dataTransfer.dropEffect = "copy";
+    }
+  }, []);
+
+  const handleDragLeave = useCallback((e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+    if (dragDepthRef.current === 0) {
+      setIsDraggingFile(false);
+    }
+  }, []);
+
+  const handleDrop = useCallback(
+    (e: DragEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dragDepthRef.current = 0;
+      setIsDraggingFile(false);
+
+      const file = e.dataTransfer.files?.[0];
+      if (file) {
+        void handleImportFile(file);
+      }
+    },
+    [handleImportFile]
+  );
+
   const handleToggleAlwaysOnTop = useCallback(() => {
     setAlwaysOnTop((prev) => {
       const next = !prev;
@@ -102,12 +246,15 @@ export function App() {
 
   const handleNextDay = useCallback(() => {
     setDayIndex((prev) => Math.min(schedule.days.length - 1, prev + 1));
-  }, []);
+  }, [schedule.days.length]);
 
-  const handleJumpToDayNumber = useCallback((dayNum: number) => {
-    const idx = schedule.days.findIndex((d) => d.day === dayNum);
-    if (idx !== -1) setDayIndex(idx);
-  }, []);
+  const handleJumpToDayNumber = useCallback(
+    (dayNum: number) => {
+      const idx = schedule.days.findIndex((d) => d.day === dayNum);
+      if (idx !== -1) setDayIndex(idx);
+    },
+    [schedule.days]
+  );
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -123,41 +270,100 @@ export function App() {
 
   const trainerNames = useMemo(
     () => schedule.trainers.map((t) => t.name),
-    []
+    [schedule.trainers]
   );
+
+  const activeTrainer = trainerNames.includes(selectedTrainer)
+    ? selectedTrainer
+    : trainerNames[0];
 
   const trainerSummary = useMemo(
     () =>
-      schedule.trainers.find((t) => t.name === selectedTrainer) ??
+      schedule.trainers.find((t) => t.name === activeTrainer) ??
       schedule.trainers[0],
-    [selectedTrainer]
+    [schedule.trainers, activeTrainer]
   );
 
-  const currentDay = schedule.days[dayIndex];
-  const currentShift = currentDay.shifts[selectedTrainer];
+  const safeDayIndex = Math.min(dayIndex, schedule.days.length - 1);
+  const currentDay = schedule.days[safeDayIndex];
+  const currentShift = currentDay.shifts[activeTrainer];
 
   const workedHours = useMemo(
-    () => getHoursWorkedUpTo(schedule.days, selectedTrainer, dayIndex),
-    [selectedTrainer, dayIndex]
+    () => getHoursWorkedUpTo(schedule.days, activeTrainer, safeDayIndex),
+    [schedule.days, activeTrainer, safeDayIndex]
   );
 
   const nextSaturday = useMemo(
-    () => getNextWorkingSaturday(schedule.days, selectedTrainer, dayIndex),
-    [selectedTrainer, dayIndex]
+    () => getNextWorkingSaturday(schedule.days, activeTrainer, safeDayIndex),
+    [schedule.days, activeTrainer, safeDayIndex]
+  );
+
+  const dragOverlay = isDraggingFile && (
+    <div
+      id="dropzone-overlay"
+      className="pointer-events-none absolute inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-md transition-opacity"
+    >
+      <div className="flex max-w-xs flex-col items-center rounded-2xl border-2 border-dashed border-sky-400/80 bg-slate-900/90 px-6 py-6 text-center shadow-2xl">
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/35">
+          <FileSpreadsheet className="h-5 w-5" />
+        </div>
+        <p className="mt-3 text-sm font-semibold text-white">
+          Upuść plik .xlsx z grafikiem, aby zaktualizować
+        </p>
+        <p className="mt-1 text-[11px] text-slate-400">
+          Arkusz „Trenerzy” • Zapis lokalny w przeglądarce
+        </p>
+      </div>
+    </div>
+  );
+
+  const toastBanner = toast && (
+    <div
+      role="status"
+      aria-live="polite"
+      className={`fixed bottom-3 left-1/2 z-40 flex max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium shadow-xl backdrop-blur-xl ${
+        toast.kind === "success"
+          ? "border-emerald-500/35 bg-emerald-950/90 text-emerald-200"
+          : "border-rose-500/35 bg-rose-950/90 text-rose-200"
+      }`}
+    >
+      {toast.kind === "success" ? (
+        <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+      ) : (
+        <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
+      )}
+      <span className="truncate">{toast.text}</span>
+      <button
+        type="button"
+        onClick={() => setToast(null)}
+        className="ml-1 rounded p-0.5 opacity-70 hover:opacity-100"
+        title="Zamknij powiadomienie"
+      >
+        <X className="h-3.5 w-3.5" />
+      </button>
+    </div>
   );
 
   if (inTauri) {
     return (
       <div
-        className={`flex h-screen w-screen flex-col overflow-hidden rounded-[16px] text-slate-900 transition-all duration-200 dark:text-slate-100 ${
+        onDragEnter={handleDragEnter}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+        className={`relative flex h-screen w-screen flex-col overflow-hidden rounded-[16px] text-slate-900 transition-all duration-200 dark:text-slate-100 ${
           theme === "dark" ? "win11-glass-dark" : "win11-glass-light"
         }`}
       >
         <TitleBar
           inTauri
+          meta={schedule.meta}
+          isCustomData={isCustomData}
           trainers={schedule.trainers}
-          selectedTrainer={selectedTrainer}
+          selectedTrainer={activeTrainer}
           onSelectTrainer={setSelectedTrainer}
+          onUploadFile={(f) => void handleImportFile(f)}
+          onResetSchedule={handleResetSchedule}
           alwaysOnTop={alwaysOnTop}
           onToggleAlwaysOnTop={handleToggleAlwaysOnTop}
           theme={theme}
@@ -175,8 +381,9 @@ export function App() {
             }`}
           >
             <TodayCard
+              meta={schedule.meta}
               dayEntry={currentDay}
-              dayIndex={dayIndex}
+              dayIndex={safeDayIndex}
               totalDays={schedule.days.length}
               shift={currentShift}
               onPrevDay={handlePrevDay}
@@ -185,24 +392,28 @@ export function App() {
 
             <CoworkersTimeline
               dayEntry={currentDay}
-              selectedTrainer={selectedTrainer}
+              selectedTrainer={activeTrainer}
               trainerNames={trainerNames}
               primaryShift={currentShift}
             />
 
             <UpcomingStrip
+              monthNumber={schedule.meta.monthNumber}
               days={schedule.days}
-              currentIndex={dayIndex}
-              selectedTrainer={selectedTrainer}
+              currentIndex={safeDayIndex}
+              selectedTrainer={activeTrainer}
               onSelectDayIndex={setDayIndex}
             />
 
             <FooterStats
+              meta={schedule.meta}
+              isCustomData={isCustomData}
               workedHours={workedHours}
               totalHours={trainerSummary.totalHours}
               daysOff={trainerSummary.daysOff}
               nextSaturday={nextSaturday}
               onJumpToDay={handleJumpToDayNumber}
+              onResetSchedule={handleResetSchedule}
             />
           </div>
 
@@ -211,21 +422,28 @@ export function App() {
               inTauri
               meta={schedule.meta}
               days={schedule.days}
-              selectedIndex={dayIndex}
-              selectedTrainer={selectedTrainer}
+              selectedIndex={safeDayIndex}
+              selectedTrainer={activeTrainer}
               trainerSummary={trainerSummary}
               onSelectDayIndex={setDayIndex}
             />
           )}
         </main>
+
+        {dragOverlay}
+        {toastBanner}
       </div>
     );
   }
 
-  // Tryb przeglądarkowy offline (GrafikWWA.html / Edge --app): pełnoekranowy, elastyczny układ z płynnym przewijaniem
+  // Tryb przeglądarkowy offline (GrafikWWA.html / Edge --app): pełnoekranowy, elastyczny układ z obsługą drag & drop .xlsx
   return (
     <div
-      className={`flex h-screen w-full flex-col text-slate-900 transition-colors duration-200 dark:text-slate-100 ${
+      onDragEnter={handleDragEnter}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+      className={`relative flex h-screen w-full flex-col text-slate-900 transition-colors duration-200 dark:text-slate-100 ${
         theme === "dark"
           ? "bg-[linear-gradient(160deg,_#151923_0%,_#0d111a_100%)]"
           : "bg-[linear-gradient(160deg,_#f8fafc_0%,_#edf2f7_100%)]"
@@ -233,9 +451,13 @@ export function App() {
     >
       <TitleBar
         inTauri={false}
+        meta={schedule.meta}
+        isCustomData={isCustomData}
         trainers={schedule.trainers}
-        selectedTrainer={selectedTrainer}
+        selectedTrainer={activeTrainer}
         onSelectTrainer={setSelectedTrainer}
+        onUploadFile={(f) => void handleImportFile(f)}
+        onResetSchedule={handleResetSchedule}
         alwaysOnTop={alwaysOnTop}
         onToggleAlwaysOnTop={handleToggleAlwaysOnTop}
         theme={theme}
@@ -263,8 +485,9 @@ export function App() {
             }`}
           >
             <TodayCard
+              meta={schedule.meta}
               dayEntry={currentDay}
-              dayIndex={dayIndex}
+              dayIndex={safeDayIndex}
               totalDays={schedule.days.length}
               shift={currentShift}
               onPrevDay={handlePrevDay}
@@ -273,24 +496,28 @@ export function App() {
 
             <CoworkersTimeline
               dayEntry={currentDay}
-              selectedTrainer={selectedTrainer}
+              selectedTrainer={activeTrainer}
               trainerNames={trainerNames}
               primaryShift={currentShift}
             />
 
             <UpcomingStrip
+              monthNumber={schedule.meta.monthNumber}
               days={schedule.days}
-              currentIndex={dayIndex}
-              selectedTrainer={selectedTrainer}
+              currentIndex={safeDayIndex}
+              selectedTrainer={activeTrainer}
               onSelectDayIndex={setDayIndex}
             />
 
             <FooterStats
+              meta={schedule.meta}
+              isCustomData={isCustomData}
               workedHours={workedHours}
               totalHours={trainerSummary.totalHours}
               daysOff={trainerSummary.daysOff}
               nextSaturday={nextSaturday}
               onJumpToDay={handleJumpToDayNumber}
+              onResetSchedule={handleResetSchedule}
             />
           </div>
 
@@ -300,14 +527,17 @@ export function App() {
               inTauri={false}
               meta={schedule.meta}
               days={schedule.days}
-              selectedIndex={dayIndex}
-              selectedTrainer={selectedTrainer}
+              selectedIndex={safeDayIndex}
+              selectedTrainer={activeTrainer}
               trainerSummary={trainerSummary}
               onSelectDayIndex={setDayIndex}
             />
           )}
         </div>
       </main>
+
+      {dragOverlay}
+      {toastBanner}
     </div>
   );
 }

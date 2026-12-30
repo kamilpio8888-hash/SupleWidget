@@ -1,35 +1,46 @@
-import { CalendarCheck2, TrendingUp } from "lucide-react";
-import type { NextSaturdayInfo } from "../utils/schedule";
+import { CalendarCheck2, RotateCcw, TrendingUp } from "lucide-react";
+import type { ScheduleMeta } from "../types/schedule";
+import { getShortMonthName, type NextSaturdayInfo } from "../utils/schedule";
 
 interface FooterStatsProps {
+  meta: ScheduleMeta;
+  isCustomData: boolean;
   workedHours: number;
   totalHours: number;
   daysOff: number;
   nextSaturday: NextSaturdayInfo;
   onJumpToDay?: (dayNumber: number) => void;
+  onResetSchedule?: () => void;
 }
 
 export function FooterStats({
+  meta,
+  isCustomData,
   workedHours,
   totalHours,
   daysOff,
   nextSaturday,
   onJumpToDay,
+  onResetSchedule,
 }: FooterStatsProps) {
-  const pct = totalHours > 0 ? Math.min(100, Math.round((workedHours / totalHours) * 100)) : 0;
+  const pct =
+    totalHours > 0
+      ? Math.min(100, Math.round((workedHours / totalHours) * 100))
+      : 0;
+  const shortMonth = getShortMonthName(meta.monthNumber);
 
   const saturdayLabel = (() => {
     if (nextSaturday.isToday && nextSaturday.day) {
-      return `Dziś (${nextSaturday.day.day} sty)`;
+      return `Dziś (${nextSaturday.day.day} ${shortMonth})`;
     }
     if (nextSaturday.day && nextSaturday.daysUntil !== null) {
       const unit = nextSaturday.daysUntil === 1 ? "dzień" : "dni";
-      return `${nextSaturday.day.day} sty (za ${nextSaturday.daysUntil} ${unit})`;
+      return `${nextSaturday.day.day} ${shortMonth} (za ${nextSaturday.daysUntil} ${unit})`;
     }
     if (nextSaturday.wasEarlier && nextSaturday.earlierDay) {
-      return `Zrealizowana (${nextSaturday.earlierDay.day} sty)`;
+      return `Zrealizowana (${nextSaturday.earlierDay.day} ${shortMonth})`;
     }
-    return "Brak w styczniu";
+    return "Brak w miesiącu";
   })();
 
   const jumpTargetDay =
@@ -44,13 +55,15 @@ export function FooterStats({
       <div className="flex items-center justify-between gap-2 text-[11px]">
         <div className="flex items-center gap-1.5 font-medium text-slate-600 dark:text-slate-300">
           <TrendingUp className="h-3.5 w-3.5 text-sky-500 dark:text-sky-400" />
-          <span>Postęp w miesiącu</span>
+          <span>Postęp • {meta.month}</span>
         </div>
         <div className="flex items-center gap-1.5 tabular-nums">
           <span className="font-bold text-slate-900 dark:text-white">
             {workedHours}h
           </span>
-          <span className="text-slate-400 dark:text-slate-500">/ {totalHours}h</span>
+          <span className="text-slate-400 dark:text-slate-500">
+            / {totalHours}h
+          </span>
           <span className="rounded-md bg-sky-500/15 px-1.5 py-0.2 text-[10px] font-semibold text-sky-700 dark:bg-sky-400/15 dark:text-sky-300">
             {pct}%
           </span>
@@ -65,13 +78,17 @@ export function FooterStats({
         />
       </div>
 
-      {/* Najbliższa pracująca sobota (8-20) + dni wolne */}
+      {/* Najbliższa pracująca sobota (8-20) + dni wolne / reset */}
       <div className="mt-1.5 flex items-center justify-between gap-2 border-t border-slate-900/[0.06] pt-1.5 text-[10.5px] dark:border-white/[0.07]">
         <button
           type="button"
           disabled={!jumpTargetDay || !onJumpToDay}
           onClick={() => jumpTargetDay && onJumpToDay?.(jumpTargetDay)}
-          title={jumpTargetDay ? `Przejdź do soboty ${jumpTargetDay} stycznia` : undefined}
+          title={
+            jumpTargetDay
+              ? `Przejdź do soboty ${jumpTargetDay} ${shortMonth}`
+              : undefined
+          }
           className="flex items-center gap-1.5 truncate text-left transition-colors hover:text-emerald-600 disabled:cursor-default dark:hover:text-emerald-300"
         >
           <CalendarCheck2 className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
@@ -87,9 +104,22 @@ export function FooterStats({
           </span>
         </button>
 
-        <span className="shrink-0 text-[10px] font-medium tabular-nums text-slate-400 dark:text-slate-500">
-          {daysOff} wolnych
-        </span>
+        <div className="flex shrink-0 items-center gap-1.5">
+          {isCustomData && onResetSchedule && (
+            <button
+              type="button"
+              onClick={onResetSchedule}
+              title="Przywróć domyślny grafik wbudowany w plik"
+              className="inline-flex items-center gap-1 rounded bg-amber-500/12 px-1.5 py-0.5 text-[9.5px] font-semibold text-amber-700 transition-colors hover:bg-amber-500/20 dark:bg-amber-400/15 dark:text-amber-300 dark:hover:bg-amber-400/25"
+            >
+              <RotateCcw className="h-2.5 w-2.5" />
+              Reset
+            </button>
+          )}
+          <span className="text-[10px] font-medium tabular-nums text-slate-400 dark:text-slate-500">
+            {daysOff} wolnych
+          </span>
+        </div>
       </div>
     </footer>
   );

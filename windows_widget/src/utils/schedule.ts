@@ -20,6 +20,25 @@ export const WEEKDAY_SHORT: Record<string, string> = {
   Niedziela: "Nd",
 };
 
+export const MONTH_SHORT: string[] = [
+  "sty",
+  "lut",
+  "mar",
+  "kwi",
+  "maj",
+  "cze",
+  "lip",
+  "sie",
+  "wrz",
+  "paź",
+  "lis",
+  "gru",
+];
+
+export function getShortMonthName(monthNumber: number): string {
+  return MONTH_SHORT[monthNumber - 1] ?? "";
+}
+
 export function formatShiftRange(shift: ShiftEntry): string {
   if (shift.type === "off" || shift.startHour === null || shift.endHour === null) {
     return "Dzień wolny";

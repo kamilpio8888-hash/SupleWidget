@@ -1,7 +1,12 @@
 import type { DayEntry } from "../types/schedule";
-import { WEEKDAY_SHORT, getShiftStyle } from "../utils/schedule";
+import {
+  WEEKDAY_SHORT,
+  getShiftStyle,
+  getShortMonthName,
+} from "../utils/schedule";
 
 interface UpcomingStripProps {
+  monthNumber: number;
   days: DayEntry[];
   currentIndex: number;
   selectedTrainer: string;
@@ -9,11 +14,13 @@ interface UpcomingStripProps {
 }
 
 export function UpcomingStrip({
+  monthNumber,
   days,
   currentIndex,
   selectedTrainer,
   onSelectDayIndex,
 }: UpcomingStripProps) {
+  const shortMonth = getShortMonthName(monthNumber);
   const upcoming = [1, 2, 3].map((offset) => {
     const idx = currentIndex + offset;
     return idx < days.length ? { idx, entry: days[idx] } : null;
@@ -61,7 +68,7 @@ export function UpcomingStrip({
                 <span className="text-[10px] font-semibold text-slate-600 dark:text-slate-300">
                   {shortDay}{" "}
                   <span className="tabular-nums text-slate-400 dark:text-slate-500">
-                    {entry.day} sty
+                    {entry.day} {shortMonth}
                   </span>
                 </span>
                 <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${style.dot}`} />
