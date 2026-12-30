@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Building2, Calendar } from "lucide-react";
 import type {
   DayEntry,
@@ -5,6 +6,7 @@ import type {
   ScheduleMeta,
   TrainerSummary,
 } from "../types/schedule";
+import { getNoteForDay, type NotesMap } from "../utils/notes";
 import { getEffectiveShift, getOverrideForDay } from "../utils/overrides";
 import {
   formatCompactShift,
@@ -15,6 +17,9 @@ import {
   getShortMonthName,
   roundHalfHour,
 } from "../utils/schedule";
+import { computeDayStaffing } from "../utils/staffing";
+
+export type MonthFilter = "all" | "low" | "saturday" | "afternoon" | "off";
 
 interface MonthViewProps {
   inTauri?: boolean;
@@ -22,25 +27,43 @@ interface MonthViewProps {
   days: DayEntry[];
   selectedIndex: number;
   selectedTrainer: string;
+  trainerNames: string[];
   trainerSummary: TrainerSummary;
   monthDeltaHours: number;
   overrides: OverridesMap;
+  notes: NotesMap;
+  lowStaffingThreshold: number;
+  onChangeLowStaffingThreshold: (nextThreshold: number) => void;
   onSelectDayIndex: (index: number) => void;
 }
 
 const WEEKDAY_HEADERS = ["Pn", "Wt", "Śr", "Cz", "Pt", "So", "Nd"];
 const MAX_STATIONS = 6;
 
+const FILTER_OPTIONS: Array<{ id: MonthFilter; label: string }> = [
+  { id: "all", label: "Wszystkie" },
+  { id: "low", label: "Słaba obsada" },
+  { id: "saturday", label: "Soboty" },
+  { id: "afternoon", label: "II zmiany" },
+  { id: "off", label: "Wolne" },
+];
+
 export function MonthView({
   meta,
   days,
   selectedIndex,
   selectedTrainer,
+  trainerNames,
   trainerSummary,
   monthDeltaHours,
   overrides,
+  notes,
+  lowStaffingThreshold,
+  onChangeLowStaffingThreshold,
   onSelectDayIndex,
 }: MonthViewProps) {
+  const [activeFilter, setActiveFilter] = useState<MonthFilter>("all");
+
   const leadingEmpty = getMonthLeadingEmptyCells(meta.year, meta.monthNumber);
   const selectedDay = days[selectedIndex];
   const shortMonth = getShortMonthName(meta.monthNumber);
@@ -52,6 +75,12 @@ export function MonthView({
       : totalCalendarRows === 5
       ? "grid-rows-5"
       : "grid-rows-6";
+
+  const maxThresholdChoices = Math.max(1, Math.min(4, trainerNames.length));
+  const thresholdOptions = Array.from(
+    { length: maxThresholdChoices },
+    (_, i) => i + 1
+  );
 
   // Statystyki wolnych stanowisk w dni robocze (dni z pracującą obsadą)
   const activeDays = days.filter((d) =>
@@ -109,6 +138,65 @@ export function MonthView({
         </div>
       </div>
 
+      {/* Pasek narzędzi: szybkie filtry + próg słabej obsady */}
+      <div
+        id="month-view-toolbar"
+        className="flex shrink-0 flex-wrap items-center justify-between gap-1.5"
+      >
+        <div className="flex flex-wrap items-center gap-1">
+          {FILTER_OPTIONS.map((opt) => {
+            const active = activeFilter === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                data-month-filter={opt.id}
+                aria-pressed={active}
+                onClick={() => setActiveFilter(opt.id)}
+                className={`whitespace-nowrap rounded-full border px-2 py-0.5 text-[length:var(--text-2xs)] font-semibold transition-colors ${
+                  active
+                    ? opt.id === "low"
+                      ? "border-amber-500/45 bg-amber-500/18 text-amber-800 dark:border-amber-400/45 dark:bg-amber-400/20 dark:text-amber-200"
+                      : "border-sky-500/45 bg-sky-500/16 text-sky-800 dark:border-cyan-400/45 dark:bg-cyan-400/18 dark:text-cyan-200"
+                    : "border-slate-900/[0.08] bg-slate-900/[0.03] text-slate-600 hover:bg-slate-900/[0.07] dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-300 dark:hover:bg-white/[0.08]"
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1 text-[length:var(--text-2xs)] text-slate-500 dark:text-slate-400">
+          <span className="whitespace-nowrap">Próg obsady:</span>
+          <div
+            id="low-staffing-threshold-group"
+            className="inline-flex items-center rounded-lg border border-slate-900/10 bg-slate-900/[0.03] p-0.5 dark:border-white/10 dark:bg-white/[0.04]"
+          >
+            {thresholdOptions.map((val) => {
+              const selected = lowStaffingThreshold === val;
+              return (
+                <button
+                  key={val}
+                  type="button"
+                  data-threshold-opt={val}
+                  aria-pressed={selected}
+                  onClick={() => onChangeLowStaffingThreshold(val)}
+                  title={`Oznacz dni z obsadą ≤ ${val} osób jako słabą obsadę`}
+                  className={`rounded-md px-1.5 py-0.5 text-[length:var(--text-2xs)] font-bold tabular-nums leading-none transition-colors ${
+                    selected
+                      ? "bg-amber-500/25 text-amber-800 dark:bg-amber-400/25 dark:text-amber-200"
+                      : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100"
+                  }`}
+                >
+                  ≤{val}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
       {/* Legenda zmian */}
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[length:var(--text-2xs)] text-slate-500 dark:text-slate-400">
         <span className="flex items-center gap-1 whitespace-nowrap">
@@ -128,8 +216,8 @@ export function MonthView({
           Sob. (8-20)
         </span>
         <span className="flex items-center gap-1 whitespace-nowrap">
-          <span className="h-1.5 w-1.5 rounded-full bg-slate-400 dark:bg-slate-600" />
-          Wolne
+          <span className="h-1.5 w-1.5 rounded-full bg-orange-500 dark:bg-rose-400" />
+          Słaba obsada (≤{lowStaffingThreshold})
         </span>
       </div>
 
@@ -166,13 +254,41 @@ export function MonthView({
             selectedTrainer,
             entry.date
           );
+          const dayNote = getNoteForDay(notes, selectedTrainer, entry.date);
+          const staffing = computeDayStaffing(entry, trainerNames, overrides);
+          const isLowStaffing =
+            staffing.workingCount > 0 &&
+            staffing.workingCount <= lowStaffingThreshold;
+
+          const matchesFilter = (() => {
+            switch (activeFilter) {
+              case "low":
+                return isLowStaffing;
+              case "saturday":
+                return entry.weekday.trim().toLowerCase() === "sobota";
+              case "afternoon":
+                return shift.type === "afternoon";
+              case "off":
+                return shift.type === "off";
+              case "all":
+              default:
+                return true;
+            }
+          })();
+
           const dayDelta = override
             ? formatHoursDelta(roundHalfHour(shift.hours - override.originalHours))
             : "";
 
           const tooltipParts = [
             `${entry.weekday}, ${entry.day} ${shortMonth} — ${shift.label} (${formatCompactShift(shift)}, ${formatHours(shift.hours)}h)`,
+            staffing.workingNames.length > 0
+              ? `Obsada: ${staffing.label} (${staffing.workingNames.join(", ")})`
+              : `Obsada: ${staffing.label} (brak pracujących)`,
           ];
+          if (dayNote) {
+            tooltipParts.push(`Notatka: ${dayNote.text}`);
+          }
           if (override) {
             tooltipParts.push(
               `Korekta ręczna${dayDelta ? ` (${dayDelta})` : ""}, baza: ${override.originalShift}${override.note ? ` • ${override.note}` : ""}`
@@ -186,15 +302,24 @@ export function MonthView({
             <button
               key={entry.date}
               type="button"
+              data-month-date={entry.date}
               data-overridden={override ? "true" : undefined}
+              data-has-note={dayNote ? "true" : undefined}
+              data-low-staffing={isLowStaffing ? "true" : undefined}
+              data-cell-staffing={staffing.label}
+              data-filter-dimmed={!matchesFilter ? "true" : undefined}
               onClick={() => onSelectDayIndex(idx)}
               title={tooltipParts.join(" | ")}
               style={{
-                padding: "clamp(2px, 0.55vh, 7px) clamp(2px, 0.5vw, 7px)",
+                padding: "clamp(2px, 0.5vh, 6px) clamp(2px, 0.45vw, 6px)",
               }}
-              className={`group relative flex min-h-0 min-w-0 flex-col items-center justify-between overflow-hidden rounded-lg border transition-colors ${
+              className={`group relative flex min-h-0 min-w-0 flex-col items-center justify-between overflow-hidden rounded-lg border transition-all duration-150 ${
+                !matchesFilter ? "opacity-25" : "opacity-100"
+              } ${
                 isSelected
                   ? "border-sky-500 bg-sky-500/15 ring-2 ring-sky-500/35 dark:border-sky-400 dark:bg-sky-400/20 dark:ring-sky-400/30"
+                  : isLowStaffing
+                  ? `border-orange-500/55 ring-1 ring-rose-500/25 hover:border-orange-500 dark:border-orange-400/55 dark:ring-rose-400/25 ${style.cellBg}`
                   : override
                   ? `border-amber-500/60 ring-1 ring-amber-500/35 hover:border-amber-500 dark:border-amber-400/60 dark:ring-amber-400/30 ${style.cellBg}`
                   : `border-slate-900/[0.06] hover:border-slate-900/20 dark:border-white/[0.07] dark:hover:border-white/20 ${style.cellBg}`
@@ -213,6 +338,18 @@ export function MonthView({
                   {entry.day}
                 </span>
                 <span className="flex shrink-0 items-center gap-0.5">
+                  {dayNote && (
+                    <span
+                      className="h-1.5 w-1.5 rounded-full bg-violet-500 ring-1 ring-white/40 dark:bg-violet-400 dark:ring-slate-900"
+                      title={`Notatka: ${dayNote.text}`}
+                    />
+                  )}
+                  {isLowStaffing && (
+                    <span
+                      className="h-1.5 w-1.5 rounded-full bg-gradient-to-br from-amber-400 to-rose-500 ring-1 ring-white/40 dark:ring-slate-900"
+                      title={`Słaba obsada: ${staffing.label}`}
+                    />
+                  )}
                   {override && (
                     <span
                       className="h-1.5 w-1.5 rounded-full bg-amber-500 ring-1 ring-white/50 dark:bg-amber-400 dark:ring-slate-900"
@@ -223,15 +360,26 @@ export function MonthView({
                 </span>
               </div>
 
-              <span
-                className={`max-w-full truncate whitespace-nowrap text-[length:var(--text-2xs)] font-semibold leading-none tabular-nums ${
-                  isSelected
-                    ? "text-sky-800 dark:text-white"
-                    : style.cellText
-                }`}
-              >
-                {shift.type === "off" ? "—" : formatCompactShift(shift)}
-              </span>
+              <div className="flex w-full min-w-0 items-baseline justify-between gap-0.5 px-0.5">
+                <span
+                  className={`truncate whitespace-nowrap text-[length:var(--text-2xs)] font-semibold leading-none tabular-nums ${
+                    isSelected
+                      ? "text-sky-800 dark:text-white"
+                      : style.cellText
+                  }`}
+                >
+                  {shift.type === "off" ? "—" : formatCompactShift(shift)}
+                </span>
+                <span
+                  className={`shrink-0 whitespace-nowrap text-[length:clamp(8.5px,1.15vmin,10px)] font-semibold leading-none tabular-nums ${
+                    isLowStaffing
+                      ? "text-orange-700 dark:text-amber-300"
+                      : "text-slate-500/80 dark:text-slate-400/80"
+                  }`}
+                >
+                  {staffing.label}
+                </span>
+              </div>
             </button>
           );
         })}

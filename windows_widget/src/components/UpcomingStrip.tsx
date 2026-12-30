@@ -1,4 +1,5 @@
 import type { DayEntry, OverridesMap } from "../types/schedule";
+import { getNoteForDay, type NotesMap } from "../utils/notes";
 import { getEffectiveShift, getOverrideForDay } from "../utils/overrides";
 import {
   WEEKDAY_SHORT,
@@ -15,6 +16,7 @@ interface UpcomingStripProps {
   currentIndex: number;
   selectedTrainer: string;
   overrides: OverridesMap;
+  notes: NotesMap;
   onSelectDayIndex: (index: number) => void;
 }
 
@@ -24,6 +26,7 @@ export function UpcomingStrip({
   currentIndex,
   selectedTrainer,
   overrides,
+  notes,
   onSelectDayIndex,
 }: UpcomingStripProps) {
   const shortMonth = getShortMonthName(monthNumber);
@@ -71,6 +74,7 @@ export function UpcomingStrip({
             selectedTrainer,
             entry.date
           );
+          const dayNote = getNoteForDay(notes, selectedTrainer, entry.date);
 
           const fullShiftText = formatUniformShiftRange(
             shift.startHour,
@@ -79,16 +83,22 @@ export function UpcomingStrip({
           );
           const shortShiftText = formatShortPaddedShift(shift);
 
+          const tooltipLines = [
+            override
+              ? `Zmodyfikowano ręcznie (${fullShiftText}, baza: ${override.originalShift})${override.note ? ` • ${override.note}` : ""}`
+              : `${entry.weekday}, ${entry.day} ${shortMonth}: ${fullShiftText}`,
+          ];
+          if (dayNote) {
+            tooltipLines.push(`Notatka: ${dayNote.text}`);
+          }
+
           return (
             <button
               key={entry.date}
               type="button"
+              data-has-note={dayNote ? "true" : undefined}
               onClick={() => onSelectDayIndex(idx)}
-              title={
-                override
-                  ? `Zmodyfikowano ręcznie (${fullShiftText}, baza: ${override.originalShift})${override.note ? ` • ${override.note}` : ""}`
-                  : `${entry.weekday}, ${entry.day} ${shortMonth}: ${fullShiftText}`
-              }
+              title={tooltipLines.join(" | ")}
               style={{
                 padding: "var(--pad-tile-y) var(--pad-tile-x)",
               }}
@@ -106,6 +116,13 @@ export function UpcomingStrip({
                   </span>
                 </span>
                 <span className="flex shrink-0 items-center gap-0.5">
+                  {dayNote && (
+                    <span
+                      data-upcoming-note-dot="true"
+                      title={`Notatka: ${dayNote.text}`}
+                      className="h-1.5 w-1.5 shrink-0 rounded-full bg-violet-500 ring-1 ring-violet-300/60 dark:bg-violet-400"
+                    />
+                  )}
                   {override && (
                     <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500 dark:bg-amber-400" />
                   )}

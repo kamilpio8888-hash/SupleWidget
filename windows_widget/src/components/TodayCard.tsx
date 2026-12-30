@@ -1,4 +1,5 @@
 import {
+  ArrowLeftRight,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -14,6 +15,7 @@ import type {
   ShiftEntry,
   ShiftOverride,
 } from "../types/schedule";
+import type { DayNoteEntry } from "../utils/notes";
 import {
   formatHours,
   formatHoursDelta,
@@ -21,49 +23,60 @@ import {
   getLiveShiftStatus,
   getShiftStyle,
   getShortMonthName,
+  isSameLocalDate,
   roundHalfHour,
 } from "../utils/schedule";
+import type { DayStaffingInfo } from "../utils/staffing";
 import { DualRangeSlider } from "./DualRangeSlider";
 
 interface TodayCardProps {
   meta: ScheduleMeta;
   selectedTrainer: string;
   dayEntry: DayEntry;
-  dayIndex: number;
-  totalDays: number;
+  canPrev: boolean;
+  canNext: boolean;
   shift: ShiftEntry;
   originalShift: ShiftEntry;
   override: ShiftOverride | null;
+  dayNote: DayNoteEntry | null;
+  staffing: DayStaffingInfo;
   now: Date;
   onPrevDay: () => void;
   onNextDay: () => void;
+  onJumpToday: () => void;
   onSliderChange: (nextStart: number, nextEnd: number) => void;
   onAddDefaultShift: () => void;
   onRestoreDay: () => void;
   onOpenEditor: () => void;
+  onOpenNote: () => void;
+  onOpenSwap: () => void;
 }
 
 export function TodayCard({
   meta,
   selectedTrainer,
   dayEntry,
-  dayIndex,
-  totalDays,
+  canPrev,
+  canNext,
   shift,
   originalShift,
   override,
+  dayNote,
+  staffing,
   now,
   onPrevDay,
   onNextDay,
+  onJumpToday,
   onSliderChange,
   onAddDefaultShift,
   onRestoreDay,
   onOpenEditor,
+  onOpenNote,
+  onOpenSwap,
 }: TodayCardProps) {
   const style = getShiftStyle(shift.type);
-  const canPrev = dayIndex > 0;
-  const canNext = dayIndex < totalDays - 1;
   const shortMonth = getShortMonthName(meta.monthNumber);
+  const isToday = isSameLocalDate(dayEntry.date, now);
 
   const deltaHours = override
     ? roundHalfHour(shift.hours - originalShift.hours)
@@ -87,6 +100,13 @@ export function TodayCard({
       ? "today-glow-full"
       : "today-glow-off";
 
+  const staffingTooltip =
+    staffing.workingNames.length > 0
+      ? `Obsada: ${staffing.label} (${staffing.workingNames.join(", ")}) • Wolne stanowiska: 8–16 (${dayEntry.freeStations.morning8_16}), 15–22 (${dayEntry.freeStations.evening15_22})`
+      : `Obsada: ${staffing.label} (brak pracujących) • Wolne stanowiska: 8–16 (${dayEntry.freeStations.morning8_16}), 15–22 (${dayEntry.freeStations.evening15_22})`;
+
+  const noteText = dayNote?.text ?? "";
+
   return (
     <section
       aria-label="Wybrany dzień"
@@ -97,7 +117,7 @@ export function TodayCard({
           : ""
       }`}
     >
-      {/* Górny wiersz: nawigacja dni */}
+      {/* Górny wiersz: nawigacja dni + szybki powrót "Dziś" */}
       <div className="flex items-center justify-between gap-[var(--gap-sm)]">
         <button
           id="btn-prev-day"
@@ -112,7 +132,7 @@ export function TodayCard({
 
         <div
           key={dayEntry.date}
-          className="day-fade-enter flex min-w-0 items-center gap-1.5 text-center"
+          className="day-fade-enter flex min-w-0 items-center justify-center gap-1.5 text-center"
         >
           <span className="truncate whitespace-nowrap text-[length:clamp(12.5px,2vmin,15px)] font-bold uppercase tracking-wide text-slate-800 dark:text-slate-100">
             {dayEntry.weekday}
@@ -123,6 +143,17 @@ export function TodayCard({
           <span className="whitespace-nowrap text-[length:clamp(12.5px,2vmin,15px)] font-medium tabular-nums tracking-normal text-slate-600 dark:text-slate-300">
             {dayEntry.day} {shortMonth} {meta.year}
           </span>
+          {!isToday && (
+            <button
+              id="btn-jump-today"
+              type="button"
+              onClick={onJumpToday}
+              title="Wróć do dzisiejszej daty (T)"
+              className="ml-0.5 shrink-0 whitespace-nowrap rounded-full border border-sky-500/35 bg-sky-500/12 px-2 py-0.5 text-[length:var(--text-2xs)] font-semibold text-sky-700 backdrop-blur-md transition-colors duration-150 hover:bg-sky-500/22 dark:border-cyan-400/35 dark:bg-cyan-400/15 dark:text-cyan-300 dark:hover:bg-cyan-400/25"
+            >
+              Dziś
+            </button>
+          )}
         </div>
 
         <button
@@ -137,7 +168,7 @@ export function TodayCard({
         </button>
       </div>
 
-      {/* Główna linia nad suwakiem: zakres godzin + czas + ołówek + badge różnicy + status na żywo + typ zmiany */}
+      {/* Główna linia: zakres godzin + czas + ikony (edycja, notatka, zamiana) + status na żywo + badge zmiany */}
       <div
         key={`shift-${dayEntry.date}`}
         className="day-fade-enter mt-[var(--gap-sm)] flex flex-wrap items-center justify-between gap-x-2 gap-y-1"
@@ -152,7 +183,7 @@ export function TodayCard({
               <Clock className="h-[var(--icon-sz)] w-[var(--icon-sz)]" />
             )}
           </div>
-          <div className="flex min-w-0 items-baseline gap-2">
+          <div className="flex min-w-0 items-baseline gap-1.5">
             <h1 className="truncate whitespace-nowrap text-[length:var(--text-shift)] font-bold leading-tight tabular-nums tracking-normal text-slate-950 dark:text-white">
               {formatShiftRange(shift)}
             </h1>
@@ -161,19 +192,50 @@ export function TodayCard({
                 • {formatHours(shift.hours)}h
               </span>
             )}
-            <button
-              id="btn-edit-shift"
-              type="button"
-              onClick={onOpenEditor}
-              title="Otwórz edytor zmiany (presety, notatka)"
-              className={`inline-flex h-[clamp(20px,3vmin,24px)] w-[clamp(20px,3vmin,24px)] shrink-0 items-center justify-center self-center rounded-md transition-colors duration-150 ${
-                override
-                  ? "bg-amber-500/15 text-amber-700 hover:bg-amber-500/25 dark:bg-amber-400/18 dark:text-amber-300 dark:hover:bg-amber-400/28"
-                  : "text-slate-500 hover:bg-slate-900/[0.06] hover:text-sky-600 dark:text-slate-300 dark:hover:bg-white/[0.08] dark:hover:text-cyan-300"
-              }`}
-            >
-              <Pencil className="h-[clamp(11px,1.7vmin,14px)] w-[clamp(11px,1.7vmin,14px)]" />
-            </button>
+            <div className="flex shrink-0 items-center gap-0.5 self-center">
+              <button
+                id="btn-edit-shift"
+                type="button"
+                onClick={onOpenEditor}
+                title="Edytuj godziny zmiany (presety)"
+                className={`inline-flex h-[clamp(20px,3vmin,24px)] w-[clamp(20px,3vmin,24px)] shrink-0 items-center justify-center rounded-md transition-colors duration-150 ${
+                  override
+                    ? "bg-amber-500/15 text-amber-700 hover:bg-amber-500/25 dark:bg-amber-400/18 dark:text-amber-300 dark:hover:bg-amber-400/28"
+                    : "text-slate-500 hover:bg-slate-900/[0.06] hover:text-sky-600 dark:text-slate-300 dark:hover:bg-white/[0.08] dark:hover:text-cyan-300"
+                }`}
+              >
+                <Pencil className="h-[clamp(11px,1.7vmin,14px)] w-[clamp(11px,1.7vmin,14px)]" />
+              </button>
+
+              <button
+                id="btn-open-note"
+                type="button"
+                onClick={onOpenNote}
+                title={
+                  noteText
+                    ? `Notatka: ${noteText} (N)`
+                    : "Dodaj krótką notatkę do dnia (N)"
+                }
+                aria-pressed={Boolean(noteText)}
+                className={`inline-flex h-[clamp(20px,3vmin,24px)] w-[clamp(20px,3vmin,24px)] shrink-0 items-center justify-center rounded-md transition-colors duration-150 ${
+                  noteText
+                    ? "bg-amber-500/18 text-amber-700 ring-1 ring-amber-500/35 hover:bg-amber-500/26 dark:bg-amber-400/20 dark:text-amber-300 dark:ring-amber-400/35 dark:hover:bg-amber-400/30"
+                    : "text-slate-500 hover:bg-slate-900/[0.06] hover:text-amber-600 dark:text-slate-300 dark:hover:bg-white/[0.08] dark:hover:text-amber-300"
+                }`}
+              >
+                <StickyNote className="h-[clamp(11px,1.7vmin,14px)] w-[clamp(11px,1.7vmin,14px)]" />
+              </button>
+
+              <button
+                id="btn-open-swap"
+                type="button"
+                onClick={onOpenSwap}
+                title="Z kim mogę się zamienić? (S)"
+                className="inline-flex h-[clamp(20px,3vmin,24px)] w-[clamp(20px,3vmin,24px)] shrink-0 items-center justify-center rounded-md text-slate-500 transition-colors duration-150 hover:bg-slate-900/[0.06] hover:text-sky-600 dark:text-slate-300 dark:hover:bg-white/[0.08] dark:hover:text-cyan-300"
+              >
+                <ArrowLeftRight className="h-[clamp(11px,1.7vmin,14px)] w-[clamp(11px,1.7vmin,14px)]" />
+              </button>
+            </div>
           </div>
         </div>
 
@@ -190,18 +252,6 @@ export function TodayCard({
             >
               {deltaLabel || "Edytowano"}
             </span>
-          )}
-
-          {override?.note && (
-            <button
-              id="override-note-indicator"
-              type="button"
-              onClick={onOpenEditor}
-              title={`Notatka: ${override.note}`}
-              className="flex h-[clamp(20px,3vmin,24px)] w-[clamp(20px,3vmin,24px)] items-center justify-center rounded-md bg-amber-500/12 text-amber-600 transition-colors duration-150 hover:bg-amber-500/20 dark:bg-amber-400/15 dark:text-amber-300"
-            >
-              <StickyNote className="h-[clamp(11px,1.7vmin,14px)] w-[clamp(11px,1.7vmin,14px)]" />
-            </button>
           )}
 
           {/* Status na żywo — wyświetlany WYŁĄCZNIE dla dzisiejszej daty */}
@@ -233,13 +283,28 @@ export function TodayCard({
         </div>
       </div>
 
+      {/* Subtelna 1-linijkowa kapsułka podglądu notatki (tylko gdy dzień ma notatkę — zero pustego miejsca bez niej) */}
+      {noteText && (
+        <button
+          id="day-note-preview"
+          type="button"
+          onClick={onOpenNote}
+          title={noteText}
+          className="mt-1.5 flex w-full min-w-0 items-center gap-1.5 rounded-lg border border-amber-500/25 bg-amber-500/[0.08] px-2 py-0.5 text-left text-[length:var(--text-2xs)] font-medium text-amber-800 transition-colors hover:bg-amber-500/[0.14] dark:border-amber-400/25 dark:bg-amber-400/[0.1] dark:text-amber-200 dark:hover:bg-amber-400/[0.16]"
+        >
+          <StickyNote className="h-3 w-3 shrink-0 text-amber-600 dark:text-amber-300" />
+          <span className="truncate whitespace-nowrap">{noteText}</span>
+        </button>
+      )}
+
       {/* Sekcja dwustronnego suwaka (07:00 – 22:00) lub przycisk "Dodaj zmianę" dla dnia WOLNE */}
       <div className="mt-[var(--gap-sm)] border-t border-slate-900/[0.07] pt-[var(--gap-sm)] dark:border-white/[0.08]">
         {isWorking ? (
           <>
             <div className="mb-1 flex items-center justify-between gap-2 text-[length:clamp(11px,1.65vmin,12.5px)]">
               <span
-                title={`Wolne stanowiska: 8–16 (${dayEntry.freeStations.morning8_16}) • 15–22 (${dayEntry.freeStations.evening15_22})`}
+                id="today-staffing-label"
+                title={staffingTooltip}
                 className="truncate whitespace-nowrap tabular-nums tracking-normal text-slate-600 dark:text-slate-300"
               >
                 <span className="compact-hide-sub">
@@ -248,8 +313,7 @@ export function TodayCard({
                 </span>
                 Stan.:{" "}
                 <strong className="font-semibold text-slate-900 dark:text-white">
-                  {dayEntry.freeStations.morning8_16}/
-                  {dayEntry.freeStations.evening15_22}
+                  {staffing.label}
                 </strong>
               </span>
 
@@ -301,13 +365,13 @@ export function TodayCard({
                 </button>
               )}
               <span
-                title={`Wolne stanowiska: 8–16 (${dayEntry.freeStations.morning8_16}) • 15–22 (${dayEntry.freeStations.evening15_22})`}
+                id="today-staffing-label"
+                title={staffingTooltip}
                 className="whitespace-nowrap text-[length:var(--text-xs)] tabular-nums tracking-normal text-slate-600 dark:text-slate-300"
               >
                 Stan.:{" "}
                 <strong className="font-semibold text-slate-900 dark:text-white">
-                  {dayEntry.freeStations.morning8_16}/
-                  {dayEntry.freeStations.evening15_22}
+                  {staffing.label}
                 </strong>
               </span>
             </div>
