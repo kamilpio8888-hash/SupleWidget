@@ -68,6 +68,32 @@ export function formatPaddedHour(hour: number): string {
   return `${String(whole).padStart(2, "0")}:${String(mins).padStart(2, "0")}`;
 }
 
+export function formatShortPaddedHour(hour: number): string {
+  const rounded = roundHalfHour(hour);
+  const whole = Math.floor(rounded);
+  const mins = Math.round((rounded - whole) * 60);
+  const hh = String(whole).padStart(2, "0");
+  return mins === 0 ? hh : `${hh}:${String(mins).padStart(2, "0")}`;
+}
+
+export function formatUniformShiftRange(
+  startHour: number | null,
+  endHour: number | null,
+  offLabel = "WOLNE"
+): string {
+  if (startHour === null || endHour === null) {
+    return offLabel;
+  }
+  return `${formatPaddedHour(startHour)}–${formatPaddedHour(endHour)}`;
+}
+
+export function formatShortPaddedShift(shift: ShiftEntry): string {
+  if (shift.type === "off" || shift.startHour === null || shift.endHour === null) {
+    return "WOLNE";
+  }
+  return `${formatShortPaddedHour(shift.startHour)}–${formatShortPaddedHour(shift.endHour)}`;
+}
+
 export function formatCompactHour(hour: number): string {
   const rounded = roundHalfHour(hour);
   const whole = Math.floor(rounded);
@@ -86,14 +112,14 @@ export function formatShiftRange(shift: ShiftEntry): string {
   if (shift.type === "off" || shift.startHour === null || shift.endHour === null) {
     return "Dzień wolny";
   }
-  return `${formatPaddedHour(shift.startHour)} – ${formatPaddedHour(shift.endHour)}`;
+  return formatUniformShiftRange(shift.startHour, shift.endHour, "Dzień wolny");
 }
 
 export function formatShiftSummary(shift: ShiftEntry): string {
   if (shift.type === "off" || shift.startHour === null || shift.endHour === null) {
     return "Dzień wolny • 0h";
   }
-  return `${formatPaddedHour(shift.startHour)} – ${formatPaddedHour(shift.endHour)} • ${formatHours(shift.hours)}h`;
+  return `${formatUniformShiftRange(shift.startHour, shift.endHour)} • ${formatHours(shift.hours)}h`;
 }
 
 export function formatShortName(fullName: string): string {

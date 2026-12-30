@@ -20,21 +20,34 @@
   --text-base: clamp(11px, 2.6vmin, 15.5px);
   --text-lg: clamp(12.5px, 3.1vmin, 20px);
   --text-kpi: clamp(14px, 3.8vmin, 25px);
-  --bar-h: clamp(9px, 2vh, 22px);
+  --bar-h: clamp(8px, 1.5vh, 16px);
   --icon-sz: clamp(12px, 2.3vmin, 17px);
   --thumb-sz: clamp(11px, 2.2vmin, 16px);
 }
 
-/* Zagęszczenie dla niskich okien (<= 500px wysokości) — ukrywamy tylko drugorzędne podpisy */
+/* Równomierne, delikatne zagęszczenie wszystkich 5 kart przy zmniejszaniu okna w pionie */
+@media (max-height: 580px) {
+  :root {
+    --pad-shell: clamp(4px, 0.9vh, 8px);
+    --pad-card-y: clamp(4px, 0.9vh, 8px);
+    --pad-tile-y: clamp(2px, 0.6vh, 6px);
+    --gap-main: clamp(3px, 0.75vh, 7px);
+    --gap-sm: clamp(2px, 0.5vh, 5px);
+    --header-h: clamp(28px, 5.4vh, 36px);
+    --bar-h: clamp(7px, 1.4vh, 12px);
+  }
+}
+
+/* Dodatkowe zagęszczenie poniżej 500px — ukrywamy tylko drugorzędne podpisy dekoracyjne */
 @media (max-height: 500px) {
   :root {
-    --pad-shell: clamp(4px, 0.85vh, 8px);
-    --pad-card-y: clamp(4px, 0.85vh, 7px);
-    --pad-tile-y: clamp(2px, 0.55vh, 5px);
-    --gap-main: clamp(3px, 0.7vh, 6px);
-    --gap-sm: clamp(2px, 0.45vh, 4px);
-    --header-h: clamp(28px, 5.8vh, 34px);
-    --bar-h: clamp(7px, 1.6vh, 13px);
+    --pad-shell: clamp(3px, 0.75vh, 6px);
+    --pad-card-y: clamp(3px, 0.75vh, 6px);
+    --pad-tile-y: clamp(2px, 0.45vh, 4px);
+    --gap-main: clamp(3px, 0.6vh, 5px);
+    --gap-sm: clamp(2px, 0.4vh, 4px);
+    --header-h: clamp(27px, 5.6vh, 32px);
+    --bar-h: clamp(7px, 1.3vh, 10px);
   }
 
   .compact-hide-sub {
@@ -42,14 +55,33 @@
   }
 }
 
-/* Bezpiecznik na ekstremalnie niskie okna (<= 360px wysokości) */
+/* Bezpiecznik dla bardzo niskiego okna (<= 450px wysokości) */
 .widget-scroll-safe {
   overflow: hidden;
 }
 
-@media (max-height: 360px) {
+@media (max-height: 450px) {
   .widget-scroll-safe {
     overflow-y: auto;
+  }
+}
+
+/* Dynamiczne skracanie zapisu godzin w wąskich kafelkach "Najbliższe 3 dni" (08:00–16:00 -> 08–16) */
+.upcoming-tile {
+  container-type: inline-size;
+}
+
+.upcoming-shift-short {
+  display: none;
+}
+
+@container (max-width: 112px) {
+  .upcoming-shift-full {
+    display: none;
+  }
+
+  .upcoming-shift-short {
+    display: inline;
   }
 }
 

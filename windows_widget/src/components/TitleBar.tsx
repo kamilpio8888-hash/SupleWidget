@@ -6,8 +6,6 @@ import {
   Minus,
   Moon,
   PanelRightClose,
-  Pin,
-  PinOff,
   RotateCcw,
   Sun,
   Upload,
@@ -26,8 +24,6 @@ interface TitleBarProps {
   onSelectTrainer: (name: string) => void;
   onUploadFile: (file: File) => void;
   onResetSchedule: () => void;
-  alwaysOnTop: boolean;
-  onToggleAlwaysOnTop: () => void;
   theme: "dark" | "light";
   onToggleTheme: () => void;
   expanded: boolean;
@@ -54,8 +50,6 @@ export function TitleBar({
   onSelectTrainer,
   onUploadFile,
   onResetSchedule,
-  alwaysOnTop,
-  onToggleAlwaysOnTop,
   theme,
   onToggleTheme,
   expanded,
@@ -104,14 +98,6 @@ export function TitleBar({
     }
     e.target.value = "";
   };
-
-  const pinTitle = inTauri
-    ? alwaysOnTop
-      ? "Odepnij z wierzchu"
-      : "Przypnij na wierzchu"
-    : alwaysOnTop
-    ? "Odepnij z wierzchu (zamknij okno Picture-in-Picture)"
-    : "Przypnij na wierzchu (okno Picture-in-Picture)";
 
   return (
     <header
@@ -207,7 +193,7 @@ export function TitleBar({
 
       {/* Środek: wskaźnik aktualnego miesiąca */}
       {!inTauri && (
-        <div className="hidden min-w-0 items-center justify-center min-[360px]:flex">
+        <div className="hidden min-w-0 items-center justify-center min-[340px]:flex">
           <span
             title={
               isCustomData
@@ -229,7 +215,7 @@ export function TitleBar({
         </div>
       )}
 
-      {/* Prawa strona: upload .xlsx, reset, pinezka (PiP / Always on Top), motyw, widok miesiąca */}
+      {/* Prawa strona: import Excela, (reset), motyw, widok miesiąca */}
       <div data-no-drag="true" className="flex shrink-0 items-center gap-0.5">
         <button
           id="btn-upload-xlsx"
@@ -252,25 +238,6 @@ export function TitleBar({
             <RotateCcw className="h-[var(--icon-sz)] w-[var(--icon-sz)]" />
           </button>
         )}
-
-        <button
-          id="btn-pin-top"
-          type="button"
-          onClick={onToggleAlwaysOnTop}
-          title={pinTitle}
-          aria-pressed={alwaysOnTop}
-          className={`flex h-[var(--btn-sz)] w-[var(--btn-sz)] items-center justify-center rounded-lg transition-colors ${
-            alwaysOnTop
-              ? "bg-sky-500/15 text-sky-600 ring-1 ring-sky-500/30 dark:bg-sky-400/20 dark:text-sky-300 dark:ring-sky-400/30"
-              : "text-slate-500 hover:bg-slate-900/[0.06] hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-slate-100"
-          }`}
-        >
-          {alwaysOnTop ? (
-            <PinOff className="h-[var(--icon-sz)] w-[var(--icon-sz)]" />
-          ) : (
-            <Pin className="h-[var(--icon-sz)] w-[var(--icon-sz)]" />
-          )}
-        </button>
 
         <button
           id="btn-toggle-theme"

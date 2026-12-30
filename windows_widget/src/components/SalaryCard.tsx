@@ -60,14 +60,16 @@ export function SalaryCard({
         : breakdownItems.join(" • ")
       : "";
 
+  const showBreakdown = calc.isConfigured && !hidden && Boolean(breakdownLine);
+
   return (
     <section
       aria-label="Szacowana wypłata"
       style={{ padding: "var(--pad-card)" }}
-      className="glass-card shrink-0 min-w-0 rounded-xl"
+      className="glass-card flex shrink-0 min-w-0 flex-col rounded-xl"
     >
       {/* Nagłówek karty + ikony Oko i Ustawienia */}
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex shrink-0 items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5">
           <Wallet className="h-[var(--icon-sz)] w-[var(--icon-sz)] shrink-0 text-emerald-500 dark:text-emerald-400" />
           <h2 className="truncate whitespace-nowrap text-[length:var(--text-xs)] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
@@ -107,44 +109,42 @@ export function SalaryCard({
         </div>
       </div>
 
-      {/* Główna kwota lub przycisk konfiguracji */}
-      <div className="mt-[var(--gap-sm)]">
-        {!calc.isConfigured ? (
-          <div className="flex items-center justify-between gap-2">
-            <button
-              id="btn-setup-salary"
-              type="button"
-              onClick={onOpenSettings}
-              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-sky-500/30 bg-sky-500/10 px-2.5 py-1 text-[length:var(--text-xs)] font-semibold text-sky-700 transition-colors hover:bg-sky-500/18 dark:border-sky-400/30 dark:bg-sky-400/12 dark:text-sky-300 dark:hover:bg-sky-400/20"
-            >
-              <Settings className="h-[var(--icon-sz)] w-[var(--icon-sz)]" />
-              Ustaw stawkę i premię
-            </button>
-            <span className="truncate whitespace-nowrap text-[length:var(--text-2xs)] text-slate-400 dark:text-slate-500">
-              {meta.month} {meta.year}
-            </span>
+      {/* Główna kwota lub przycisk konfiguracji — bez zbędnej pustej przestrzeni pod spodem */}
+      {!calc.isConfigured ? (
+        <div className="mt-[clamp(2px,0.5vh,6px)] flex items-center justify-between gap-2">
+          <button
+            id="btn-setup-salary"
+            type="button"
+            onClick={onOpenSettings}
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-sky-500/30 bg-sky-500/10 px-2.5 py-1 text-[length:var(--text-xs)] font-semibold text-sky-700 transition-colors hover:bg-sky-500/18 dark:border-sky-400/30 dark:bg-sky-400/12 dark:text-sky-300 dark:hover:bg-sky-400/20"
+          >
+            <Settings className="h-[var(--icon-sz)] w-[var(--icon-sz)]" />
+            Ustaw stawkę i premię
+          </button>
+          <span className="truncate whitespace-nowrap text-[length:var(--text-2xs)] text-slate-400 dark:text-slate-500">
+            {meta.month} {meta.year}
+          </span>
+        </div>
+      ) : (
+        <div className="mt-[clamp(2px,0.5vh,6px)] min-w-0">
+          <div
+            id="salary-total-amount"
+            className="truncate whitespace-nowrap text-[length:var(--text-kpi)] font-extrabold leading-none tracking-tight tabular-nums text-slate-950 dark:text-white"
+          >
+            {hidden ? "•••• zł" : formatPLN(calc.totalPay)}
           </div>
-        ) : (
-          <div className="min-w-0">
-            <div
-              id="salary-total-amount"
-              className="truncate whitespace-nowrap text-[length:var(--text-kpi)] font-extrabold leading-tight tracking-tight tabular-nums text-slate-950 dark:text-white"
-            >
-              {hidden ? "•••• zł" : formatPLN(calc.totalPay)}
-            </div>
 
-            {!hidden && breakdownLine && (
-              <p
-                id="salary-breakdown"
-                title={breakdownLine}
-                className="mt-0.5 truncate whitespace-nowrap text-[length:var(--text-2xs)] leading-snug tabular-nums text-slate-500 dark:text-slate-400"
-              >
-                {breakdownLine}
-              </p>
-            )}
-          </div>
-        )}
-      </div>
+          {showBreakdown && (
+            <p
+              id="salary-breakdown"
+              title={breakdownLine}
+              className="mt-1 truncate whitespace-nowrap text-[length:var(--text-2xs)] leading-tight tabular-nums text-slate-500 dark:text-slate-400"
+            >
+              {breakdownLine}
+            </p>
+          )}
+        </div>
+      )}
     </section>
   );
 }

@@ -6,12 +6,10 @@ import {
   useState,
   type DragEvent,
 } from "react";
-import { createPortal } from "react-dom";
 import {
   AlertCircle,
   CheckCircle2,
   FileSpreadsheet,
-  PinOff,
   X,
 } from "lucide-react";
 import rawSchedule from "./data/grafik.json";
@@ -46,12 +44,9 @@ import {
 } from "./utils/schedule";
 import {
   closeWidgetWindow,
-  copyStylesToWindow,
-  isDocumentPiPSupported,
   isTauriRuntime,
   minimizeWidgetWindow,
   setWidgetExpandedSize,
-  setWindowAlwaysOnTop,
 } from "./utils/window";
 import {
   getPersonSalary,
@@ -129,9 +124,6 @@ export function App() {
     loadInitialTrainer(initial.data)
   );
   const [theme, setTheme] = useState<"dark" | "light">(loadInitialTheme);
-  const [alwaysOnTop, setAlwaysOnTop] = useState<boolean>(false);
-  const [pipWindow, setPipWindow] = useState<Window | null>(null);
-  const [pipContainer, setPipContainer] = useState<HTMLElement | null>(null);
   const [expanded, setExpanded] = useState<boolean>(false);
   const [dayIndex, setDayIndex] = useState<number>(() =>
     getDefaultDayIndex(initial.data)
@@ -145,7 +137,6 @@ export function App() {
   const toastTimerRef = useRef<number | null>(null);
 
   const inTauri = useMemo(() => isTauriRuntime(), []);
-  const isPinned = inTauri ? alwaysOnTop : pipWindow !== null;
 
   const showToast = useCallback((nextToast: ToastMessage) => {
     setToast(nextToast);
@@ -167,12 +158,8 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    const title = `Grafik Trenerów — ${schedule.meta.month} ${schedule.meta.year}`;
-    document.title = title;
-    if (pipWindow && !pipWindow.closed) {
-      pipWindow.document.title = title;
-    }
-  }, [schedule.meta.month, schedule.meta.year, pipWindow]);
+    document.title = `Grafik Trenerów — ${schedule.meta.month} ${schedule.meta.year}`;
+  }, [schedule.meta.month, schedule.meta.year]);
 
   useEffect(() => {
     try {
@@ -189,32 +176,12 @@ export function App() {
     } else {
       root.classList.remove("dark");
     }
-    if (pipWindow && !pipWindow.closed) {
-      pipWindow.document.documentElement.classList.toggle(
-        "dark",
-        theme === "dark"
-      );
-    }
     try {
       localStorage.setItem(STORAGE_THEME_KEY, theme);
     } catch {
       // ignore
     }
-  }, [theme, pipWindow]);
-
-  // Zamknij okno PiP przy zamykaniu głównej karty
-  useEffect(() => {
-    if (!pipWindow) return;
-    const handleUnload = () => {
-      try {
-        if (!pipWindow.closed) pipWindow.close();
-      } catch {
-        // ignore
-      }
-    };
-    window.addEventListener("pagehide", handleUnload);
-    return () => window.removeEventListener("pagehide", handleUnload);
-  }, [pipWindow]);
+  }, [theme]);
 
   const updateOverrides = useCallback(
     (updater: (prev: OverridesMap) => OverridesMap) => {
@@ -315,74 +282,13 @@ export function App() {
     [handleImportFile]
   );
 
-  const handleToggleAlwaysOnTop = useCallback(async () => {
-    if (inTauri) {
-      setAlwaysOnTop((prev) => {
-        const next = !prev;
-        void setWindowAlwaysOnTop(next);
-        return next;
-      });
-      return;
-    }
-
-    // Tryb przeglądarkowy: Document Picture-in-Picture (Zawsze na wierzchu)
-    if (pipWindow && !pipWindow.closed) {
-      pipWindow.close();
-      setPipContainer(null);
-      setPipWindow(null);
-      return;
-    }
-
-    if (!isDocumentPiPSupported() || !window.documentPictureInPicture) {
-      showToast({
-        kind: "error",
-        text: "Twoja przeglądarka nie obsługuje Document Picture-in-Picture (użyj Chrome lub Edge).",
-      });
-      return;
-    }
-
-    try {
-      const win = await window.documentPictureInPicture.requestWindow({
-        width: 380,
-        height: 520,
-      });
-
-      win.document.title = document.title;
-      win.document.documentElement.lang = "pl";
-      win.document.documentElement.classList.toggle("dark", theme === "dark");
-      copyStylesToWindow(document, win.document);
-
-      win.document.body.className =
-        "m-0 p-0 bg-transparent select-none antialiased";
-      const mountEl = win.document.createElement("div");
-      mountEl.id = "pip-root";
-      mountEl.style.width = "100%";
-      mountEl.style.height = "100%";
-      win.document.body.appendChild(mountEl);
-
-      win.addEventListener("pagehide", () => {
-        setPipContainer(null);
-        setPipWindow(null);
-      });
-
-      setPipWindow(win);
-      setPipContainer(mountEl);
-    } catch (err) {
-      const msg =
-        err instanceof Error
-          ? err.message
-          : "Nie udało się otworzyć okna Picture-in-Picture.";
-      showToast({ kind: "error", text: msg });
-    }
-  }, [inTauri, pipWindow, theme, showToast]);
-
   const handleToggleExpanded = useCallback(() => {
     setExpanded((prev) => {
       const next = !prev;
-      void setWidgetExpandedSize(next, pipWindow);
+      void setWidgetExpandedSize(next);
       return next;
     });
-  }, [pipWindow]);
+  }, []);
 
   const handlePrevDay = useCallback(() => {
     setDayIndex((prev) => Math.max(0, prev - 1));
@@ -401,7 +307,6 @@ export function App() {
   );
 
   useEffect(() => {
-    const targetWin = pipWindow && !pipWindow.closed ? pipWindow : window;
     function onKeyDown(e: KeyboardEvent) {
       if (editorOpen || salaryModalOpen) return;
       const target = e.target as HTMLElement | null;
@@ -419,9 +324,9 @@ export function App() {
         handleNextDay();
       }
     }
-    targetWin.addEventListener("keydown", onKeyDown);
-    return () => targetWin.removeEventListener("keydown", onKeyDown);
-  }, [editorOpen, salaryModalOpen, pipWindow, handlePrevDay, handleNextDay]);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [editorOpen, salaryModalOpen, handlePrevDay, handleNextDay]);
 
   const trainerNames = useMemo(
     () => schedule.trainers.map((t) => t.name),
@@ -786,8 +691,6 @@ export function App() {
           onSelectTrainer={setSelectedTrainer}
           onUploadFile={(f) => void handleImportFile(f)}
           onResetSchedule={handleResetSchedule}
-          alwaysOnTop={isPinned}
-          onToggleAlwaysOnTop={() => void handleToggleAlwaysOnTop()}
           theme={theme}
           onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
           expanded={expanded}
@@ -806,9 +709,9 @@ export function App() {
     );
   }
 
-  // Tryb przeglądarkowy offline (GrafikWWA.html / Edge --app / Document PiP)
+  // Tryb przeglądarkowy offline (GrafikWWA.html / Edge --app)
   // Płynny layout zawsze wypełniający 100% szerokości i wysokości okna.
-  const browserWidget = (
+  return (
     <div
       onDragEnter={handleDragEnter}
       onDragOver={handleDragOver}
@@ -829,8 +732,6 @@ export function App() {
         onSelectTrainer={setSelectedTrainer}
         onUploadFile={(f) => void handleImportFile(f)}
         onResetSchedule={handleResetSchedule}
-        alwaysOnTop={isPinned}
-        onToggleAlwaysOnTop={() => void handleToggleAlwaysOnTop()}
         theme={theme}
         onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
         expanded={expanded}
@@ -847,44 +748,6 @@ export function App() {
       {toastBanner}
     </div>
   );
-
-  if (pipContainer && pipWindow && !pipWindow.closed) {
-    return (
-      <>
-        <div
-          className={`flex h-screen w-full items-center justify-center p-4 text-slate-900 dark:text-slate-100 ${
-            theme === "dark"
-              ? "bg-[linear-gradient(160deg,_#151923_0%,_#0d111a_100%)]"
-              : "bg-[linear-gradient(160deg,_#f8fafc_0%,_#edf2f7_100%)]"
-          }`}
-        >
-          <div className="glass-card flex max-w-xs flex-col items-center rounded-2xl px-6 py-6 text-center">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500/15 text-sky-600 ring-1 ring-sky-500/25 dark:bg-sky-400/15 dark:text-sky-300">
-              <PinOff className="h-5 w-5" />
-            </div>
-            <h2 className="mt-3 text-sm font-bold text-slate-900 dark:text-white">
-              Widget przypięty na wierzchu
-            </h2>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Grafik działa teraz w pływającym oknie Picture-in-Picture nad innymi aplikacjami.
-            </p>
-            <button
-              id="btn-return-from-pip"
-              type="button"
-              onClick={() => void handleToggleAlwaysOnTop()}
-              className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-sky-500 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-sky-600 dark:bg-sky-400 dark:text-slate-950 dark:hover:bg-sky-300"
-            >
-              <PinOff className="h-3.5 w-3.5" />
-              Przywróć do tego okna
-            </button>
-          </div>
-        </div>
-        {createPortal(browserWidget, pipContainer)}
-      </>
-    );
-  }
-
-  return browserWidget;
 }
 
 export default App;

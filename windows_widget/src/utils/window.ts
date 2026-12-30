@@ -12,70 +12,13 @@ export function isTauriRuntime(): boolean {
   );
 }
 
-export function isDocumentPiPSupported(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    "documentPictureInPicture" in window &&
-    Boolean(window.documentPictureInPicture?.requestWindow)
-  );
-}
-
-export function copyStylesToWindow(
-  sourceDoc: Document,
-  targetDoc: Document
-): void {
-  // 1. Kopiuj inline <style> (kluczowe dla vite-plugin-singlefile i Vite dev)
-  const inlineStyles = Array.from(sourceDoc.querySelectorAll("style"));
-  for (const styleEl of inlineStyles) {
-    const clone = targetDoc.createElement("style");
-    clone.textContent = styleEl.textContent;
-    targetDoc.head.appendChild(clone);
-  }
-
-  // 2. Kopiuj reguły z document.styleSheets (dla zewnętrznych arkuszy lub dodatkowych stylów)
-  for (const sheet of Array.from(sourceDoc.styleSheets)) {
-    // Pomijamy <style>, które już skopiowaliśmy powyżej
-    if (sheet.ownerNode instanceof HTMLStyleElement) continue;
-    try {
-      const cssRules = Array.from(sheet.cssRules)
-        .map((rule) => rule.cssText)
-        .join("\n");
-      if (cssRules) {
-        const style = targetDoc.createElement("style");
-        style.textContent = cssRules;
-        targetDoc.head.appendChild(style);
-      }
-    } catch {
-      if (sheet.href) {
-        const link = targetDoc.createElement("link");
-        link.rel = "stylesheet";
-        link.href = sheet.href;
-        targetDoc.head.appendChild(link);
-      }
-    }
-  }
-}
-
-export async function setWindowAlwaysOnTop(pinned: boolean): Promise<void> {
-  if (!isTauriRuntime()) return;
-  try {
-    await getCurrentWindow().setAlwaysOnTop(pinned);
-  } catch (err) {
-    console.warn("setAlwaysOnTop failed:", err);
-  }
-}
-
-export async function setWidgetExpandedSize(
-  expanded: boolean,
-  targetWindow?: Window | null
-): Promise<void> {
+export async function setWidgetExpandedSize(expanded: boolean): Promise<void> {
   if (!isTauriRuntime()) {
-    const win = targetWindow ?? window;
     const target = expanded ? BROWSER_EXPANDED_SIZE : BROWSER_COMPACT_SIZE;
     try {
-      win.resizeTo(target.width, target.height);
+      window.resizeTo(target.width, target.height);
     } catch {
-      // Przeglądarka może zablokować zmianę rozmiaru — responsywny układ dopasuje się automatycznie
+      // Przeglądarka może zablokować zmianę rozmiaru — płynny layout dopasuje się automatycznie
     }
     return;
   }
