@@ -23,6 +23,7 @@ interface ShiftEditorModalProps {
   currentShift: ShiftEntry;
   originalShift: ShiftEntry;
   existingOverride: ShiftOverride | null;
+  scale?: number;
   onSave: (payload: {
     startHour: number | null;
     endHour: number | null;
@@ -50,6 +51,7 @@ export function ShiftEditorModal({
   currentShift,
   originalShift,
   existingOverride,
+  scale = 1,
   onSave,
   onRestore,
   onClose,
@@ -114,6 +116,8 @@ export function ShiftEditorModal({
     }
   };
 
+  const modalZoom = Math.max(0.55, Math.min(1, scale));
+
   return (
     <div
       ref={backdropRef}
@@ -124,11 +128,12 @@ export function ShiftEditorModal({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="absolute inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm"
     >
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-[332px] overflow-hidden rounded-2xl border border-slate-900/12 bg-white/95 shadow-2xl backdrop-blur-2xl dark:border-white/12 dark:bg-slate-900/95"
+        style={modalZoom < 0.999 ? { zoom: modalZoom } : undefined}
+        className="w-full max-w-[332px] max-h-full overflow-y-auto rounded-2xl border border-slate-900/12 bg-white/95 shadow-2xl backdrop-blur-2xl dark:border-white/12 dark:bg-slate-900/95"
       >
         {/* Nagłówek */}
         <div className="flex items-center justify-between border-b border-slate-900/[0.08] px-3.5 py-2.5 dark:border-white/[0.08]">

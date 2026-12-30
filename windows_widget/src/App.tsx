@@ -68,8 +68,10 @@ import { CoworkersTimeline } from "./components/CoworkersTimeline";
 import { UpcomingStrip } from "./components/UpcomingStrip";
 import { FooterStats } from "./components/FooterStats";
 import { SalaryCard } from "./components/SalaryCard";
+import { SalaryModal } from "./components/SalaryModal";
 import { MonthView } from "./components/MonthView";
 import { ShiftEditorModal } from "./components/ShiftEditorModal";
+import { useViewportScale } from "./hooks/useViewportScale";
 
 const defaultSchedule = rawSchedule as ScheduleData;
 
@@ -136,14 +138,24 @@ export function App() {
     getDefaultDayIndex(initial.data)
   );
   const [editorOpen, setEditorOpen] = useState<boolean>(false);
+  const [salaryModalOpen, setSalaryModalOpen] = useState<boolean>(false);
   const [isDraggingFile, setIsDraggingFile] = useState<boolean>(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
   const dragDepthRef = useRef(0);
   const toastTimerRef = useRef<number | null>(null);
+  const browserContentRef = useRef<HTMLDivElement>(null);
 
   const inTauri = useMemo(() => isTauriRuntime(), []);
   const isPinned = inTauri ? alwaysOnTop : pipWindow !== null;
+  const activeBrowserWindow = pipWindow && !pipWindow.closed ? pipWindow : window;
+
+  const viewportScale = useViewportScale({
+    enabled: !inTauri,
+    expanded,
+    targetWindow: activeBrowserWindow,
+    contentRef: browserContentRef,
+  });
 
   const showToast = useCallback((nextToast: ToastMessage) => {
     setToast(nextToast);
@@ -239,6 +251,7 @@ export function App() {
         );
         setDayIndex(getDefaultDayIndex(parsed));
         setEditorOpen(false);
+        setSalaryModalOpen(false);
         showToast({
           kind: "success",
           text: `Wczytano grafik: ${parsed.meta.month} ${parsed.meta.year} (${parsed.days.length} dni)`,
@@ -265,6 +278,7 @@ export function App() {
     );
     setDayIndex(getDefaultDayIndex(defaultSchedule));
     setEditorOpen(false);
+    setSalaryModalOpen(false);
     showToast({
       kind: "success",
       text: `Przywrócono domyślny grafik (${defaultSchedule.meta.month} ${defaultSchedule.meta.year})`,
@@ -399,7 +413,7 @@ export function App() {
   useEffect(() => {
     const targetWin = pipWindow && !pipWindow.closed ? pipWindow : window;
     function onKeyDown(e: KeyboardEvent) {
-      if (editorOpen) return;
+      if (editorOpen || salaryModalOpen) return;
       const target = e.target as HTMLElement | null;
       if (
         target &&
@@ -417,7 +431,7 @@ export function App() {
     }
     targetWin.addEventListener("keydown", onKeyDown);
     return () => targetWin.removeEventListener("keydown", onKeyDown);
-  }, [editorOpen, pipWindow, handlePrevDay, handleNextDay]);
+  }, [editorOpen, salaryModalOpen, pipWindow, handlePrevDay, handleNextDay]);
 
   const trainerNames = useMemo(
     () => schedule.trainers.map((t) => t.name),
@@ -568,6 +582,40 @@ export function App() {
     });
   }, [activeTrainer, currentDay.date, originalShift.raw, updateOverrides, showToast]);
 
+  const activeSalaryConfig = useMemo(
+    () => getPersonSalary(salaryMap, activeTrainer),
+    [salaryMap, activeTrainer]
+  );
+
+  const handleSaveSalaryConfig = useCallback(
+    (nextConfig: PersonSalaryConfig) => {
+      setSalaryMap((prev) => {
+        const nextMap: SalaryConfigMap = {
+          ...prev,
+          [activeTrainer]: nextConfig,
+        };
+        saveSalaryMap(nextMap);
+        return nextMap;
+      });
+      setSalaryModalOpen(false);
+      showToast({
+        kind: "success",
+        text: "Zapisano stawkę i premię",
+      });
+    },
+    [activeTrainer, showToast]
+  );
+
+  const handleToggleSalaryHidden = useCallback(() => {
+    setSalaryHidden((prev) => {
+      const next = !prev;
+      saveSalaryHidden(next);
+      return next;
+    });
+  }, []);
+
+  const activeModalScale = inTauri ? 1 : viewportScale.scale;
+
   const editorModal = editorOpen && (
     <ShiftEditorModal
       meta={schedule.meta}
@@ -575,16 +623,29 @@ export function App() {
       currentShift={currentShift}
       originalShift={originalShift}
       existingOverride={currentOverride}
+      scale={activeModalScale}
       onSave={handleSaveEditor}
       onRestore={handleRestoreDay}
       onClose={() => setEditorOpen(false)}
     />
   );
 
+  const salaryModal = salaryModalOpen && (
+    <SalaryModal
+      meta={schedule.meta}
+      selectedTrainer={activeTrainer}
+      totalHours={effectiveStats.totalHours}
+      config={activeSalaryConfig}
+      scale={activeModalScale}
+      onSave={handleSaveSalaryConfig}
+      onClose={() => setSalaryModalOpen(false)}
+    />
+  );
+
   const dragOverlay = isDraggingFile && (
     <div
       id="dropzone-overlay"
-      className="pointer-events-none absolute inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-md transition-opacity"
+      className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-md transition-opacity"
     >
       <div className="flex max-w-xs flex-col items-center rounded-2xl border-2 border-dashed border-sky-400/80 bg-slate-900/90 px-6 py-6 text-center shadow-2xl">
         <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/35">
@@ -626,33 +687,6 @@ export function App() {
       </button>
     </div>
   );
-
-  const activeSalaryConfig = useMemo(
-    () => getPersonSalary(salaryMap, activeTrainer),
-    [salaryMap, activeTrainer]
-  );
-
-  const handleUpdateSalaryConfig = useCallback(
-    (nextConfig: PersonSalaryConfig) => {
-      setSalaryMap((prev) => {
-        const nextMap: SalaryConfigMap = {
-          ...prev,
-          [activeTrainer]: nextConfig,
-        };
-        saveSalaryMap(nextMap);
-        return nextMap;
-      });
-    },
-    [activeTrainer]
-  );
-
-  const handleToggleSalaryHidden = useCallback(() => {
-    setSalaryHidden((prev) => {
-      const next = !prev;
-      saveSalaryHidden(next);
-      return next;
-    });
-  }, []);
 
   if (inTauri) {
     return (
@@ -738,13 +772,12 @@ export function App() {
 
             <SalaryCard
               meta={schedule.meta}
-              selectedTrainer={activeTrainer}
               baseHours={baseTrainerSummary.totalHours}
               totalHours={effectiveStats.totalHours}
               config={activeSalaryConfig}
               hidden={salaryHidden}
               onToggleHidden={handleToggleSalaryHidden}
-              onUpdateConfig={handleUpdateSalaryConfig}
+              onOpenSettings={() => setSalaryModalOpen(true)}
             />
           </div>
 
@@ -764,6 +797,7 @@ export function App() {
         </main>
 
         {editorModal}
+        {salaryModal}
         {dragOverlay}
         {toastBanner}
       </div>
@@ -771,17 +805,12 @@ export function App() {
   }
 
   // Tryb przeglądarkowy offline (GrafikWWA.html / Edge --app / Document PiP)
-  const browserWidget = (
+  // Zawartość naturalnej wielkości mierzona przez ResizeObserver i proporcjonalnie skalowana w obu osiach.
+  const browserContent = (
     <div
-      onDragEnter={handleDragEnter}
-      onDragOver={handleDragOver}
-      onDragLeave={handleDragLeave}
-      onDrop={handleDrop}
-      className={`relative flex h-screen w-full flex-col text-slate-900 transition-colors duration-200 dark:text-slate-100 ${
-        theme === "dark"
-          ? "bg-[linear-gradient(160deg,_#151923_0%,_#0d111a_100%)]"
-          : "bg-[linear-gradient(160deg,_#f8fafc_0%,_#edf2f7_100%)]"
-      }`}
+      ref={browserContentRef}
+      style={{ width: `${viewportScale.baseWidth}px` }}
+      className="flex flex-col"
     >
       <TitleBar
         inTauri={false}
@@ -802,20 +831,18 @@ export function App() {
         onClose={() => void closeWidgetWindow()}
       />
 
-      <main className="min-h-0 flex-1 overflow-y-auto">
+      <main className="w-full">
         <div
-          className={`mx-auto flex min-h-full w-full ${
+          className={
             expanded
-              ? "max-w-5xl flex-col min-[720px]:flex-row"
-              : "max-w-xl flex-col"
-          }`}
+              ? "flex w-full flex-row items-stretch"
+              : "flex w-full flex-col"
+          }
         >
           {/* Lewy / główny panel dzienny */}
           <div
-            className={`flex flex-col gap-2.5 p-2.5 sm:p-3.5 ${
-              expanded
-                ? "w-full shrink-0 min-[720px]:w-[348px] lg:w-[376px]"
-                : "w-full flex-1"
+            className={`flex flex-col gap-2.5 p-3 ${
+              expanded ? "w-[356px] shrink-0" : "w-full"
             }`}
           >
             <TodayCard
@@ -866,17 +893,16 @@ export function App() {
 
             <SalaryCard
               meta={schedule.meta}
-              selectedTrainer={activeTrainer}
               baseHours={baseTrainerSummary.totalHours}
               totalHours={effectiveStats.totalHours}
               config={activeSalaryConfig}
               hidden={salaryHidden}
               onToggleHidden={handleToggleSalaryHidden}
-              onUpdateConfig={handleUpdateSalaryConfig}
+              onOpenSettings={() => setSalaryModalOpen(true)}
             />
           </div>
 
-          {/* Prawy / dolny panel: responsywny widok miesiąca */}
+          {/* Prawy panel: widok miesiąca skalowany razem z widgetem */}
           {expanded && (
             <MonthView
               inTauri={false}
@@ -892,8 +918,63 @@ export function App() {
           )}
         </div>
       </main>
+    </div>
+  );
+
+  const browserWidget = (
+    <div
+      onDragEnter={handleDragEnter}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+      className={`relative flex h-screen w-screen flex-col items-center justify-start text-slate-900 transition-colors duration-200 dark:text-slate-100 ${
+        viewportScale.needsScroll ? "overflow-auto" : "overflow-hidden"
+      } ${
+        theme === "dark"
+          ? "bg-[linear-gradient(160deg,_#151923_0%,_#0d111a_100%)]"
+          : "bg-[linear-gradient(160deg,_#f8fafc_0%,_#edf2f7_100%)]"
+      }`}
+    >
+      {viewportScale.supportsZoom ? (
+        <div
+          id="widget-scale-stage"
+          data-viewport-scale={viewportScale.scale}
+          style={
+            viewportScale.scale < 0.999
+              ? { zoom: viewportScale.scale }
+              : undefined
+          }
+          className="shrink-0"
+        >
+          {browserContent}
+        </div>
+      ) : (
+        <div
+          id="widget-scale-stage"
+          data-viewport-scale={viewportScale.scale}
+          style={{
+            width: `${viewportScale.baseWidth * viewportScale.scale}px`,
+            height:
+              viewportScale.naturalHeight > 0
+                ? `${viewportScale.naturalHeight * viewportScale.scale}px`
+                : undefined,
+          }}
+          className="relative shrink-0"
+        >
+          <div
+            style={{
+              width: `${viewportScale.baseWidth}px`,
+              transform: `scale(${viewportScale.scale})`,
+              transformOrigin: "top left",
+            }}
+          >
+            {browserContent}
+          </div>
+        </div>
+      )}
 
       {editorModal}
+      {salaryModal}
       {dragOverlay}
       {toastBanner}
     </div>

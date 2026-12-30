@@ -3,15 +3,9 @@ import { roundHalfHour } from "./schedule";
 export const STORAGE_SALARY_KEY = "grafik_wwa_salary_v1";
 export const STORAGE_SALARY_HIDDEN_KEY = "grafik_wwa_salary_hidden";
 
-export type SalaryMode = "hourly" | "fixed";
-export type OvertimeMultiplier = 1 | 1.5 | 2;
-
 export interface PersonSalaryConfig {
-  mode: SalaryMode;
+  /** Stała stawka godzinowa (zł/h) zapisywana na stałe dla osoby */
   hourlyRate: number;
-  overtimeMultiplier: OvertimeMultiplier;
-  baseSalary: number;
-  overtimeRate: number;
   /** Premie miesięczne w formacie { "2027-01": 500, "2027-02": 300 } */
   bonuses: Record<string, number>;
 }
@@ -19,11 +13,7 @@ export interface PersonSalaryConfig {
 export type SalaryConfigMap = Record<string, PersonSalaryConfig>;
 
 export const DEFAULT_PERSON_SALARY: PersonSalaryConfig = {
-  mode: "hourly",
   hourlyRate: 0,
-  overtimeMultiplier: 1.5,
-  baseSalary: 0,
-  overtimeRate: 0,
   bonuses: {},
 };
 
@@ -59,41 +49,32 @@ export function formatRateShort(rate: number): string {
   return `${spacedInt},${trimmedDec}`;
 }
 
-export function sanitizeMultiplier(val: unknown): OvertimeMultiplier {
-  if (val === 1 || val === 1.5 || val === 2) return val;
-  return 1.5;
-}
-
 function parsePersonSalaryConfig(raw: unknown): PersonSalaryConfig {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-    return { ...DEFAULT_PERSON_SALARY, bonuses: {} };
+    return { hourlyRate: 0, bonuses: {} };
   }
-  const obj = raw as Partial<PersonSalaryConfig>;
+  const obj = raw as Record<string, unknown>;
   const bonuses: Record<string, number> = {};
-  if (obj.bonuses && typeof obj.bonuses === "object" && !Array.isArray(obj.bonuses)) {
-    for (const [k, v] of Object.entries(obj.bonuses)) {
+  if (
+    obj.bonuses &&
+    typeof obj.bonuses === "object" &&
+    !Array.isArray(obj.bonuses)
+  ) {
+    for (const [k, v] of Object.entries(obj.bonuses as Record<string, unknown>)) {
       if (typeof v === "number" && Number.isFinite(v) && v >= 0) {
         bonuses[k] = Math.round(v * 100) / 100;
       }
     }
   }
+  const hourlyRate =
+    typeof obj.hourlyRate === "number" &&
+    Number.isFinite(obj.hourlyRate) &&
+    obj.hourlyRate >= 0
+      ? Math.round(obj.hourlyRate * 100) / 100
+      : 0;
+
   return {
-    mode: obj.mode === "fixed" ? "fixed" : "hourly",
-    hourlyRate:
-      typeof obj.hourlyRate === "number" && Number.isFinite(obj.hourlyRate) && obj.hourlyRate >= 0
-        ? Math.round(obj.hourlyRate * 100) / 100
-        : 0,
-    overtimeMultiplier: sanitizeMultiplier(obj.overtimeMultiplier),
-    baseSalary:
-      typeof obj.baseSalary === "number" && Number.isFinite(obj.baseSalary) && obj.baseSalary >= 0
-        ? Math.round(obj.baseSalary * 100) / 100
-        : 0,
-    overtimeRate:
-      typeof obj.overtimeRate === "number" &&
-      Number.isFinite(obj.overtimeRate) &&
-      obj.overtimeRate >= 0
-        ? Math.round(obj.overtimeRate * 100) / 100
-        : 0,
+    hourlyRate,
     bonuses,
   };
 }
@@ -107,7 +88,9 @@ export function loadSalaryMap(): SalaryConfigMap {
       return {};
     }
     const clean: SalaryConfigMap = {};
-    for (const [person, cfg] of Object.entries(parsed as Record<string, unknown>)) {
+    for (const [person, cfg] of Object.entries(
+      parsed as Record<string, unknown>
+    )) {
       clean[person] = parsePersonSalaryConfig(cfg);
     }
     return clean;
@@ -128,7 +111,7 @@ export function getPersonSalary(
   map: SalaryConfigMap,
   personName: string
 ): PersonSalaryConfig {
-  return map[personName] ?? { ...DEFAULT_PERSON_SALARY, bonuses: {} };
+  return map[personName] ?? { hourlyRate: 0, bonuses: {} };
 }
 
 export function loadSalaryHidden(): boolean {
@@ -150,9 +133,10 @@ export function saveSalaryHidden(hidden: boolean): void {
 export interface SalaryCalculationResult {
   isConfigured: boolean;
   totalPay: number;
-  basePay: number;
+  overtimeHours: number;
   overtimePay: number;
   bonusPay: number;
+  hourlyRate: number;
 }
 
 export function calculateEstimatedSalary(params: {
@@ -162,65 +146,32 @@ export function calculateEstimatedSalary(params: {
   totalHours: number;
 }): SalaryCalculationResult {
   const { config, monthKey, baseHours, totalHours } = params;
-  const overtimeHours = roundHalfHour(totalHours - baseHours);
+  const hourlyRate = Math.max(0, config.hourlyRate);
   const bonusPay = Math.max(0, config.bonuses[monthKey] ?? 0);
+  const overtimeHours = roundHalfHour(totalHours - baseHours);
+  const isConfigured = hourlyRate > 0 || bonusPay > 0;
 
-  if (config.mode === "hourly") {
-    const rate = Math.max(0, config.hourlyRate);
-    const isConfigured = rate > 0 || bonusPay > 0;
-    if (!isConfigured) {
-      return {
-        isConfigured: false,
-        totalPay: 0,
-        basePay: 0,
-        overtimePay: 0,
-        bonusPay: 0,
-      };
-    }
-
-    if (overtimeHours > 0) {
-      const basePay = baseHours * rate;
-      const overtimePay = overtimeHours * rate * config.overtimeMultiplier;
-      return {
-        isConfigured: true,
-        basePay,
-        overtimePay,
-        bonusPay,
-        totalPay: basePay + overtimePay + bonusPay,
-      };
-    }
-
-    // Mniej lub tyle samo godzin co w grafiku: łącznie_godziny * stawka + premia
-    const basePay = Math.max(0, totalHours) * rate;
-    return {
-      isConfigured: true,
-      basePay,
-      overtimePay: 0,
-      bonusPay,
-      totalPay: basePay + bonusPay,
-    };
-  }
-
-  // Tryb: Stała podstawa + nadgodziny
-  const baseSalary = Math.max(0, config.baseSalary);
-  const otRate = Math.max(0, config.overtimeRate);
-  const isConfigured = baseSalary > 0 || otRate > 0 || bonusPay > 0;
   if (!isConfigured) {
     return {
       isConfigured: false,
       totalPay: 0,
-      basePay: 0,
+      overtimeHours,
       overtimePay: 0,
       bonusPay: 0,
+      hourlyRate: 0,
     };
   }
 
-  const overtimePay = Math.max(0, overtimeHours) * otRate;
+  const totalPay = Math.max(0, totalHours) * hourlyRate + bonusPay;
+  const overtimePay =
+    overtimeHours > 0 && hourlyRate > 0 ? overtimeHours * hourlyRate : 0;
+
   return {
     isConfigured: true,
-    basePay: baseSalary,
+    totalPay,
+    overtimeHours,
     overtimePay,
     bonusPay,
-    totalPay: baseSalary + overtimePay + bonusPay,
+    hourlyRate,
   };
 }

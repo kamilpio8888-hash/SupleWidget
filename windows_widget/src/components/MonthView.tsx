@@ -87,7 +87,7 @@ export function MonthView({
       className={
         inTauri
           ? "flex h-full flex-1 flex-col border-l border-slate-900/[0.07] p-3.5 dark:border-white/[0.07]"
-          : "flex min-w-0 flex-1 flex-col border-t border-slate-900/[0.07] p-3 sm:p-4 min-[720px]:border-t-0 min-[720px]:border-l dark:border-white/[0.07]"
+          : "flex min-w-0 flex-1 flex-col border-l border-slate-900/[0.07] p-3.5 dark:border-white/[0.07]"
       }
     >
       {/* Nagłówek widoku miesiąca */}
