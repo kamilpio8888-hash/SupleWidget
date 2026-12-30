@@ -6,6 +6,11 @@ import type {
   ShiftType,
 } from "../types/schedule";
 import { formatDecimalHour, roundHalfHour } from "./schedule";
+import {
+  safeStorageGet,
+  safeStorageRemove,
+  safeStorageSet,
+} from "./storage";
 
 export const LEGACY_STORAGE_OVERRIDES_KEY = "grafik_wwa_overrides";
 export const STORAGE_OVERRIDES_KEY = "grafik_wwa_overrides_v2";
@@ -128,14 +133,10 @@ function parseSingleOverride(val: unknown): ShiftOverride | null {
  * z `grafik_wwa_overrides_v2`, gdzie każdy klucz ma postać `${personName}__${date}`.
  */
 export function loadOverrides(): OverridesMap {
-  try {
-    localStorage.removeItem(LEGACY_STORAGE_OVERRIDES_KEY);
-  } catch {
-    // ignore
-  }
+  safeStorageRemove(LEGACY_STORAGE_OVERRIDES_KEY);
 
   try {
-    const raw = localStorage.getItem(STORAGE_OVERRIDES_KEY);
+    const raw = safeStorageGet(STORAGE_OVERRIDES_KEY);
     if (!raw) return {};
     const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
@@ -158,16 +159,23 @@ export function loadOverrides(): OverridesMap {
   }
 }
 
-export function saveOverrides(overrides: OverridesMap): void {
+export function saveOverrides(overrides: OverridesMap): boolean {
+  safeStorageRemove(LEGACY_STORAGE_OVERRIDES_KEY);
   try {
-    localStorage.removeItem(LEGACY_STORAGE_OVERRIDES_KEY);
     if (Object.keys(overrides).length === 0) {
-      localStorage.removeItem(STORAGE_OVERRIDES_KEY);
-    } else {
-      localStorage.setItem(STORAGE_OVERRIDES_KEY, JSON.stringify(overrides));
+      safeStorageRemove(STORAGE_OVERRIDES_KEY);
+      return true;
     }
+    const ok = safeStorageSet(STORAGE_OVERRIDES_KEY, JSON.stringify(overrides));
+    if (!ok) {
+      console.warn(
+        "Nie udało się zapisać poprawek grafiku w localStorage."
+      );
+    }
+    return ok;
   } catch (err) {
     console.warn("Nie udało się zapisać poprawek grafiku w localStorage:", err);
+    return false;
   }
 }
 

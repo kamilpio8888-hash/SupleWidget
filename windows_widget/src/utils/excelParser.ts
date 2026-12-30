@@ -7,7 +7,20 @@ import type {
   TrainerSummary,
 } from "../types/schedule";
 
-export const STORAGE_CUSTOM_DATA_KEY = "grafik_wwa_custom_data";
+import {
+  safeStorageGet,
+  safeStorageRemove,
+  safeStorageSet,
+} from "./storage";
+
+export const STORAGE_SCHEDULE_DATA_KEY = "grafik_wwa_schedule_data_v1";
+export const LEGACY_STORAGE_CUSTOM_DATA_KEY = "grafik_wwa_custom_data";
+
+export interface StoredScheduleRecord {
+  schedule: ScheduleData;
+  fileName: string;
+  importedAt: string;
+}
 
 const SHEET_NAME = "Trenerzy";
 const COL_DATE = 0;
@@ -378,29 +391,92 @@ export function isValidScheduleData(data: unknown): data is ScheduleData {
   );
 }
 
-export function loadCustomSchedule(): ScheduleData | null {
+function parseStoredSchedulePayload(raw: string): StoredScheduleRecord | null {
   try {
-    const raw = localStorage.getItem(STORAGE_CUSTOM_DATA_KEY);
-    if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
-    return isValidScheduleData(parsed) ? parsed : null;
+    if (!parsed || typeof parsed !== "object") return null;
+
+    // Nowy format: { schedule, fileName, importedAt }
+    const wrapped = parsed as Partial<StoredScheduleRecord>;
+    if (wrapped.schedule && isValidScheduleData(wrapped.schedule)) {
+      return {
+        schedule: wrapped.schedule,
+        fileName:
+          typeof wrapped.fileName === "string" && wrapped.fileName.trim()
+            ? wrapped.fileName.trim()
+            : wrapped.schedule.meta.sourceFile || "grafik.xlsx",
+        importedAt:
+          typeof wrapped.importedAt === "string" && wrapped.importedAt.trim()
+            ? wrapped.importedAt
+            : "",
+      };
+    }
+
+    // Zgodność wsteczna ze starym surowym formatem ScheduleData
+    if (isValidScheduleData(parsed)) {
+      return {
+        schedule: parsed,
+        fileName: parsed.meta.sourceFile || "grafik.xlsx",
+        importedAt: "",
+      };
+    }
+
+    return null;
   } catch {
     return null;
   }
 }
 
-export function saveCustomSchedule(data: ScheduleData): void {
+export function loadCustomSchedule(): StoredScheduleRecord | null {
+  const raw = safeStorageGet(STORAGE_SCHEDULE_DATA_KEY);
+  if (raw) {
+    const parsed = parseStoredSchedulePayload(raw);
+    if (parsed) return parsed;
+  }
+
+  // Jednorazowa migracja ze starszego klucza grafik_wwa_custom_data (jeśli istnieje)
+  const legacyRaw = safeStorageGet(LEGACY_STORAGE_CUSTOM_DATA_KEY);
+  if (legacyRaw) {
+    const migrated = parseStoredSchedulePayload(legacyRaw);
+    if (migrated) {
+      safeStorageSet(STORAGE_SCHEDULE_DATA_KEY, JSON.stringify(migrated));
+      safeStorageRemove(LEGACY_STORAGE_CUSTOM_DATA_KEY);
+      return migrated;
+    }
+  }
+
+  return null;
+}
+
+export function saveCustomSchedule(
+  data: ScheduleData,
+  fileName?: string
+): { ok: boolean; record: StoredScheduleRecord } {
+  const record: StoredScheduleRecord = {
+    schedule: data,
+    fileName: (fileName || data.meta.sourceFile || "grafik.xlsx").trim(),
+    importedAt: new Date().toISOString(),
+  };
+
+  let ok = false;
   try {
-    localStorage.setItem(STORAGE_CUSTOM_DATA_KEY, JSON.stringify(data));
+    const serialized = JSON.stringify(record);
+    ok = safeStorageSet(STORAGE_SCHEDULE_DATA_KEY, serialized);
+    if (ok) {
+      safeStorageRemove(LEGACY_STORAGE_CUSTOM_DATA_KEY);
+    } else {
+      console.warn(
+        "Nie udało się zapisać grafiku w localStorage (brak dostępu lub limit pamięci)."
+      );
+    }
   } catch (err) {
     console.warn("Nie udało się zapisać grafiku w localStorage:", err);
   }
+
+  return { ok, record };
 }
 
 export function clearCustomSchedule(): void {
-  try {
-    localStorage.removeItem(STORAGE_CUSTOM_DATA_KEY);
-  } catch {
-    // ignore
-  }
+  safeStorageRemove(STORAGE_SCHEDULE_DATA_KEY);
+  safeStorageRemove(LEGACY_STORAGE_CUSTOM_DATA_KEY);
 }

@@ -10,6 +10,7 @@ import {
   AlertCircle,
   CheckCircle2,
   FileSpreadsheet,
+  RotateCcw,
   X,
 } from "lucide-react";
 import rawSchedule from "./data/grafik.json";
@@ -43,6 +44,11 @@ import {
   roundHalfHour,
 } from "./utils/schedule";
 import {
+  safeStorageGet,
+  safeStorageRemove,
+  safeStorageSet,
+} from "./utils/storage";
+import {
   closeWidgetWindow,
   isTauriRuntime,
   minimizeWidgetWindow,
@@ -69,7 +75,8 @@ import { ShiftEditorModal } from "./components/ShiftEditorModal";
 
 const defaultSchedule = rawSchedule as ScheduleData;
 
-const STORAGE_TRAINER_KEY = "grafik_trenerow_selected_trainer";
+const STORAGE_SELECTED_PERSON_KEY = "grafik_wwa_selected_person_v1";
+const LEGACY_STORAGE_TRAINER_KEY = "grafik_trenerow_selected_trainer";
 const STORAGE_THEME_KEY = "grafik_trenerow_theme";
 
 interface ToastMessage {
@@ -77,40 +84,79 @@ interface ToastMessage {
   text: string;
 }
 
-function loadInitialSchedule(): { data: ScheduleData; isCustom: boolean } {
+interface ImportedFileMeta {
+  fileName: string;
+  importedAt: string;
+}
+
+function formatImportedAt(iso: string): string | null {
+  if (!iso) return null;
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return null;
+  try {
+    return parsed.toLocaleString("pl-PL", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch {
+    return null;
+  }
+}
+
+function loadInitialSchedule(): {
+  data: ScheduleData;
+  importedMeta: ImportedFileMeta | null;
+} {
   const custom = loadCustomSchedule();
   if (custom) {
-    return { data: custom, isCustom: true };
+    return {
+      data: custom.schedule,
+      importedMeta: {
+        fileName: custom.fileName,
+        importedAt: custom.importedAt,
+      },
+    };
   }
-  return { data: defaultSchedule, isCustom: false };
+  return { data: defaultSchedule, importedMeta: null };
 }
 
 function loadInitialTrainer(scheduleData: ScheduleData): string {
-  try {
-    const saved = localStorage.getItem(STORAGE_TRAINER_KEY);
-    if (saved && scheduleData.trainers.some((t) => t.name === saved)) {
-      return saved;
-    }
-  } catch {
-    // ignore storage errors
+  const saved = safeStorageGet(STORAGE_SELECTED_PERSON_KEY);
+  if (saved && scheduleData.trainers.some((t) => t.name === saved)) {
+    return saved;
   }
-  return scheduleData.trainers[0]?.name ?? "Piotrak Kamil";
+
+  // Jednorazowa migracja ze starszego klucza (jeśli istnieje)
+  const legacySaved = safeStorageGet(LEGACY_STORAGE_TRAINER_KEY);
+  if (legacySaved && scheduleData.trainers.some((t) => t.name === legacySaved)) {
+    safeStorageSet(STORAGE_SELECTED_PERSON_KEY, legacySaved);
+    safeStorageRemove(LEGACY_STORAGE_TRAINER_KEY);
+    return legacySaved;
+  }
+
+  return scheduleData.trainers[0]?.name ?? "";
 }
 
 function loadInitialTheme(): "dark" | "light" {
-  try {
-    const saved = localStorage.getItem(STORAGE_THEME_KEY);
-    if (saved === "light" || saved === "dark") return saved;
-  } catch {
-    // ignore storage errors
-  }
+  const saved = safeStorageGet(STORAGE_THEME_KEY);
+  if (saved === "light" || saved === "dark") return saved;
   return "dark";
 }
 
 export function App() {
   const initial = useMemo(() => loadInitialSchedule(), []);
   const [schedule, setSchedule] = useState<ScheduleData>(initial.data);
-  const [isCustomData, setIsCustomData] = useState<boolean>(initial.isCustom);
+  const [importedMeta, setImportedMeta] = useState<ImportedFileMeta | null>(
+    initial.importedMeta
+  );
+  const isCustomData = importedMeta !== null;
+  const importedAtLabel = useMemo(
+    () => (importedMeta ? formatImportedAt(importedMeta.importedAt) : null),
+    [importedMeta]
+  );
   const [overrides, setOverrides] = useState<OverridesMap>(() =>
     loadOverrides()
   );
@@ -170,11 +216,9 @@ export function App() {
   }, [schedule.meta.month, schedule.meta.year]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_TRAINER_KEY, selectedTrainer);
-    } catch {
-      // ignore
-    }
+    if (!selectedTrainer) return;
+    safeStorageSet(STORAGE_SELECTED_PERSON_KEY, selectedTrainer);
+    safeStorageRemove(LEGACY_STORAGE_TRAINER_KEY);
   }, [selectedTrainer]);
 
   useEffect(() => {
@@ -190,11 +234,7 @@ export function App() {
     if (metaTheme) {
       metaTheme.content = theme === "dark" ? "#0b111b" : "#f1f5f9";
     }
-    try {
-      localStorage.setItem(STORAGE_THEME_KEY, theme);
-    } catch {
-      // ignore
-    }
+    safeStorageSet(STORAGE_THEME_KEY, theme);
   }, [theme]);
 
   const updateOverrides = useCallback(
@@ -212,20 +252,26 @@ export function App() {
     async (file: File) => {
       try {
         const parsed = await parseScheduleFile(file);
-        saveCustomSchedule(parsed);
+        const { ok, record } = saveCustomSchedule(parsed, file.name);
         setSchedule(parsed);
-        setIsCustomData(true);
+        setImportedMeta({
+          fileName: record.fileName,
+          importedAt: record.importedAt,
+        });
+        // Zachowaj wybraną osobę, jeśli nadal występuje w nowym grafiku; w przeciwnym razie pierwsza z listy
         setSelectedTrainer((prev) =>
           parsed.trainers.some((t) => t.name === prev)
             ? prev
-            : parsed.trainers[0].name
+            : parsed.trainers[0]?.name ?? ""
         );
         setDayIndex(getDefaultDayIndex(parsed));
         setEditorOpen(false);
         setSalaryModalOpen(false);
         showToast({
           kind: "success",
-          text: `Wczytano grafik: ${parsed.meta.month} ${parsed.meta.year} (${parsed.days.length} dni)`,
+          text: ok
+            ? `Wczytano grafik: ${parsed.meta.month} ${parsed.meta.year} (${parsed.days.length} dni)`
+            : `Wczytano ${parsed.meta.month} ${parsed.meta.year} (tylko na tę sesję — przeglądarka ogranicza zapis)`,
         });
       } catch (err) {
         const msg =
@@ -241,11 +287,11 @@ export function App() {
   const handleResetSchedule = useCallback(() => {
     clearCustomSchedule();
     setSchedule(defaultSchedule);
-    setIsCustomData(false);
+    setImportedMeta(null);
     setSelectedTrainer((prev) =>
       defaultSchedule.trainers.some((t) => t.name === prev)
         ? prev
-        : defaultSchedule.trainers[0].name
+        : defaultSchedule.trainers[0]?.name ?? ""
     );
     setDayIndex(getDefaultDayIndex(defaultSchedule));
     setEditorOpen(false);
@@ -684,7 +730,6 @@ export function App() {
 
         <FooterStats
           meta={schedule.meta}
-          isCustomData={isCustomData}
           workedHours={workedHours}
           baseHours={baseTrainerSummary.totalHours}
           totalHours={effectiveStats.totalHours}
@@ -692,7 +737,6 @@ export function App() {
           daysOff={effectiveStats.daysOff}
           nextSaturday={nextSaturday}
           onJumpToDay={handleJumpToDayNumber}
-          onResetSchedule={handleResetSchedule}
         />
 
         <SalaryCard
@@ -705,15 +749,40 @@ export function App() {
           onOpenSettings={() => setSalaryModalOpen(true)}
         />
 
-        {/* Dyskretna stopka drag & drop domykająca układ na dole okna */}
+        {/* Dyskretna stopka drag & drop (z nazwą wgranego pliku i opcją resetu przy własnym .xlsx) */}
         <footer
           id="drag-drop-footer"
-          className="flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-900/[0.12] bg-white/45 px-2.5 py-[clamp(3px,0.5vh,6px)] text-[length:var(--text-2xs)] font-medium text-slate-600 backdrop-blur-md dark:border-white/[0.12] dark:bg-white/[0.03] dark:text-slate-300"
+          title={
+            importedMeta
+              ? `Wgrano: ${importedMeta.fileName}${
+                  importedAtLabel ? ` (${importedAtLabel})` : ""
+                } • Przeciągnij nowy plik .xlsx, aby zaktualizować`
+              : "Przeciągnij plik Excela (.xlsx) na okno, aby zaktualizować grafik"
+          }
+          className={`flex shrink-0 items-center gap-1.5 rounded-lg border border-dashed border-slate-900/[0.12] bg-white/45 px-2.5 py-[clamp(3px,0.5vh,6px)] text-[length:var(--text-2xs)] font-medium text-slate-600 backdrop-blur-md dark:border-white/[0.12] dark:bg-white/[0.03] dark:text-slate-300 ${
+            importedMeta ? "justify-between" : "justify-center"
+          }`}
         >
-          <FileSpreadsheet className="h-[clamp(12px,1.8vmin,15px)] w-[clamp(12px,1.8vmin,15px)] shrink-0 text-sky-600 dark:text-cyan-400" />
-          <span className="truncate whitespace-nowrap">
-            Przeciągnij plik Excela (.xlsx), aby zaktualizować grafik
-          </span>
+          <div className="flex min-w-0 items-center gap-1.5">
+            <FileSpreadsheet className="h-[clamp(12px,1.8vmin,15px)] w-[clamp(12px,1.8vmin,15px)] shrink-0 text-sky-600 dark:text-cyan-400" />
+            <span className="truncate whitespace-nowrap">
+              {importedMeta
+                ? `Plik: ${importedMeta.fileName}`
+                : "Przeciągnij plik Excela (.xlsx), aby zaktualizować grafik"}
+            </span>
+          </div>
+          {importedMeta && (
+            <button
+              id="btn-reset-schedule"
+              type="button"
+              onClick={handleResetSchedule}
+              title="Przywróć domyślny grafik wbudowany w plik"
+              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-amber-500/30 bg-amber-500/12 px-1.5 py-0.5 text-[length:var(--text-2xs)] font-semibold text-amber-700 transition-colors duration-150 hover:bg-amber-500/22 dark:border-amber-400/30 dark:bg-amber-400/15 dark:text-amber-300 dark:hover:bg-amber-400/25"
+            >
+              <RotateCcw className="h-3 w-3 shrink-0" />
+              Reset
+            </button>
+          )}
         </footer>
       </div>
 
@@ -751,11 +820,12 @@ export function App() {
           inTauri
           meta={schedule.meta}
           isCustomData={isCustomData}
+          importedFileName={importedMeta?.fileName}
+          importedAtLabel={importedAtLabel}
           trainers={schedule.trainers}
           selectedTrainer={activeTrainer}
           onSelectTrainer={setSelectedTrainer}
           onUploadFile={(f) => void handleImportFile(f)}
-          onResetSchedule={handleResetSchedule}
           theme={theme}
           onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
           expanded={expanded}
@@ -794,11 +864,12 @@ export function App() {
         inTauri={false}
         meta={schedule.meta}
         isCustomData={isCustomData}
+        importedFileName={importedMeta?.fileName}
+        importedAtLabel={importedAtLabel}
         trainers={schedule.trainers}
         selectedTrainer={activeTrainer}
         onSelectTrainer={setSelectedTrainer}
         onUploadFile={(f) => void handleImportFile(f)}
-        onResetSchedule={handleResetSchedule}
         theme={theme}
         onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
         expanded={expanded}

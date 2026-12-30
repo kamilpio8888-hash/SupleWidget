@@ -6,7 +6,6 @@ import {
   Minus,
   Moon,
   PanelRightClose,
-  RotateCcw,
   Sun,
   Upload,
   X,
@@ -19,11 +18,12 @@ interface TitleBarProps {
   inTauri: boolean;
   meta: ScheduleMeta;
   isCustomData: boolean;
+  importedFileName?: string | null;
+  importedAtLabel?: string | null;
   trainers: TrainerSummary[];
   selectedTrainer: string;
   onSelectTrainer: (name: string) => void;
   onUploadFile: (file: File) => void;
-  onResetSchedule: () => void;
   theme: "dark" | "light";
   onToggleTheme: () => void;
   expanded: boolean;
@@ -45,11 +45,12 @@ export function TitleBar({
   inTauri,
   meta,
   isCustomData,
+  importedFileName,
+  importedAtLabel,
   trainers,
   selectedTrainer,
   onSelectTrainer,
   onUploadFile,
-  onResetSchedule,
   theme,
   onToggleTheme,
   expanded,
@@ -195,9 +196,12 @@ export function TitleBar({
       {!inTauri && (
         <div className="hidden min-w-0 items-center justify-center min-[340px]:flex">
           <span
+            id="header-month-indicator"
             title={
               isCustomData
-                ? `Wczytany własny plik: ${meta.sourceFile}`
+                ? `Wczytany własny plik: ${importedFileName || meta.sourceFile}${
+                    importedAtLabel ? ` (${importedAtLabel})` : ""
+                  }`
                 : `Domyślny grafik: ${meta.month} ${meta.year}`
             }
             className="inline-flex max-w-full items-center gap-1.5 truncate whitespace-nowrap text-[length:var(--text-xs)] font-medium text-slate-500 dark:text-slate-400"
@@ -215,7 +219,7 @@ export function TitleBar({
         </div>
       )}
 
-      {/* Prawa strona: import Excela, (reset), motyw, widok miesiąca */}
+      {/* Prawa strona: 3 ikony akcji — import Excela, motyw, widok miesiąca */}
       <div data-no-drag="true" className="flex shrink-0 items-center gap-0.5">
         <button
           id="btn-upload-xlsx"
@@ -226,18 +230,6 @@ export function TitleBar({
         >
           <Upload className="h-[var(--icon-sz)] w-[var(--icon-sz)]" />
         </button>
-
-        {isCustomData && (
-          <button
-            id="btn-reset-schedule"
-            type="button"
-            onClick={onResetSchedule}
-            title="Przywróć domyślny grafik wbudowany w plik"
-            className="flex h-[var(--btn-sz)] w-[var(--btn-sz)] items-center justify-center rounded-lg text-amber-600 transition-colors hover:bg-amber-500/12 dark:text-amber-400 dark:hover:bg-amber-400/15"
-          >
-            <RotateCcw className="h-[var(--icon-sz)] w-[var(--icon-sz)]" />
-          </button>
-        )}
 
         <button
           id="btn-toggle-theme"

@@ -1,4 +1,5 @@
 import { roundHalfHour } from "./schedule";
+import { safeStorageGet, safeStorageSet } from "./storage";
 
 export const STORAGE_SALARY_KEY = "grafik_wwa_salary_v1";
 export const STORAGE_SALARY_HIDDEN_KEY = "grafik_wwa_salary_hidden";
@@ -81,7 +82,7 @@ function parsePersonSalaryConfig(raw: unknown): PersonSalaryConfig {
 
 export function loadSalaryMap(): SalaryConfigMap {
   try {
-    const raw = localStorage.getItem(STORAGE_SALARY_KEY);
+    const raw = safeStorageGet(STORAGE_SALARY_KEY);
     if (!raw) return {};
     const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
@@ -99,11 +100,18 @@ export function loadSalaryMap(): SalaryConfigMap {
   }
 }
 
-export function saveSalaryMap(map: SalaryConfigMap): void {
+export function saveSalaryMap(map: SalaryConfigMap): boolean {
   try {
-    localStorage.setItem(STORAGE_SALARY_KEY, JSON.stringify(map));
+    const ok = safeStorageSet(STORAGE_SALARY_KEY, JSON.stringify(map));
+    if (!ok) {
+      console.warn(
+        "Nie udało się zapisać ustawień wypłaty w localStorage."
+      );
+    }
+    return ok;
   } catch (err) {
     console.warn("Nie udało się zapisać ustawień wypłaty w localStorage:", err);
+    return false;
   }
 }
 
@@ -115,19 +123,11 @@ export function getPersonSalary(
 }
 
 export function loadSalaryHidden(): boolean {
-  try {
-    return localStorage.getItem(STORAGE_SALARY_HIDDEN_KEY) === "1";
-  } catch {
-    return false;
-  }
+  return safeStorageGet(STORAGE_SALARY_HIDDEN_KEY) === "1";
 }
 
 export function saveSalaryHidden(hidden: boolean): void {
-  try {
-    localStorage.setItem(STORAGE_SALARY_HIDDEN_KEY, hidden ? "1" : "0");
-  } catch {
-    // ignore
-  }
+  safeStorageSet(STORAGE_SALARY_HIDDEN_KEY, hidden ? "1" : "0");
 }
 
 export interface SalaryCalculationResult {

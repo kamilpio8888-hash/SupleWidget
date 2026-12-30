@@ -1,4 +1,4 @@
-import { CalendarCheck2, RotateCcw, TrendingUp } from "lucide-react";
+import { CalendarCheck2, TrendingUp } from "lucide-react";
 import type { ScheduleMeta } from "../types/schedule";
 import {
   formatHours,
@@ -10,7 +10,6 @@ import {
 
 interface FooterStatsProps {
   meta: ScheduleMeta;
-  isCustomData: boolean;
   workedHours: number;
   baseHours: number;
   totalHours: number;
@@ -18,7 +17,6 @@ interface FooterStatsProps {
   daysOff: number;
   nextSaturday: NextSaturdayInfo;
   onJumpToDay?: (dayNumber: number) => void;
-  onResetSchedule?: () => void;
 }
 
 const RING_RADIUS = 13;
@@ -26,7 +24,6 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 export function FooterStats({
   meta,
-  isCustomData,
   workedHours,
   baseHours,
   totalHours,
@@ -34,7 +31,6 @@ export function FooterStats({
   daysOff,
   nextSaturday,
   onJumpToDay,
-  onResetSchedule,
 }: FooterStatsProps) {
   const pct =
     totalHours > 0
@@ -244,22 +240,9 @@ export function FooterStats({
           </span>
         </button>
 
-        <div className="flex shrink-0 items-center gap-1.5">
-          {isCustomData && onResetSchedule && (
-            <button
-              type="button"
-              onClick={onResetSchedule}
-              title="Przywróć domyślny grafik wbudowany w plik"
-              className="inline-flex items-center gap-1 whitespace-nowrap rounded bg-amber-500/14 px-1.5 py-0.5 text-[length:var(--text-xs)] font-semibold text-amber-700 transition-colors duration-150 hover:bg-amber-500/24 dark:bg-amber-400/18 dark:text-amber-300 dark:hover:bg-amber-400/28"
-            >
-              <RotateCcw className="h-3 w-3" />
-              Reset
-            </button>
-          )}
-          <span className="whitespace-nowrap text-[length:clamp(11.5px,1.8vmin,13px)] font-medium tabular-nums tracking-normal text-slate-600 dark:text-slate-300">
-            {daysOff} wolnych
-          </span>
-        </div>
+        <span className="shrink-0 whitespace-nowrap text-[length:clamp(11.5px,1.8vmin,13px)] font-medium tabular-nums tracking-normal text-slate-600 dark:text-slate-300">
+          {daysOff} wolnych
+        </span>
       </div>
     </section>
   );
