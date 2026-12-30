@@ -1,0 +1,370 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  /* Płynne zmienne layoutu i podniesiona, czytelna typografia */
+  --pad-shell: clamp(6px, 1.15vh, 12px);
+  --pad-card-y: clamp(5px, 1.05vh, 12px);
+  --pad-card-x: clamp(9px, 1.7vmin, 15px);
+  --pad-card: var(--pad-card-y) var(--pad-card-x);
+  --pad-tile-y: clamp(4px, 0.75vh, 9px);
+  --pad-tile-x: clamp(7px, 1.3vmin, 11px);
+  --gap-main: clamp(5px, 1.1vh, 12px);
+  --gap-sm: clamp(3px, 0.6vh, 7px);
+  --header-h: clamp(32px, 5vh, 42px);
+  --btn-sz: clamp(22px, 3.4vmin, 28px);
+
+  /* Skala typograficzna */
+  --text-2xs: clamp(10px, 1.45vmin, 11.5px);
+  --text-xs: clamp(10.5px, 1.55vmin, 12.5px);
+  --text-sm: clamp(11.5px, 1.85vmin, 14px);
+  --text-base: clamp(13px, 2.2vmin, 16px);
+  --text-shift: clamp(18px, 3vmin, 24px);
+  --text-lg: clamp(16px, 2.7vmin, 22px);
+  --text-kpi: clamp(19px, 3.2vmin, 26px);
+
+  /* Paski osi czasu, ikony i kapsułki suwaka */
+  --bar-h: clamp(16px, 2.5vh, 22px);
+  --icon-sz: clamp(13px, 2.2vmin, 17px);
+  --thumb-sz: clamp(13px, 2.2vmin, 17px);
+  --pill-h: clamp(16px, 2.3vh, 20px);
+  --pill-fs: clamp(9.5px, 1.45vmin, 11px);
+}
+
+/* Delikatne dopasowanie dla okien o wysokości <= 720px (np. widok miesiąca 1024x700) */
+@media (max-height: 720px) {
+  :root {
+    --pad-shell: clamp(5px, 0.9vh, 8px);
+    --pad-card-y: clamp(4px, 0.85vh, 8px);
+    --pad-tile-y: clamp(3px, 0.6vh, 6px);
+    --gap-main: clamp(4px, 0.85vh, 7px);
+    --gap-sm: clamp(2.5px, 0.5vh, 5px);
+    --bar-h: clamp(14px, 2.2vh, 18px);
+  }
+}
+
+/* Równomierne, łagodne zagęszczenie wszystkich 5 kart przy wysokości <= 640px */
+@media (max-height: 640px) {
+  :root {
+    --pad-shell: clamp(4px, 0.8vh, 7px);
+    --pad-card-y: clamp(4px, 0.75vh, 7px);
+    --pad-tile-y: clamp(3px, 0.55vh, 5px);
+    --gap-main: clamp(4px, 0.75vh, 6px);
+    --gap-sm: clamp(2px, 0.45vh, 4px);
+    --header-h: clamp(30px, 5vh, 34px);
+    --bar-h: clamp(13px, 2.1vh, 17px);
+    --pill-h: clamp(15px, 2.1vh, 18px);
+  }
+}
+
+/* Równomierne zagęszczenie poniżej 600px (w tym kapsułki na suwaku) */
+@media (max-height: 600px) {
+  :root {
+    --pad-shell: clamp(4px, 0.7vh, 6px);
+    --pad-card-y: clamp(3px, 0.65vh, 5px);
+    --pad-tile-y: clamp(2px, 0.45vh, 4px);
+    --gap-main: clamp(3px, 0.6vh, 5px);
+    --gap-sm: clamp(2px, 0.35vh, 3px);
+    --header-h: clamp(28px, 5vh, 32px);
+    --bar-h: clamp(11px, 1.9vh, 15px);
+    --pill-h: clamp(14px, 2vh, 16px);
+    --pill-fs: clamp(9px, 1.35vmin, 10px);
+  }
+
+  .compact-hide-sub {
+    display: none !important;
+  }
+}
+
+/* Bezpiecznik przewijania dla bardzo niskiego okna (<= 460px wysokości) */
+.widget-scroll-safe {
+  overflow: hidden;
+}
+
+@media (max-height: 460px) {
+  .widget-scroll-safe {
+    overflow-y: auto;
+  }
+}
+
+/* Dynamiczne skracanie godzin w wąskich kafelkach "Najbliższe 3 dni" (08:00–16:00 -> 08–16) */
+.upcoming-tile {
+  container-type: inline-size;
+}
+
+.upcoming-shift-short {
+  display: none;
+}
+
+@container (max-width: 132px) {
+  .upcoming-shift-full {
+    display: none;
+  }
+
+  .upcoming-shift-short {
+    display: inline;
+  }
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: transparent !important;
+    font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* Windows 11 Fluent Acrylic / Mica glassmorphism shell */
+.win11-glass-dark {
+  background: linear-gradient(
+    160deg,
+    rgba(13, 19, 31, 0.92) 0%,
+    rgba(9, 13, 22, 0.96) 100%
+  );
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    0 22px 48px -14px rgba(0, 0, 0, 0.68),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.09);
+}
+
+.win11-glass-light {
+  background: linear-gradient(
+    160deg,
+    rgba(248, 250, 252, 0.92) 0%,
+    rgba(238, 244, 250, 0.95) 100%
+  );
+  backdrop-filter: blur(28px) saturate(170%);
+  -webkit-backdrop-filter: blur(28px) saturate(170%);
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  box-shadow:
+    0 20px 42px -16px rgba(15, 23, 42, 0.2),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.9);
+}
+
+/* Fluent Glassmorphism card panels (Linear / Revolut inspired) */
+.glass-card {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  box-shadow:
+    0 4px 16px -6px rgba(15, 23, 42, 0.09),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+.dark .glass-card {
+  background: rgba(18, 26, 40, 0.62);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  box-shadow:
+    0 8px 24px -10px rgba(0, 0, 0, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Shift-aware glow accents for active TodayCard */
+.today-glow-morning,
+.today-glow-full {
+  border-color: rgba(14, 165, 233, 0.28);
+  box-shadow:
+    0 6px 22px -8px rgba(14, 165, 233, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+.dark .today-glow-morning,
+.dark .today-glow-full {
+  border-color: rgba(56, 189, 248, 0.28);
+  box-shadow:
+    0 10px 30px -10px rgba(56, 189, 248, 0.24),
+    inset 0 1px 0 rgba(125, 211, 252, 0.16);
+}
+
+.today-glow-afternoon {
+  border-color: rgba(245, 158, 11, 0.3);
+  box-shadow:
+    0 6px 22px -8px rgba(245, 158, 11, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+.dark .today-glow-afternoon {
+  border-color: rgba(251, 191, 36, 0.28);
+  box-shadow:
+    0 10px 30px -10px rgba(251, 191, 36, 0.22),
+    inset 0 1px 0 rgba(253, 230, 138, 0.16);
+}
+
+.today-glow-saturday {
+  border-color: rgba(16, 185, 129, 0.3);
+  box-shadow:
+    0 6px 22px -8px rgba(16, 185, 129, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+.dark .today-glow-saturday {
+  border-color: rgba(52, 211, 153, 0.28);
+  box-shadow:
+    0 10px 30px -10px rgba(52, 211, 153, 0.22),
+    inset 0 1px 0 rgba(167, 243, 208, 0.16);
+}
+
+.today-glow-off {
+  border-color: rgba(100, 116, 139, 0.22);
+}
+
+.dark .today-glow-off {
+  border-color: rgba(148, 163, 184, 0.16);
+}
+
+/* Subtle fade-in microinteraction on day switch (zero scale transform) */
+@keyframes dayFadeIn {
+  from {
+    opacity: 0.55;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.day-fade-enter {
+  animation: dayFadeIn 170ms ease-out;
+}
+
+/* Subtle custom scrollbars if ever needed */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.28);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.48);
+}
+
+/* Dual range slider (07:00 - 22:00, krok 0.5h) with luminous halo handles */
+.dual-range-input {
+  -webkit-appearance: none;
+  appearance: none;
+  pointer-events: none;
+  background: transparent;
+  margin: 0;
+}
+
+.dual-range-input:focus {
+  outline: none;
+}
+
+.dual-range-input::-webkit-slider-runnable-track {
+  height: 6px;
+  background: transparent;
+  border: none;
+}
+
+.dual-range-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  pointer-events: auto;
+  cursor: grab;
+  width: var(--thumb-sz);
+  height: var(--thumb-sz);
+  margin-top: calc((6px - var(--thumb-sz)) / 2);
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2.5px solid #0ea5e9;
+  box-shadow:
+    0 0 0 3px rgba(14, 165, 233, 0.22),
+    0 0 10px rgba(56, 189, 248, 0.45);
+  transition: box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.dark .dual-range-input::-webkit-slider-thumb {
+  background: #0b111b;
+  border-color: #38bdf8;
+  box-shadow:
+    0 0 0 3px rgba(56, 189, 248, 0.22),
+    0 0 12px rgba(56, 189, 248, 0.5);
+}
+
+.dual-range-input.dual-range-modified::-webkit-slider-thumb {
+  border-color: #f59e0b;
+  box-shadow:
+    0 0 0 3px rgba(245, 158, 11, 0.22),
+    0 0 10px rgba(251, 191, 36, 0.45);
+}
+
+.dark .dual-range-input.dual-range-modified::-webkit-slider-thumb {
+  border-color: #fbbf24;
+  box-shadow:
+    0 0 0 3px rgba(251, 191, 36, 0.24),
+    0 0 12px rgba(251, 191, 36, 0.52);
+}
+
+.dual-range-input::-webkit-slider-thumb:hover {
+  box-shadow:
+    0 0 0 5px rgba(56, 189, 248, 0.28),
+    0 0 16px rgba(56, 189, 248, 0.6);
+}
+
+.dual-range-input.dual-range-modified::-webkit-slider-thumb:hover {
+  box-shadow:
+    0 0 0 5px rgba(251, 191, 36, 0.3),
+    0 0 16px rgba(251, 191, 36, 0.62);
+}
+
+.dual-range-input::-webkit-slider-thumb:active {
+  cursor: grabbing;
+}
+
+.dual-range-input::-moz-range-track {
+  height: 6px;
+  background: transparent;
+  border: none;
+}
+
+.dual-range-input::-moz-range-thumb {
+  pointer-events: auto;
+  cursor: grab;
+  width: var(--thumb-sz);
+  height: var(--thumb-sz);
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2.5px solid #0ea5e9;
+  box-shadow:
+    0 0 0 3px rgba(14, 165, 233, 0.22),
+    0 0 10px rgba(56, 189, 248, 0.45);
+  transition: box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.dark .dual-range-input::-moz-range-thumb {
+  background: #0b111b;
+  border-color: #38bdf8;
+  box-shadow:
+    0 0 0 3px rgba(56, 189, 248, 0.22),
+    0 0 12px rgba(56, 189, 248, 0.5);
+}
+
+.dual-range-input.dual-range-modified::-moz-range-thumb {
+  border-color: #f59e0b;
+}
+
+.dark .dual-range-input.dual-range-modified::-moz-range-thumb {
+  border-color: #fbbf24;
+}

@@ -1,0 +1,1406 @@
+{
+  "meta": {
+    "sourceFile": "Terminarz Styczeń WWA - 2027.xlsx",
+    "sheet": "Trenerzy",
+    "month": "Styczeń",
+    "year": 2027,
+    "monthNumber": 1,
+    "totalDays": 31
+  },
+  "trainers": [
+    {
+      "id": "piotrak-kamil",
+      "name": "Piotrak Kamil",
+      "totalHours": 154,
+      "daysOff": 11,
+      "workingDays": 20
+    },
+    {
+      "id": "wojtowicz-marcin",
+      "name": "Wójtowicz Marcin",
+      "totalHours": 150,
+      "daysOff": 11,
+      "workingDays": 20
+    },
+    {
+      "id": "kamil-rosa",
+      "name": "Kamil Rosa",
+      "totalHours": 150,
+      "daysOff": 11,
+      "workingDays": 20
+    },
+    {
+      "id": "monika-wieczorek",
+      "name": "Monika Wieczorek",
+      "totalHours": 175,
+      "daysOff": 14,
+      "workingDays": 17
+    }
+  ],
+  "days": [
+    {
+      "date": "2027-01-01",
+      "day": 1,
+      "weekday": "Piątek",
+      "isWeekend": false,
+      "freeStations": {
+        "morning8_16": 6,
+        "evening15_22": 6
+      },
+      "shifts": {
+        "Piotrak Kamil": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        },
+        "Wójtowicz Marcin": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        },
+        "Kamil Rosa": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        },
+        "Monika Wieczorek": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        }
+      }
+    },
+    {
+      "date": "2027-01-02",
+      "day": 2,
+      "weekday": "Sobota",
+      "isWeekend": true,
+      "freeStations": {
+        "morning8_16": 6,
+        "evening15_22": 6
+      },
+      "shifts": {
+        "Piotrak Kamil": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        },
+        "Wójtowicz Marcin": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        },
+        "Kamil Rosa": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        },
+        "Monika Wieczorek": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        }
+      }
+    },
+    {
+      "date": "2027-01-03",
+      "day": 3,
+      "weekday": "Niedziela",
+      "isWeekend": true,
+      "freeStations": {
+        "morning8_16": 6,
+        "evening15_22": 6
+      },
+      "shifts": {
+        "Piotrak Kamil": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        },
+        "Wójtowicz Marcin": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        },
+        "Kamil Rosa": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        },
+        "Monika Wieczorek": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        }
+      }
+    },
+    {
+      "date": "2027-01-04",
+      "day": 4,
+      "weekday": "Poniedziałek",
+      "isWeekend": false,
+      "freeStations": {
+        "morning8_16": 3,
+        "evening15_22": 5
+      },
+      "shifts": {
+        "Piotrak Kamil": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Wójtowicz Marcin": {
+          "raw": "15-21",
+          "hours": 6,
+          "startHour": 15,
+          "endHour": 21,
+          "type": "afternoon",
+          "label": "II zmiana"
+        },
+        "Kamil Rosa": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Monika Wieczorek": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        }
+      }
+    },
+    {
+      "date": "2027-01-05",
+      "day": 5,
+      "weekday": "Wtorek",
+      "isWeekend": false,
+      "freeStations": {
+        "morning8_16": 3,
+        "evening15_22": 4
+      },
+      "shifts": {
+        "Piotrak Kamil": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Wójtowicz Marcin": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Kamil Rosa": {
+          "raw": "15-21",
+          "hours": 6,
+          "startHour": 15,
+          "endHour": 21,
+          "type": "afternoon",
+          "label": "II zmiana"
+        },
+        "Monika Wieczorek": {
+          "raw": "8-21",
+          "hours": 13,
+          "startHour": 8,
+          "endHour": 21,
+          "type": "full",
+          "label": "I + II zmiana"
+        }
+      }
+    },
+    {
+      "date": "2027-01-06",
+      "day": 6,
+      "weekday": "Środa",
+      "isWeekend": false,
+      "freeStations": {
+        "morning8_16": 6,
+        "evening15_22": 6
+      },
+      "shifts": {
+        "Piotrak Kamil": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        },
+        "Wójtowicz Marcin": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        },
+        "Kamil Rosa": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        },
+        "Monika Wieczorek": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        }
+      }
+    },
+    {
+      "date": "2027-01-07",
+      "day": 7,
+      "weekday": "Czwartek",
+      "isWeekend": false,
+      "freeStations": {
+        "morning8_16": 3,
+        "evening15_22": 5
+      },
+      "shifts": {
+        "Piotrak Kamil": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Wójtowicz Marcin": {
+          "raw": "15-21",
+          "hours": 6,
+          "startHour": 15,
+          "endHour": 21,
+          "type": "afternoon",
+          "label": "II zmiana"
+        },
+        "Kamil Rosa": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Monika Wieczorek": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        }
+      }
+    },
+    {
+      "date": "2027-01-08",
+      "day": 8,
+      "weekday": "Piątek",
+      "isWeekend": false,
+      "freeStations": {
+        "morning8_16": 3,
+        "evening15_22": 4
+      },
+      "shifts": {
+        "Piotrak Kamil": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Wójtowicz Marcin": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Kamil Rosa": {
+          "raw": "15-21",
+          "hours": 6,
+          "startHour": 15,
+          "endHour": 21,
+          "type": "afternoon",
+          "label": "II zmiana"
+        },
+        "Monika Wieczorek": {
+          "raw": "8-21",
+          "hours": 13,
+          "startHour": 8,
+          "endHour": 21,
+          "type": "full",
+          "label": "I + II zmiana"
+        }
+      }
+    },
+    {
+      "date": "2027-01-09",
+      "day": 9,
+      "weekday": "Sobota",
+      "isWeekend": true,
+      "freeStations": {
+        "morning8_16": 6,
+        "evening15_22": 6
+      },
+      "shifts": {
+        "Piotrak Kamil": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        },
+        "Wójtowicz Marcin": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        },
+        "Kamil Rosa": {
+          "raw": "8-20",
+          "hours": 12,
+          "startHour": 8,
+          "endHour": 20,
+          "type": "saturday",
+          "label": "Sobota 8-20"
+        },
+        "Monika Wieczorek": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        }
+      }
+    },
+    {
+      "date": "2027-01-10",
+      "day": 10,
+      "weekday": "Niedziela",
+      "isWeekend": true,
+      "freeStations": {
+        "morning8_16": 6,
+        "evening15_22": 6
+      },
+      "shifts": {
+        "Piotrak Kamil": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        },
+        "Wójtowicz Marcin": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        },
+        "Kamil Rosa": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        },
+        "Monika Wieczorek": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        }
+      }
+    },
+    {
+      "date": "2027-01-11",
+      "day": 11,
+      "weekday": "Poniedziałek",
+      "isWeekend": false,
+      "freeStations": {
+        "morning8_16": 3,
+        "evening15_22": 4
+      },
+      "shifts": {
+        "Piotrak Kamil": {
+          "raw": "15-21",
+          "hours": 6,
+          "startHour": 15,
+          "endHour": 21,
+          "type": "afternoon",
+          "label": "II zmiana"
+        },
+        "Wójtowicz Marcin": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Kamil Rosa": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Monika Wieczorek": {
+          "raw": "8-21",
+          "hours": 13,
+          "startHour": 8,
+          "endHour": 21,
+          "type": "full",
+          "label": "I + II zmiana"
+        }
+      }
+    },
+    {
+      "date": "2027-01-12",
+      "day": 12,
+      "weekday": "Wtorek",
+      "isWeekend": false,
+      "freeStations": {
+        "morning8_16": 3,
+        "evening15_22": 5
+      },
+      "shifts": {
+        "Piotrak Kamil": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Wójtowicz Marcin": {
+          "raw": "15-21",
+          "hours": 6,
+          "startHour": 15,
+          "endHour": 21,
+          "type": "afternoon",
+          "label": "II zmiana"
+        },
+        "Kamil Rosa": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Monika Wieczorek": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        }
+      }
+    },
+    {
+      "date": "2027-01-13",
+      "day": 13,
+      "weekday": "Środa",
+      "isWeekend": false,
+      "freeStations": {
+        "morning8_16": 3,
+        "evening15_22": 5
+      },
+      "shifts": {
+        "Piotrak Kamil": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Wójtowicz Marcin": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Kamil Rosa": {
+          "raw": "15-21",
+          "hours": 6,
+          "startHour": 15,
+          "endHour": 21,
+          "type": "afternoon",
+          "label": "II zmiana"
+        },
+        "Monika Wieczorek": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        }
+      }
+    },
+    {
+      "date": "2027-01-14",
+      "day": 14,
+      "weekday": "Czwartek",
+      "isWeekend": false,
+      "freeStations": {
+        "morning8_16": 3,
+        "evening15_22": 4
+      },
+      "shifts": {
+        "Piotrak Kamil": {
+          "raw": "15-21",
+          "hours": 6,
+          "startHour": 15,
+          "endHour": 21,
+          "type": "afternoon",
+          "label": "II zmiana"
+        },
+        "Wójtowicz Marcin": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Kamil Rosa": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Monika Wieczorek": {
+          "raw": "8-21",
+          "hours": 13,
+          "startHour": 8,
+          "endHour": 21,
+          "type": "full",
+          "label": "I + II zmiana"
+        }
+      }
+    },
+    {
+      "date": "2027-01-15",
+      "day": 15,
+      "weekday": "Piątek",
+      "isWeekend": false,
+      "freeStations": {
+        "morning8_16": 4,
+        "evening15_22": 5
+      },
+      "shifts": {
+        "Piotrak Kamil": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Wójtowicz Marcin": {
+          "raw": "15-21",
+          "hours": 6,
+          "startHour": 15,
+          "endHour": 21,
+          "type": "afternoon",
+          "label": "II zmiana"
+        },
+        "Kamil Rosa": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Monika Wieczorek": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        }
+      }
+    },
+    {
+      "date": "2027-01-16",
+      "day": 16,
+      "weekday": "Sobota",
+      "isWeekend": true,
+      "freeStations": {
+        "morning8_16": 6,
+        "evening15_22": 6
+      },
+      "shifts": {
+        "Piotrak Kamil": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        },
+        "Wójtowicz Marcin": {
+          "raw": "8-20",
+          "hours": 12,
+          "startHour": 8,
+          "endHour": 20,
+          "type": "saturday",
+          "label": "Sobota 8-20"
+        },
+        "Kamil Rosa": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        },
+        "Monika Wieczorek": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        }
+      }
+    },
+    {
+      "date": "2027-01-17",
+      "day": 17,
+      "weekday": "Niedziela",
+      "isWeekend": true,
+      "freeStations": {
+        "morning8_16": 6,
+        "evening15_22": 6
+      },
+      "shifts": {
+        "Piotrak Kamil": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        },
+        "Wójtowicz Marcin": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        },
+        "Kamil Rosa": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        },
+        "Monika Wieczorek": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        }
+      }
+    },
+    {
+      "date": "2027-01-18",
+      "day": 18,
+      "weekday": "Poniedziałek",
+      "isWeekend": false,
+      "freeStations": {
+        "morning8_16": 3,
+        "evening15_22": 5
+      },
+      "shifts": {
+        "Piotrak Kamil": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Wójtowicz Marcin": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Kamil Rosa": {
+          "raw": "15-21",
+          "hours": 6,
+          "startHour": 15,
+          "endHour": 21,
+          "type": "afternoon",
+          "label": "II zmiana"
+        },
+        "Monika Wieczorek": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        }
+      }
+    },
+    {
+      "date": "2027-01-19",
+      "day": 19,
+      "weekday": "Wtorek",
+      "isWeekend": false,
+      "freeStations": {
+        "morning8_16": 3,
+        "evening15_22": 4
+      },
+      "shifts": {
+        "Piotrak Kamil": {
+          "raw": "15-21",
+          "hours": 6,
+          "startHour": 15,
+          "endHour": 21,
+          "type": "afternoon",
+          "label": "II zmiana"
+        },
+        "Wójtowicz Marcin": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Kamil Rosa": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Monika Wieczorek": {
+          "raw": "8-21",
+          "hours": 13,
+          "startHour": 8,
+          "endHour": 21,
+          "type": "full",
+          "label": "I + II zmiana"
+        }
+      }
+    },
+    {
+      "date": "2027-01-20",
+      "day": 20,
+      "weekday": "Środa",
+      "isWeekend": false,
+      "freeStations": {
+        "morning8_16": 3,
+        "evening15_22": 5
+      },
+      "shifts": {
+        "Piotrak Kamil": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Wójtowicz Marcin": {
+          "raw": "15-21",
+          "hours": 6,
+          "startHour": 15,
+          "endHour": 21,
+          "type": "afternoon",
+          "label": "II zmiana"
+        },
+        "Kamil Rosa": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Monika Wieczorek": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        }
+      }
+    },
+    {
+      "date": "2027-01-21",
+      "day": 21,
+      "weekday": "Czwartek",
+      "isWeekend": false,
+      "freeStations": {
+        "morning8_16": 4,
+        "evening15_22": 5
+      },
+      "shifts": {
+        "Piotrak Kamil": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Wójtowicz Marcin": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Kamil Rosa": {
+          "raw": "15-21",
+          "hours": 6,
+          "startHour": 15,
+          "endHour": 21,
+          "type": "afternoon",
+          "label": "II zmiana"
+        },
+        "Monika Wieczorek": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        }
+      }
+    },
+    {
+      "date": "2027-01-22",
+      "day": 22,
+      "weekday": "Piątek",
+      "isWeekend": false,
+      "freeStations": {
+        "morning8_16": 3,
+        "evening15_22": 4
+      },
+      "shifts": {
+        "Piotrak Kamil": {
+          "raw": "15-21",
+          "hours": 6,
+          "startHour": 15,
+          "endHour": 21,
+          "type": "afternoon",
+          "label": "II zmiana"
+        },
+        "Wójtowicz Marcin": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Kamil Rosa": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Monika Wieczorek": {
+          "raw": "8-21",
+          "hours": 13,
+          "startHour": 8,
+          "endHour": 21,
+          "type": "full",
+          "label": "I + II zmiana"
+        }
+      }
+    },
+    {
+      "date": "2027-01-23",
+      "day": 23,
+      "weekday": "Sobota",
+      "isWeekend": true,
+      "freeStations": {
+        "morning8_16": 6,
+        "evening15_22": 6
+      },
+      "shifts": {
+        "Piotrak Kamil": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        },
+        "Wójtowicz Marcin": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        },
+        "Kamil Rosa": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        },
+        "Monika Wieczorek": {
+          "raw": "8-20",
+          "hours": 12,
+          "startHour": 8,
+          "endHour": 20,
+          "type": "saturday",
+          "label": "Sobota 8-20"
+        }
+      }
+    },
+    {
+      "date": "2027-01-24",
+      "day": 24,
+      "weekday": "Niedziela",
+      "isWeekend": true,
+      "freeStations": {
+        "morning8_16": 6,
+        "evening15_22": 6
+      },
+      "shifts": {
+        "Piotrak Kamil": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        },
+        "Wójtowicz Marcin": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        },
+        "Kamil Rosa": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        },
+        "Monika Wieczorek": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        }
+      }
+    },
+    {
+      "date": "2027-01-25",
+      "day": 25,
+      "weekday": "Poniedziałek",
+      "isWeekend": false,
+      "freeStations": {
+        "morning8_16": 3,
+        "evening15_22": 5
+      },
+      "shifts": {
+        "Piotrak Kamil": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Wójtowicz Marcin": {
+          "raw": "15-21",
+          "hours": 6,
+          "startHour": 15,
+          "endHour": 21,
+          "type": "afternoon",
+          "label": "II zmiana"
+        },
+        "Kamil Rosa": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Monika Wieczorek": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        }
+      }
+    },
+    {
+      "date": "2027-01-26",
+      "day": 26,
+      "weekday": "Wtorek",
+      "isWeekend": false,
+      "freeStations": {
+        "morning8_16": 3,
+        "evening15_22": 5
+      },
+      "shifts": {
+        "Piotrak Kamil": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Wójtowicz Marcin": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Kamil Rosa": {
+          "raw": "15-21",
+          "hours": 6,
+          "startHour": 15,
+          "endHour": 21,
+          "type": "afternoon",
+          "label": "II zmiana"
+        },
+        "Monika Wieczorek": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        }
+      }
+    },
+    {
+      "date": "2027-01-27",
+      "day": 27,
+      "weekday": "Środa",
+      "isWeekend": false,
+      "freeStations": {
+        "morning8_16": 3,
+        "evening15_22": 4
+      },
+      "shifts": {
+        "Piotrak Kamil": {
+          "raw": "15-21",
+          "hours": 6,
+          "startHour": 15,
+          "endHour": 21,
+          "type": "afternoon",
+          "label": "II zmiana"
+        },
+        "Wójtowicz Marcin": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Kamil Rosa": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Monika Wieczorek": {
+          "raw": "8-21",
+          "hours": 13,
+          "startHour": 8,
+          "endHour": 21,
+          "type": "full",
+          "label": "I + II zmiana"
+        }
+      }
+    },
+    {
+      "date": "2027-01-28",
+      "day": 28,
+      "weekday": "Czwartek",
+      "isWeekend": false,
+      "freeStations": {
+        "morning8_16": 3,
+        "evening15_22": 5
+      },
+      "shifts": {
+        "Piotrak Kamil": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Wójtowicz Marcin": {
+          "raw": "15-21",
+          "hours": 6,
+          "startHour": 15,
+          "endHour": 21,
+          "type": "afternoon",
+          "label": "II zmiana"
+        },
+        "Kamil Rosa": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Monika Wieczorek": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        }
+      }
+    },
+    {
+      "date": "2027-01-29",
+      "day": 29,
+      "weekday": "Piątek",
+      "isWeekend": false,
+      "freeStations": {
+        "morning8_16": 4,
+        "evening15_22": 5
+      },
+      "shifts": {
+        "Piotrak Kamil": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Wójtowicz Marcin": {
+          "raw": "8-16",
+          "hours": 8,
+          "startHour": 8,
+          "endHour": 16,
+          "type": "morning",
+          "label": "I zmiana"
+        },
+        "Kamil Rosa": {
+          "raw": "15-21",
+          "hours": 6,
+          "startHour": 15,
+          "endHour": 21,
+          "type": "afternoon",
+          "label": "II zmiana"
+        },
+        "Monika Wieczorek": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        }
+      }
+    },
+    {
+      "date": "2027-01-30",
+      "day": 30,
+      "weekday": "Sobota",
+      "isWeekend": true,
+      "freeStations": {
+        "morning8_16": 6,
+        "evening15_22": 6
+      },
+      "shifts": {
+        "Piotrak Kamil": {
+          "raw": "8-20",
+          "hours": 12,
+          "startHour": 8,
+          "endHour": 20,
+          "type": "saturday",
+          "label": "Sobota 8-20"
+        },
+        "Wójtowicz Marcin": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        },
+        "Kamil Rosa": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        },
+        "Monika Wieczorek": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        }
+      }
+    },
+    {
+      "date": "2027-01-31",
+      "day": 31,
+      "weekday": "Niedziela",
+      "isWeekend": true,
+      "freeStations": {
+        "morning8_16": 6,
+        "evening15_22": 6
+      },
+      "shifts": {
+        "Piotrak Kamil": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        },
+        "Wójtowicz Marcin": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        },
+        "Kamil Rosa": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        },
+        "Monika Wieczorek": {
+          "raw": "WOLNE",
+          "hours": 0,
+          "startHour": null,
+          "endHour": null,
+          "type": "off",
+          "label": "WOLNE"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+name: Build Grafik Trenerów Windows Widget (.exe)
+
+on:
+  push:
+    paths:
+      - "windows_widget/**"
+      - "parse_schedule.py"
+      - "Terminarz Styczeń WWA - 2027.xlsx"
+      - ".github/workflows/build-windows-widget.yml"
+  pull_request:
+    paths:
+      - "windows_widget/**"
+      - "parse_schedule.py"
+      - "Terminarz Styczeń WWA - 2027.xlsx"
+      - ".github/workflows/build-windows-widget.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    name: Build Windows Tauri v2 (.exe & Installers)
+    runs-on: windows-latest
+
+    steps:
+      - name: Pobierz kod repozytorium
+        uses: actions/checkout@v4
+
+      - name: Skonfiguruj Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: windows_widget/package-lock.json
+
+      - name: Skonfiguruj Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache zależności Rust (Cargo)
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: windows_widget/src-tauri
+
+      - name: Zainstaluj zależności frontendu
+        working-directory: windows_widget
+        run: npm ci
+
+      - name: Zbuduj widget Tauri v2 (.exe + NSIS + MSI)
+        working-directory: windows_widget
+        run: npm run tauri build
+
+      - name: Zbierz gotowe pliki Windows
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist-windows | Out-Null
+          Copy-Item "windows_widget/src-tauri/target/release/grafik-trenerow-widget.exe" "dist-windows/GrafikTrenerow-Portable.exe"
+          Get-ChildItem "windows_widget/src-tauri/target/release/bundle/nsis/*.exe" -ErrorAction SilentlyContinue | Copy-Item -Destination dist-windows/
+          Get-ChildItem "windows_widget/src-tauri/target/release/bundle/msi/*.msi" -ErrorAction SilentlyContinue | Copy-Item -Destination dist-windows/
+          Get-ChildItem dist-windows
+
+      - name: Udostępnij gotowy plik .exe i instalatory (Artifacts)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Grafik-Trenerow-Windows-EXE
+          path: dist-windows/*
+          if-no-files-found: error
