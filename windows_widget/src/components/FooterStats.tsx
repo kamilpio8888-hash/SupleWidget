@@ -1,0 +1,96 @@
+import { CalendarCheck2, TrendingUp } from "lucide-react";
+import type { NextSaturdayInfo } from "../utils/schedule";
+
+interface FooterStatsProps {
+  workedHours: number;
+  totalHours: number;
+  daysOff: number;
+  nextSaturday: NextSaturdayInfo;
+  onJumpToDay?: (dayNumber: number) => void;
+}
+
+export function FooterStats({
+  workedHours,
+  totalHours,
+  daysOff,
+  nextSaturday,
+  onJumpToDay,
+}: FooterStatsProps) {
+  const pct = totalHours > 0 ? Math.min(100, Math.round((workedHours / totalHours) * 100)) : 0;
+
+  const saturdayLabel = (() => {
+    if (nextSaturday.isToday && nextSaturday.day) {
+      return `Dziś (${nextSaturday.day.day} sty)`;
+    }
+    if (nextSaturday.day && nextSaturday.daysUntil !== null) {
+      const unit = nextSaturday.daysUntil === 1 ? "dzień" : "dni";
+      return `${nextSaturday.day.day} sty (za ${nextSaturday.daysUntil} ${unit})`;
+    }
+    if (nextSaturday.wasEarlier && nextSaturday.earlierDay) {
+      return `Zrealizowana (${nextSaturday.earlierDay.day} sty)`;
+    }
+    return "Brak w styczniu";
+  })();
+
+  const jumpTargetDay =
+    nextSaturday.day?.day ?? nextSaturday.earlierDay?.day ?? null;
+
+  return (
+    <footer
+      aria-label="Podsumowanie miesiąca"
+      className="glass-card mt-auto rounded-xl px-3 py-2"
+    >
+      {/* Postęp godzin */}
+      <div className="flex items-center justify-between gap-2 text-[11px]">
+        <div className="flex items-center gap-1.5 font-medium text-slate-600 dark:text-slate-300">
+          <TrendingUp className="h-3.5 w-3.5 text-sky-500 dark:text-sky-400" />
+          <span>Postęp w miesiącu</span>
+        </div>
+        <div className="flex items-center gap-1.5 tabular-nums">
+          <span className="font-bold text-slate-900 dark:text-white">
+            {workedHours}h
+          </span>
+          <span className="text-slate-400 dark:text-slate-500">/ {totalHours}h</span>
+          <span className="rounded-md bg-sky-500/15 px-1.5 py-0.2 text-[10px] font-semibold text-sky-700 dark:bg-sky-400/15 dark:text-sky-300">
+            {pct}%
+          </span>
+        </div>
+      </div>
+
+      {/* Pasek postępu */}
+      <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-900/[0.08] dark:bg-white/[0.08]">
+        <div
+          style={{ width: `${pct}%` }}
+          className="h-full rounded-full bg-gradient-to-r from-sky-500 to-cyan-400 transition-all duration-300"
+        />
+      </div>
+
+      {/* Najbliższa pracująca sobota (8-20) + dni wolne */}
+      <div className="mt-1.5 flex items-center justify-between gap-2 border-t border-slate-900/[0.06] pt-1.5 text-[10.5px] dark:border-white/[0.07]">
+        <button
+          type="button"
+          disabled={!jumpTargetDay || !onJumpToDay}
+          onClick={() => jumpTargetDay && onJumpToDay?.(jumpTargetDay)}
+          title={jumpTargetDay ? `Przejdź do soboty ${jumpTargetDay} stycznia` : undefined}
+          className="flex items-center gap-1.5 truncate text-left transition-colors hover:text-emerald-600 disabled:cursor-default dark:hover:text-emerald-300"
+        >
+          <CalendarCheck2 className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+          <span className="text-slate-500 dark:text-slate-400">Sobota 8-20:</span>
+          <span
+            className={`truncate font-semibold tabular-nums ${
+              nextSaturday.isToday
+                ? "text-emerald-600 dark:text-emerald-300"
+                : "text-slate-800 dark:text-slate-100"
+            }`}
+          >
+            {saturdayLabel}
+          </span>
+        </button>
+
+        <span className="shrink-0 text-[10px] font-medium tabular-nums text-slate-400 dark:text-slate-500">
+          {daysOff} wolnych
+        </span>
+      </div>
+    </footer>
+  );
+}

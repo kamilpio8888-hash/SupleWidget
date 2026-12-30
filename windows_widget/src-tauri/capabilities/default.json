@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Uprawnienia okna dla widgetu Grafik Trenerów (przeciąganie, zmiana rozmiaru, przypięcie na wierzchu, minimalizacja i zamykanie).",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-close",
+    "core:window:allow-minimize",
+    "core:window:allow-set-always-on-top",
+    "core:window:allow-is-always-on-top",
+    "core:window:allow-set-size",
+    "core:window:allow-start-dragging",
+    "core:window:allow-center"
+  ]
+}
