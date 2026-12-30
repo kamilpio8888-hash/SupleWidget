@@ -7,6 +7,7 @@ import {
   Moon,
   PanelRightClose,
   Pin,
+  PinOff,
   RotateCcw,
   Sun,
   Upload,
@@ -58,6 +59,7 @@ export function TitleBar({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    const ownerDoc = dropdownRef.current?.ownerDocument ?? document;
     function handleOutsideClick(e: MouseEvent) {
       if (
         dropdownRef.current &&
@@ -70,12 +72,12 @@ export function TitleBar({
       if (e.key === "Escape") setMenuOpen(false);
     }
     if (menuOpen) {
-      document.addEventListener("mousedown", handleOutsideClick);
-      document.addEventListener("keydown", handleKeyDown);
+      ownerDoc.addEventListener("mousedown", handleOutsideClick);
+      ownerDoc.addEventListener("keydown", handleKeyDown);
     }
     return () => {
-      document.removeEventListener("mousedown", handleOutsideClick);
-      document.removeEventListener("keydown", handleKeyDown);
+      ownerDoc.removeEventListener("mousedown", handleOutsideClick);
+      ownerDoc.removeEventListener("keydown", handleKeyDown);
     };
   }, [menuOpen]);
 
@@ -93,6 +95,14 @@ export function TitleBar({
     }
     e.target.value = "";
   };
+
+  const pinTitle = inTauri
+    ? alwaysOnTop
+      ? "Odepnij z wierzchu"
+      : "Przypnij na wierzchu"
+    : alwaysOnTop
+    ? "Odepnij z wierzchu (zamknij okno Picture-in-Picture)"
+    : "Przypnij na wierzchu (okno Picture-in-Picture)";
 
   return (
     <header
@@ -217,7 +227,7 @@ export function TitleBar({
         </div>
       )}
 
-      {/* Prawa strona: upload .xlsx, reset, narzędzia i (w Tauri) sterowanie oknem */}
+      {/* Prawa strona: upload .xlsx, reset, pinezka (PiP / Always on Top), motyw, widok miesiąca */}
       <div data-no-drag="true" className="flex shrink-0 items-center gap-0.5">
         <button
           id="btn-upload-xlsx"
@@ -241,26 +251,24 @@ export function TitleBar({
           </button>
         )}
 
-        {inTauri && (
-          <button
-            id="btn-pin-top"
-            type="button"
-            onClick={onToggleAlwaysOnTop}
-            title={alwaysOnTop ? "Odepnij z wierzchu" : "Przypnij na wierzchu"}
-            aria-pressed={alwaysOnTop}
-            className={`flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${
-              alwaysOnTop
-                ? "bg-sky-500/15 text-sky-600 ring-1 ring-sky-500/30 dark:bg-sky-400/20 dark:text-sky-300 dark:ring-sky-400/30"
-                : "text-slate-500 hover:bg-slate-900/[0.06] hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-slate-100"
-            }`}
-          >
-            <Pin
-              className={`h-3.5 w-3.5 transition-transform ${
-                alwaysOnTop ? "-rotate-45" : ""
-              }`}
-            />
-          </button>
-        )}
+        <button
+          id="btn-pin-top"
+          type="button"
+          onClick={onToggleAlwaysOnTop}
+          title={pinTitle}
+          aria-pressed={alwaysOnTop}
+          className={`flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${
+            alwaysOnTop
+              ? "bg-sky-500/15 text-sky-600 ring-1 ring-sky-500/30 dark:bg-sky-400/20 dark:text-sky-300 dark:ring-sky-400/30"
+              : "text-slate-500 hover:bg-slate-900/[0.06] hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-slate-100"
+          }`}
+        >
+          {alwaysOnTop ? (
+            <PinOff className="h-3.5 w-3.5" />
+          ) : (
+            <Pin className="h-3.5 w-3.5" />
+          )}
+        </button>
 
         <button
           id="btn-toggle-theme"

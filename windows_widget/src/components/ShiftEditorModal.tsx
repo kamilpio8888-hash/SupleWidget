@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Clock, RotateCcw, StickyNote, X } from "lucide-react";
 import type {
   DayEntry,
@@ -60,6 +60,7 @@ export function ShiftEditorModal({
   );
   const [endHour, setEndHour] = useState<number>(currentShift.endHour ?? 16);
   const [note, setNote] = useState<string>(existingOverride?.note ?? "");
+  const backdropRef = useRef<HTMLDivElement>(null);
 
   const startOptions = useMemo(() => generateHalfHourOptions(6, 23.5), []);
   const endOptions = useMemo(
@@ -68,14 +69,15 @@ export function ShiftEditorModal({
   );
 
   useEffect(() => {
+    const targetWin = backdropRef.current?.ownerDocument.defaultView ?? window;
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
         e.stopPropagation();
         onClose();
       }
     }
-    window.addEventListener("keydown", handleKeyDown, true);
-    return () => window.removeEventListener("keydown", handleKeyDown, true);
+    targetWin.addEventListener("keydown", handleKeyDown, true);
+    return () => targetWin.removeEventListener("keydown", handleKeyDown, true);
   }, [onClose]);
 
   const handleStartChange = (nextStart: number) => {
@@ -114,6 +116,7 @@ export function ShiftEditorModal({
 
   return (
     <div
+      ref={backdropRef}
       id="shift-editor-backdrop"
       role="dialog"
       aria-modal="true"
