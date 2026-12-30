@@ -1,12 +1,18 @@
 import { CalendarCheck2, RotateCcw, TrendingUp } from "lucide-react";
 import type { ScheduleMeta } from "../types/schedule";
-import { getShortMonthName, type NextSaturdayInfo } from "../utils/schedule";
+import {
+  formatHours,
+  formatHoursDelta,
+  getShortMonthName,
+  type NextSaturdayInfo,
+} from "../utils/schedule";
 
 interface FooterStatsProps {
   meta: ScheduleMeta;
   isCustomData: boolean;
   workedHours: number;
   totalHours: number;
+  monthDeltaHours: number;
   daysOff: number;
   nextSaturday: NextSaturdayInfo;
   onJumpToDay?: (dayNumber: number) => void;
@@ -18,6 +24,7 @@ export function FooterStats({
   isCustomData,
   workedHours,
   totalHours,
+  monthDeltaHours,
   daysOff,
   nextSaturday,
   onJumpToDay,
@@ -28,6 +35,7 @@ export function FooterStats({
       ? Math.min(100, Math.round((workedHours / totalHours) * 100))
       : 0;
   const shortMonth = getShortMonthName(meta.monthNumber);
+  const deltaLabel = formatHoursDelta(monthDeltaHours);
 
   const saturdayLabel = (() => {
     if (nextSaturday.isToday && nextSaturday.day) {
@@ -57,13 +65,26 @@ export function FooterStats({
           <TrendingUp className="h-3.5 w-3.5 text-sky-500 dark:text-sky-400" />
           <span>Postęp • {meta.month}</span>
         </div>
-        <div className="flex items-center gap-1.5 tabular-nums">
+        <div className="flex items-center gap-1 tabular-nums">
           <span className="font-bold text-slate-900 dark:text-white">
-            {workedHours}h
+            {formatHours(workedHours)}h
           </span>
           <span className="text-slate-400 dark:text-slate-500">
-            / {totalHours}h
+            / {formatHours(totalHours)}h
           </span>
+          {deltaLabel && (
+            <span
+              id="footer-month-delta"
+              title="Suma ręcznych korekt w tym miesiącu"
+              className={`rounded px-1 py-0.2 text-[9.5px] font-semibold ${
+                monthDeltaHours > 0
+                  ? "bg-amber-500/15 text-amber-700 dark:bg-amber-400/18 dark:text-amber-300"
+                  : "bg-rose-500/15 text-rose-700 dark:bg-rose-400/18 dark:text-rose-300"
+              }`}
+            >
+              ({deltaLabel})
+            </span>
+          )}
           <span className="rounded-md bg-sky-500/15 px-1.5 py-0.2 text-[10px] font-semibold text-sky-700 dark:bg-sky-400/15 dark:text-sky-300">
             {pct}%
           </span>

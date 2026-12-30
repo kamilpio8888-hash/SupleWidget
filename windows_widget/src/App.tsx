@@ -8,7 +8,7 @@ import {
 } from "react";
 import { AlertCircle, CheckCircle2, FileSpreadsheet, X } from "lucide-react";
 import rawSchedule from "./data/grafik.json";
-import type { ScheduleData } from "./types/schedule";
+import type { OverridesMap, ScheduleData, TrainerSummary } from "./types/schedule";
 import {
   clearCustomSchedule,
   loadCustomSchedule,
@@ -16,9 +16,20 @@ import {
   saveCustomSchedule,
 } from "./utils/excelParser";
 import {
+  applyOverridesToDays,
+  buildShiftString,
+  computeEffectiveTrainerStats,
+  getOverrideForDay,
+  isSameAsOriginal,
+  loadOverrides,
+  saveOverrides,
+} from "./utils/overrides";
+import {
+  formatHours,
   getDefaultDayIndex,
   getHoursWorkedUpTo,
   getNextWorkingSaturday,
+  roundHalfHour,
 } from "./utils/schedule";
 import {
   closeWidgetWindow,
@@ -33,6 +44,7 @@ import { CoworkersTimeline } from "./components/CoworkersTimeline";
 import { UpcomingStrip } from "./components/UpcomingStrip";
 import { FooterStats } from "./components/FooterStats";
 import { MonthView } from "./components/MonthView";
+import { ShiftEditorModal } from "./components/ShiftEditorModal";
 
 const defaultSchedule = rawSchedule as ScheduleData;
 
@@ -78,6 +90,7 @@ export function App() {
   const initial = useMemo(() => loadInitialSchedule(), []);
   const [schedule, setSchedule] = useState<ScheduleData>(initial.data);
   const [isCustomData, setIsCustomData] = useState<boolean>(initial.isCustom);
+  const [overrides, setOverrides] = useState<OverridesMap>(() => loadOverrides());
   const [selectedTrainer, setSelectedTrainer] = useState<string>(() =>
     loadInitialTrainer(initial.data)
   );
@@ -87,6 +100,7 @@ export function App() {
   const [dayIndex, setDayIndex] = useState<number>(() =>
     getDefaultDayIndex(initial.data)
   );
+  const [editorOpen, setEditorOpen] = useState<boolean>(false);
   const [isDraggingFile, setIsDraggingFile] = useState<boolean>(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
@@ -140,6 +154,17 @@ export function App() {
     }
   }, [theme]);
 
+  const updateOverrides = useCallback(
+    (updater: (prev: OverridesMap) => OverridesMap) => {
+      setOverrides((prev) => {
+        const next = updater(prev);
+        saveOverrides(next);
+        return next;
+      });
+    },
+    []
+  );
+
   const handleImportFile = useCallback(
     async (file: File) => {
       try {
@@ -153,6 +178,7 @@ export function App() {
             : parsed.trainers[0].name
         );
         setDayIndex(getDefaultDayIndex(parsed));
+        setEditorOpen(false);
         showToast({
           kind: "success",
           text: `Wczytano grafik: ${parsed.meta.month} ${parsed.meta.year} (${parsed.days.length} dni)`,
@@ -178,6 +204,7 @@ export function App() {
         : defaultSchedule.trainers[0].name
     );
     setDayIndex(getDefaultDayIndex(defaultSchedule));
+    setEditorOpen(false);
     showToast({
       kind: "success",
       text: `Przywrócono domyślny grafik (${defaultSchedule.meta.month} ${defaultSchedule.meta.year})`,
@@ -258,6 +285,16 @@ export function App() {
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
+      if (editorOpen) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT")
+      ) {
+        return;
+      }
       if (e.key === "ArrowLeft") {
         handlePrevDay();
       } else if (e.key === "ArrowRight") {
@@ -266,7 +303,7 @@ export function App() {
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [handlePrevDay, handleNextDay]);
+  }, [editorOpen, handlePrevDay, handleNextDay]);
 
   const trainerNames = useMemo(
     () => schedule.trainers.map((t) => t.name),
@@ -277,25 +314,160 @@ export function App() {
     ? selectedTrainer
     : trainerNames[0];
 
-  const trainerSummary = useMemo(
+  const baseTrainerSummary = useMemo(
     () =>
       schedule.trainers.find((t) => t.name === activeTrainer) ??
       schedule.trainers[0],
     [schedule.trainers, activeTrainer]
   );
 
-  const safeDayIndex = Math.min(dayIndex, schedule.days.length - 1);
-  const currentDay = schedule.days[safeDayIndex];
+  // Dni z nałożonymi ręcznymi poprawkami aktywnej osoby (oryginalne dane nietknięte)
+  const effectiveDays = useMemo(
+    () => applyOverridesToDays(schedule, overrides, activeTrainer),
+    [schedule, overrides, activeTrainer]
+  );
+
+  const effectiveStats = useMemo(
+    () =>
+      computeEffectiveTrainerStats(
+        effectiveDays,
+        activeTrainer,
+        baseTrainerSummary.totalHours
+      ),
+    [effectiveDays, activeTrainer, baseTrainerSummary.totalHours]
+  );
+
+  const effectiveTrainerSummary: TrainerSummary = useMemo(
+    () => ({
+      ...baseTrainerSummary,
+      totalHours: effectiveStats.totalHours,
+      daysOff: effectiveStats.daysOff,
+      workingDays: effectiveStats.workingDays,
+    }),
+    [baseTrainerSummary, effectiveStats]
+  );
+
+  const safeDayIndex = Math.min(dayIndex, effectiveDays.length - 1);
+  const currentDay = effectiveDays[safeDayIndex];
+  const originalDay = schedule.days[safeDayIndex];
   const currentShift = currentDay.shifts[activeTrainer];
+  const originalShift = originalDay.shifts[activeTrainer];
+  const currentOverride = getOverrideForDay(
+    overrides,
+    currentDay.date,
+    activeTrainer
+  );
 
   const workedHours = useMemo(
-    () => getHoursWorkedUpTo(schedule.days, activeTrainer, safeDayIndex),
-    [schedule.days, activeTrainer, safeDayIndex]
+    () => getHoursWorkedUpTo(effectiveDays, activeTrainer, safeDayIndex),
+    [effectiveDays, activeTrainer, safeDayIndex]
   );
 
   const nextSaturday = useMemo(
-    () => getNextWorkingSaturday(schedule.days, activeTrainer, safeDayIndex),
-    [schedule.days, activeTrainer, safeDayIndex]
+    () => getNextWorkingSaturday(effectiveDays, activeTrainer, safeDayIndex),
+    [effectiveDays, activeTrainer, safeDayIndex]
+  );
+
+  const saveDayOverride = useCallback(
+    (startHour: number | null, endHour: number | null, note: string) => {
+      const dateKey = currentDay.date;
+      const cleanNote = note.trim();
+
+      if (isSameAsOriginal(startHour, endHour, originalShift, cleanNote)) {
+        updateOverrides((prev) => {
+          const next = { ...prev };
+          delete next[dateKey];
+          return next;
+        });
+        return;
+      }
+
+      const isOff = startHour === null || endHour === null || endHour <= startHour;
+      const shiftStr = isOff ? "WOLNE" : buildShiftString(startHour, endHour);
+      const hours = isOff ? 0 : roundHalfHour(endHour - startHour);
+
+      updateOverrides((prev) => ({
+        ...prev,
+        [dateKey]: {
+          shift: shiftStr,
+          hours,
+          originalShift: originalShift.raw,
+          originalHours: originalShift.hours,
+          note: cleanNote,
+          trainer: activeTrainer,
+        },
+      }));
+    },
+    [currentDay.date, originalShift, activeTrainer, updateOverrides]
+  );
+
+  const handleQuickAdjust = useCallback(
+    (deltaHours: number) => {
+      const existingNote = currentOverride?.note ?? "";
+
+      if (currentShift.startHour === null || currentShift.endHour === null) {
+        if (deltaHours <= 0) return;
+        const start = 8;
+        const end = Math.min(24, roundHalfHour(start + deltaHours));
+        saveDayOverride(start, end, existingNote);
+        return;
+      }
+
+      const nextEnd = roundHalfHour(currentShift.endHour + deltaHours);
+      if (nextEnd > 24 || nextEnd < roundHalfHour(currentShift.startHour + 0.5)) {
+        return;
+      }
+
+      saveDayOverride(currentShift.startHour, nextEnd, existingNote);
+    },
+    [currentShift, currentOverride, saveDayOverride]
+  );
+
+  const handleSaveEditor = useCallback(
+    (payload: { startHour: number | null; endHour: number | null; note: string }) => {
+      saveDayOverride(payload.startHour, payload.endHour, payload.note);
+      setEditorOpen(false);
+      const hours =
+        payload.startHour === null || payload.endHour === null
+          ? 0
+          : roundHalfHour(payload.endHour - payload.startHour);
+      showToast({
+        kind: "success",
+        text: `Zapisano zmianę: ${
+          payload.startHour === null || payload.endHour === null
+            ? "WOLNE"
+            : `${buildShiftString(payload.startHour, payload.endHour)} (${formatHours(hours)}h)`
+        }`,
+      });
+    },
+    [saveDayOverride, showToast]
+  );
+
+  const handleRestoreDay = useCallback(() => {
+    const dateKey = currentDay.date;
+    updateOverrides((prev) => {
+      const next = { ...prev };
+      delete next[dateKey];
+      return next;
+    });
+    setEditorOpen(false);
+    showToast({
+      kind: "success",
+      text: `Przywrócono grafik bazowy (${originalShift.raw})`,
+    });
+  }, [currentDay.date, originalShift.raw, updateOverrides, showToast]);
+
+  const editorModal = editorOpen && (
+    <ShiftEditorModal
+      meta={schedule.meta}
+      dayEntry={currentDay}
+      currentShift={currentShift}
+      originalShift={originalShift}
+      existingOverride={currentOverride}
+      onSave={handleSaveEditor}
+      onRestore={handleRestoreDay}
+      onClose={() => setEditorOpen(false)}
+    />
   );
 
   const dragOverlay = isDraggingFile && (
@@ -384,10 +556,14 @@ export function App() {
               meta={schedule.meta}
               dayEntry={currentDay}
               dayIndex={safeDayIndex}
-              totalDays={schedule.days.length}
+              totalDays={effectiveDays.length}
               shift={currentShift}
+              originalShift={originalShift}
+              override={currentOverride}
               onPrevDay={handlePrevDay}
               onNextDay={handleNextDay}
+              onQuickAdjust={handleQuickAdjust}
+              onOpenEditor={() => setEditorOpen(true)}
             />
 
             <CoworkersTimeline
@@ -399,9 +575,10 @@ export function App() {
 
             <UpcomingStrip
               monthNumber={schedule.meta.monthNumber}
-              days={schedule.days}
+              days={effectiveDays}
               currentIndex={safeDayIndex}
               selectedTrainer={activeTrainer}
+              overrides={overrides}
               onSelectDayIndex={setDayIndex}
             />
 
@@ -409,8 +586,9 @@ export function App() {
               meta={schedule.meta}
               isCustomData={isCustomData}
               workedHours={workedHours}
-              totalHours={trainerSummary.totalHours}
-              daysOff={trainerSummary.daysOff}
+              totalHours={effectiveStats.totalHours}
+              monthDeltaHours={effectiveStats.deltaHours}
+              daysOff={effectiveStats.daysOff}
               nextSaturday={nextSaturday}
               onJumpToDay={handleJumpToDayNumber}
               onResetSchedule={handleResetSchedule}
@@ -421,22 +599,25 @@ export function App() {
             <MonthView
               inTauri
               meta={schedule.meta}
-              days={schedule.days}
+              days={effectiveDays}
               selectedIndex={safeDayIndex}
               selectedTrainer={activeTrainer}
-              trainerSummary={trainerSummary}
+              trainerSummary={effectiveTrainerSummary}
+              monthDeltaHours={effectiveStats.deltaHours}
+              overrides={overrides}
               onSelectDayIndex={setDayIndex}
             />
           )}
         </main>
 
+        {editorModal}
         {dragOverlay}
         {toastBanner}
       </div>
     );
   }
 
-  // Tryb przeglądarkowy offline (GrafikWWA.html / Edge --app): pełnoekranowy, elastyczny układ z obsługą drag & drop .xlsx
+  // Tryb przeglądarkowy offline (GrafikWWA.html / Edge --app)
   return (
     <div
       onDragEnter={handleDragEnter}
@@ -488,10 +669,14 @@ export function App() {
               meta={schedule.meta}
               dayEntry={currentDay}
               dayIndex={safeDayIndex}
-              totalDays={schedule.days.length}
+              totalDays={effectiveDays.length}
               shift={currentShift}
+              originalShift={originalShift}
+              override={currentOverride}
               onPrevDay={handlePrevDay}
               onNextDay={handleNextDay}
+              onQuickAdjust={handleQuickAdjust}
+              onOpenEditor={() => setEditorOpen(true)}
             />
 
             <CoworkersTimeline
@@ -503,9 +688,10 @@ export function App() {
 
             <UpcomingStrip
               monthNumber={schedule.meta.monthNumber}
-              days={schedule.days}
+              days={effectiveDays}
               currentIndex={safeDayIndex}
               selectedTrainer={activeTrainer}
+              overrides={overrides}
               onSelectDayIndex={setDayIndex}
             />
 
@@ -513,8 +699,9 @@ export function App() {
               meta={schedule.meta}
               isCustomData={isCustomData}
               workedHours={workedHours}
-              totalHours={trainerSummary.totalHours}
-              daysOff={trainerSummary.daysOff}
+              totalHours={effectiveStats.totalHours}
+              monthDeltaHours={effectiveStats.deltaHours}
+              daysOff={effectiveStats.daysOff}
               nextSaturday={nextSaturday}
               onJumpToDay={handleJumpToDayNumber}
               onResetSchedule={handleResetSchedule}
@@ -526,16 +713,19 @@ export function App() {
             <MonthView
               inTauri={false}
               meta={schedule.meta}
-              days={schedule.days}
+              days={effectiveDays}
               selectedIndex={safeDayIndex}
               selectedTrainer={activeTrainer}
-              trainerSummary={trainerSummary}
+              trainerSummary={effectiveTrainerSummary}
+              monthDeltaHours={effectiveStats.deltaHours}
+              overrides={overrides}
               onSelectDayIndex={setDayIndex}
             />
           )}
         </div>
       </main>
 
+      {editorModal}
       {dragOverlay}
       {toastBanner}
     </div>

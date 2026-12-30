@@ -1,9 +1,19 @@
 import { Building2, Calendar } from "lucide-react";
-import type { DayEntry, ScheduleMeta, TrainerSummary } from "../types/schedule";
+import type {
+  DayEntry,
+  OverridesMap,
+  ScheduleMeta,
+  TrainerSummary,
+} from "../types/schedule";
+import { getOverrideForDay } from "../utils/overrides";
 import {
+  formatCompactShift,
+  formatHours,
+  formatHoursDelta,
   getMonthLeadingEmptyCells,
   getShiftStyle,
   getShortMonthName,
+  roundHalfHour,
 } from "../utils/schedule";
 
 interface MonthViewProps {
@@ -13,6 +23,8 @@ interface MonthViewProps {
   selectedIndex: number;
   selectedTrainer: string;
   trainerSummary: TrainerSummary;
+  monthDeltaHours: number;
+  overrides: OverridesMap;
   onSelectDayIndex: (index: number) => void;
 }
 
@@ -26,11 +38,14 @@ export function MonthView({
   selectedIndex,
   selectedTrainer,
   trainerSummary,
+  monthDeltaHours,
+  overrides,
   onSelectDayIndex,
 }: MonthViewProps) {
   const leadingEmpty = getMonthLeadingEmptyCells(meta.year, meta.monthNumber);
   const selectedDay = days[selectedIndex];
   const shortMonth = getShortMonthName(meta.monthNumber);
+  const deltaLabel = formatHoursDelta(monthDeltaHours);
   const totalCalendarRows = Math.ceil((leadingEmpty + days.length) / 7);
   const rowGridClass =
     totalCalendarRows <= 4
@@ -92,7 +107,8 @@ export function MonthView({
             {trainerSummary.daysOff} wolnych
           </span>
           <span className="rounded-md bg-sky-500/12 px-1.5 py-0.5 font-semibold text-sky-700 dark:bg-sky-400/15 dark:text-sky-300">
-            {trainerSummary.totalHours}h
+            {formatHours(trainerSummary.totalHours)}h
+            {deltaLabel ? ` (${deltaLabel})` : ""}
           </span>
         </div>
       </div>
@@ -151,13 +167,30 @@ export function MonthView({
           const shift = entry.shifts[selectedTrainer];
           const style = getShiftStyle(shift.type);
           const isSelected = idx === selectedIndex;
+          const override = getOverrideForDay(overrides, entry.date, selectedTrainer);
+          const dayDelta = override
+            ? formatHoursDelta(roundHalfHour(shift.hours - override.originalHours))
+            : "";
+
+          const tooltipParts = [
+            `${entry.weekday}, ${entry.day} ${shortMonth} — ${shift.label} (${formatCompactShift(shift)}, ${formatHours(shift.hours)}h)`,
+          ];
+          if (override) {
+            tooltipParts.push(
+              `Korekta ręczna${dayDelta ? ` (${dayDelta})` : ""}, baza: ${override.originalShift}${override.note ? ` • ${override.note}` : ""}`
+            );
+          }
+          tooltipParts.push(
+            `Wolne stan.: 8-16 (${entry.freeStations.morning8_16}), 15-22 (${entry.freeStations.evening15_22})`
+          );
 
           return (
             <button
               key={entry.date}
               type="button"
+              data-overridden={override ? "true" : undefined}
               onClick={() => onSelectDayIndex(idx)}
-              title={`${entry.weekday}, ${entry.day} ${shortMonth} — ${shift.label} (${shift.raw}) | Wolne stan.: 8-16 (${entry.freeStations.morning8_16}), 15-22 (${entry.freeStations.evening15_22})`}
+              title={tooltipParts.join(" | ")}
               className={`group relative flex flex-col items-center justify-between rounded-lg border transition-all ${
                 inTauri
                   ? "px-1 py-1.5"
@@ -165,6 +198,8 @@ export function MonthView({
               } ${
                 isSelected
                   ? "border-sky-500 bg-sky-500/15 ring-2 ring-sky-500/35 dark:border-sky-400 dark:bg-sky-400/20 dark:ring-sky-400/30"
+                  : override
+                  ? `border-amber-500/60 ring-1 ring-amber-500/35 hover:border-amber-500 dark:border-amber-400/60 dark:ring-amber-400/30 ${style.cellBg}`
                   : `border-slate-900/[0.06] hover:border-slate-900/20 dark:border-white/[0.07] dark:hover:border-white/20 ${style.cellBg}`
               }`}
             >
@@ -180,17 +215,25 @@ export function MonthView({
                 >
                   {entry.day}
                 </span>
-                <span className={`h-1.5 w-1.5 rounded-full ${style.dot}`} />
+                <span className="flex items-center gap-0.5">
+                  {override && (
+                    <span
+                      className="h-1.5 w-1.5 rounded-full bg-amber-500 ring-1 ring-white/50 dark:bg-amber-400 dark:ring-slate-900"
+                      title="Dzień edytowany ręcznie"
+                    />
+                  )}
+                  <span className={`h-1.5 w-1.5 rounded-full ${style.dot}`} />
+                </span>
               </div>
 
               <span
-                className={`mt-1 text-[9.5px] font-semibold leading-none tabular-nums sm:text-[10.5px] ${
+                className={`mt-1 max-w-full truncate text-[9px] font-semibold leading-none tabular-nums sm:text-[10px] ${
                   isSelected
                     ? "text-sky-800 dark:text-white"
                     : style.cellText
                 }`}
               >
-                {shift.type === "off" ? "—" : shift.raw}
+                {shift.type === "off" ? "—" : formatCompactShift(shift)}
               </span>
             </button>
           );

@@ -9,6 +9,17 @@ export interface ShiftEntry {
   label: string;
 }
 
+export interface ShiftOverride {
+  shift: string; // np. "8:00-17:30" lub "WOLNE"
+  hours: number; // np. 9.5 lub 0
+  originalShift: string; // np. "8-16"
+  originalHours: number; // np. 8
+  note?: string;
+  trainer?: string; // powiązanie z wybraną osobą
+}
+
+export type OverridesMap = Record<string, ShiftOverride>;
+
 export interface FreeStations {
   morning8_16: number;
   evening15_22: number;

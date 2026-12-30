@@ -1,6 +1,9 @@
-import type { DayEntry } from "../types/schedule";
+import type { DayEntry, OverridesMap } from "../types/schedule";
+import { getOverrideForDay } from "../utils/overrides";
 import {
   WEEKDAY_SHORT,
+  formatCompactShift,
+  formatHours,
   getShiftStyle,
   getShortMonthName,
 } from "../utils/schedule";
@@ -10,6 +13,7 @@ interface UpcomingStripProps {
   days: DayEntry[];
   currentIndex: number;
   selectedTrainer: string;
+  overrides: OverridesMap;
   onSelectDayIndex: (index: number) => void;
 }
 
@@ -18,6 +22,7 @@ export function UpcomingStrip({
   days,
   currentIndex,
   selectedTrainer,
+  overrides,
   onSelectDayIndex,
 }: UpcomingStripProps) {
   const shortMonth = getShortMonthName(monthNumber);
@@ -55,14 +60,23 @@ export function UpcomingStrip({
           const { idx, entry } = item;
           const shift = entry.shifts[selectedTrainer];
           const style = getShiftStyle(shift.type);
-          const shortDay = WEEKDAY_SHORT[entry.weekday] ?? entry.weekday.slice(0, 3);
+          const shortDay =
+            WEEKDAY_SHORT[entry.weekday] ?? entry.weekday.slice(0, 3);
+          const override = getOverrideForDay(overrides, entry.date, selectedTrainer);
 
           return (
             <button
               key={entry.date}
               type="button"
               onClick={() => onSelectDayIndex(idx)}
-              className="glass-card group flex h-[48px] flex-col justify-between rounded-xl px-2.5 py-1.5 text-left transition-all hover:-translate-y-0.5 hover:border-sky-500/35 hover:bg-white/90 dark:hover:border-sky-400/35 dark:hover:bg-white/[0.08]"
+              title={
+                override
+                  ? `Zmodyfikowano ręcznie (baza: ${override.originalShift})${override.note ? ` • ${override.note}` : ""}`
+                  : undefined
+              }
+              className={`glass-card group flex h-[48px] flex-col justify-between rounded-xl px-2.5 py-1.5 text-left transition-all hover:-translate-y-0.5 hover:border-sky-500/35 hover:bg-white/90 dark:hover:border-sky-400/35 dark:hover:bg-white/[0.08] ${
+                override ? "ring-1 ring-amber-500/40 dark:ring-amber-400/35" : ""
+              }`}
             >
               <div className="flex items-center justify-between gap-1">
                 <span className="text-[10px] font-semibold text-slate-600 dark:text-slate-300">
@@ -71,22 +85,29 @@ export function UpcomingStrip({
                     {entry.day} {shortMonth}
                   </span>
                 </span>
-                <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${style.dot}`} />
+                <span className="flex items-center gap-1">
+                  {override && (
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500 dark:bg-amber-400" />
+                  )}
+                  <span
+                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${style.dot}`}
+                  />
+                </span>
               </div>
 
               <div className="flex items-baseline justify-between gap-1">
                 <span
-                  className={`truncate text-[12px] font-bold tabular-nums ${
+                  className={`truncate text-[11.5px] font-bold tabular-nums ${
                     shift.type === "off"
                       ? "text-slate-400 dark:text-slate-500"
                       : "text-slate-900 dark:text-white"
                   }`}
                 >
-                  {shift.raw}
+                  {formatCompactShift(shift)}
                 </span>
                 {shift.hours > 0 && (
-                  <span className="text-[10px] font-medium tabular-nums text-slate-500 dark:text-slate-400">
-                    {shift.hours}h
+                  <span className="shrink-0 text-[10px] font-medium tabular-nums text-slate-500 dark:text-slate-400">
+                    {formatHours(shift.hours)}h
                   </span>
                 )}
               </div>

@@ -6,9 +6,8 @@ import type {
   ShiftType,
 } from "../types/schedule";
 
-export const TIMELINE_START = 8;
-export const TIMELINE_END = 21;
-export const TIMELINE_SPAN = TIMELINE_END - TIMELINE_START; // 13h (8:00 - 21:00)
+export const DEFAULT_TIMELINE_START = 8;
+export const DEFAULT_TIMELINE_END = 21;
 
 export const WEEKDAY_SHORT: Record<string, string> = {
   Poniedziałek: "Pon",
@@ -39,18 +38,55 @@ export function getShortMonthName(monthNumber: number): string {
   return MONTH_SHORT[monthNumber - 1] ?? "";
 }
 
+export function roundHalfHour(value: number): number {
+  return Math.round(value * 2) / 2;
+}
+
+export function formatHours(hours: number): string {
+  const rounded = roundHalfHour(hours);
+  return Number.isInteger(rounded) ? `${rounded}` : rounded.toFixed(1);
+}
+
+export function formatHoursDelta(delta: number): string {
+  const rounded = roundHalfHour(delta);
+  if (rounded === 0) return "";
+  const sign = rounded > 0 ? "+" : "";
+  return `${sign}${formatHours(rounded)}h`;
+}
+
+export function formatDecimalHour(hour: number): string {
+  const rounded = roundHalfHour(hour);
+  const whole = Math.floor(rounded);
+  const mins = Math.round((rounded - whole) * 60);
+  return `${whole}:${String(mins).padStart(2, "0")}`;
+}
+
+export function formatCompactHour(hour: number): string {
+  const rounded = roundHalfHour(hour);
+  const whole = Math.floor(rounded);
+  const mins = Math.round((rounded - whole) * 60);
+  return mins === 0 ? `${whole}` : `${whole}:${String(mins).padStart(2, "0")}`;
+}
+
+export function formatCompactShift(shift: ShiftEntry): string {
+  if (shift.type === "off" || shift.startHour === null || shift.endHour === null) {
+    return "WOLNE";
+  }
+  return `${formatCompactHour(shift.startHour)}-${formatCompactHour(shift.endHour)}`;
+}
+
 export function formatShiftRange(shift: ShiftEntry): string {
   if (shift.type === "off" || shift.startHour === null || shift.endHour === null) {
     return "Dzień wolny";
   }
-  return `${shift.startHour}:00 – ${shift.endHour}:00`;
+  return `${formatDecimalHour(shift.startHour)} – ${formatDecimalHour(shift.endHour)}`;
 }
 
 export function formatShiftSummary(shift: ShiftEntry): string {
   if (shift.type === "off" || shift.startHour === null || shift.endHour === null) {
     return "Dzień wolny • 0h";
   }
-  return `${shift.startHour}:00 – ${shift.endHour}:00 • ${shift.hours}h`;
+  return `${formatDecimalHour(shift.startHour)} – ${formatDecimalHour(shift.endHour)} • ${formatHours(shift.hours)}h`;
 }
 
 export function formatShortName(fullName: string): string {
@@ -82,17 +118,68 @@ export function computeOverlap(
   }
   const start = Math.max(primary.startHour, other.startHour);
   const end = Math.min(primary.endHour, other.endHour);
-  if (end <= start) return null;
+  const hours = roundHalfHour(end - start);
+  if (hours <= 0) return null;
   return {
-    startHour: start,
-    endHour: end,
-    hours: end - start,
+    startHour: roundHalfHour(start),
+    endHour: roundHalfHour(end),
+    hours,
   };
 }
 
-export function toTimelinePercent(hour: number): number {
-  const clamped = Math.max(TIMELINE_START, Math.min(TIMELINE_END, hour));
-  return ((clamped - TIMELINE_START) / TIMELINE_SPAN) * 100;
+export function computeTimelineBounds(shifts: ShiftEntry[]): {
+  start: number;
+  end: number;
+  ticks: number[];
+} {
+  let minStart = DEFAULT_TIMELINE_START;
+  let maxEnd = DEFAULT_TIMELINE_END;
+
+  for (const s of shifts) {
+    if (s.startHour !== null && s.startHour < minStart) {
+      minStart = Math.max(0, Math.floor(s.startHour));
+    }
+    if (s.endHour !== null && s.endHour > maxEnd) {
+      maxEnd = s.endHour;
+    }
+  }
+
+  let end = DEFAULT_TIMELINE_END;
+  if (maxEnd > 23) {
+    end = 24;
+  } else if (maxEnd > 21) {
+    end = 23;
+  }
+
+  const start = minStart < 8 ? Math.floor(minStart / 2) * 2 : 8;
+
+  let ticks: number[];
+  if (start === 8 && end === 21) {
+    ticks = [8, 12, 15, 18, 21];
+  } else if (start === 8 && end === 23) {
+    ticks = [8, 12, 16, 20, 23];
+  } else if (start === 8 && end === 24) {
+    ticks = [8, 12, 16, 20, 24];
+  } else {
+    const step = end - start > 14 ? 4 : 3;
+    ticks = [start];
+    for (let h = start + step; h < end; h += step) {
+      if (end - h >= 2) ticks.push(h);
+    }
+    ticks.push(end);
+  }
+
+  return { start, end, ticks };
+}
+
+export function toTimelinePercent(
+  hour: number,
+  start = DEFAULT_TIMELINE_START,
+  end = DEFAULT_TIMELINE_END
+): number {
+  const span = Math.max(1, end - start);
+  const clamped = Math.max(start, Math.min(end, hour));
+  return ((clamped - start) / span) * 100;
 }
 
 export function getHoursWorkedUpTo(
@@ -104,7 +191,7 @@ export function getHoursWorkedUpTo(
   for (let i = 0; i <= dayIndex && i < days.length; i++) {
     sum += days[i].shifts[trainerName]?.hours ?? 0;
   }
-  return sum;
+  return roundHalfHour(sum);
 }
 
 export interface NextSaturdayInfo {
@@ -170,7 +257,6 @@ export function getDefaultDayIndex(schedule: ScheduleData): number {
     const idx = schedule.days.findIndex((d) => d.day === now.getDate());
     if (idx !== -1) return idx;
   }
-  // Pierwszy roboczy dzień stycznia 2027 (poniedziałek 4 stycznia), żeby widget od razu pokazywał zmiany i oś czasu
   const firstWorkIdx = schedule.days.findIndex((d) =>
     Object.values(d.shifts).some((s) => s.hours > 0)
   );
