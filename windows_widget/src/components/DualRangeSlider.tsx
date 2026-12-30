@@ -56,9 +56,9 @@ export function DualRangeSlider({
   return (
     <div className="select-none pt-0.5">
       {/* Tor suwaka + 2 niezależne uchwyty */}
-      <div className="relative flex h-[clamp(14px,2.4vh,20px)] items-center">
+      <div className="relative flex h-[clamp(15px,2.3vh,20px)] items-center">
         {/* Tło toru */}
-        <div className="h-[clamp(4px,0.8vh,6px)] w-full rounded-full bg-slate-900/[0.09] dark:bg-white/[0.1]" />
+        <div className="h-[clamp(4px,0.75vh,6px)] w-full rounded-full bg-slate-900/[0.1] dark:bg-white/[0.12]" />
 
         {/* Aktywny pasek wybranego przedziału */}
         <div
@@ -66,7 +66,7 @@ export function DualRangeSlider({
             left: `${startPct}%`,
             width: `${Math.max(0, endPct - startPct)}%`,
           }}
-          className={`pointer-events-none absolute h-[clamp(4px,0.8vh,6px)] rounded-full transition-colors ${
+          className={`pointer-events-none absolute h-[clamp(4px,0.75vh,6px)] rounded-full transition-colors ${
             isModified
               ? "bg-gradient-to-r from-amber-500 to-amber-400 dark:from-amber-400 dark:to-amber-300"
               : "bg-gradient-to-r from-sky-500 to-cyan-400 dark:from-sky-400 dark:to-cyan-300"
@@ -83,7 +83,7 @@ export function DualRangeSlider({
           value={clampedStart}
           aria-label={`Godzina rozpoczęcia: ${formatPaddedHour(clampedStart)}`}
           onChange={(e) => handleStartInput(Number(e.target.value))}
-          className={`dual-range-input absolute inset-x-0 top-0 h-[clamp(14px,2.4vh,20px)] w-full ${
+          className={`dual-range-input absolute inset-x-0 top-0 h-[clamp(15px,2.3vh,20px)] w-full ${
             isModified ? "dual-range-modified" : ""
           } ${startOnTop ? "z-30" : "z-20"}`}
         />
@@ -98,14 +98,14 @@ export function DualRangeSlider({
           value={clampedEnd}
           aria-label={`Godzina zakończenia: ${formatPaddedHour(clampedEnd)}`}
           onChange={(e) => handleEndInput(Number(e.target.value))}
-          className={`dual-range-input absolute inset-x-0 top-0 h-[clamp(14px,2.4vh,20px)] w-full ${
+          className={`dual-range-input absolute inset-x-0 top-0 h-[clamp(15px,2.3vh,20px)] w-full ${
             isModified ? "dual-range-modified" : ""
           } ${startOnTop ? "z-20" : "z-30"}`}
         />
       </div>
 
       {/* Podziałka 07:00 - 22:00 */}
-      <div className="relative mt-0.5 h-[clamp(10px,1.5vh,13px)] w-full">
+      <div className="relative mt-0.5 h-[clamp(11px,1.7vh,14px)] w-full">
         {SLIDER_TICKS.map((hour, idx) => {
           const pct = ((hour - SLIDER_MIN_HOUR) / span) * 100;
           const alignClass =
@@ -118,7 +118,7 @@ export function DualRangeSlider({
             <span
               key={hour}
               style={{ left: `${pct}%` }}
-              className={`absolute top-0 whitespace-nowrap text-[length:var(--text-2xs)] font-medium leading-none tabular-nums text-slate-400 dark:text-slate-500 ${alignClass}`}
+              className={`absolute top-0 whitespace-nowrap text-[length:clamp(10.5px,1.6vmin,12px)] font-medium leading-none tabular-nums tracking-normal text-slate-600 dark:text-slate-300 ${alignClass}`}
             >
               {String(hour).padStart(2, "0")}:00
             </span>

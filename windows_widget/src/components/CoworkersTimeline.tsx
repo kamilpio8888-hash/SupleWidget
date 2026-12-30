@@ -45,20 +45,20 @@ export function CoworkersTimeline({
       aria-label="Współpracownicy tego dnia"
       style={{
         padding: "var(--pad-card)",
-        gap: "clamp(3px, 0.8vh, 8px)",
+        gap: "var(--gap-sm)",
       }}
       className="glass-card flex shrink-0 min-w-0 flex-col overflow-hidden rounded-xl"
     >
       {/* Nagłówek + stały zakres osi */}
       <div className="flex shrink-0 items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5">
-          <Users className="h-[var(--icon-sz)] w-[var(--icon-sz)] shrink-0 text-slate-500 dark:text-slate-400" />
-          <h2 className="truncate whitespace-nowrap text-[length:var(--text-xs)] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+          <Users className="h-[var(--icon-sz)] w-[var(--icon-sz)] shrink-0 text-slate-600 dark:text-slate-300" />
+          <h2 className="truncate whitespace-nowrap text-[length:var(--text-xs)] font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200">
             Współpracownicy
           </h2>
         </div>
 
-        <span className="shrink-0 whitespace-nowrap text-[length:var(--text-2xs)] font-medium tabular-nums text-slate-400 dark:text-slate-500">
+        <span className="shrink-0 whitespace-nowrap text-[length:var(--text-xs)] font-medium tabular-nums tracking-normal text-slate-600 dark:text-slate-300">
           Oś 07:00–22:00
         </span>
       </div>
@@ -67,9 +67,9 @@ export function CoworkersTimeline({
       <div
         id="coworkers-grid"
         style={{
-          gridTemplateColumns: "minmax(86px, 0.9fr) minmax(0, 1.8fr) auto",
-          columnGap: "8px",
-          rowGap: "clamp(3px, 0.8vh, 8px)",
+          gridTemplateColumns: "minmax(98px, 0.95fr) minmax(0, 1.55fr) auto",
+          columnGap: "10px",
+          rowGap: "var(--gap-sm)",
         }}
         className="grid shrink-0 items-center"
       >
@@ -77,7 +77,7 @@ export function CoworkersTimeline({
         <div aria-hidden="true" className="shrink-0" />
         <div
           id="coworkers-scale-row"
-          className="relative h-[clamp(10px,1.5vh,13px)] w-full shrink-0"
+          className="relative h-[clamp(12px,1.7vh,15px)] w-full shrink-0"
         >
           {AXIS_TICKS.map((hour, idx) => {
             const pct = toFixedAxisPercent(hour);
@@ -91,7 +91,7 @@ export function CoworkersTimeline({
               <span
                 key={hour}
                 style={{ left: `${pct}%` }}
-                className={`absolute top-0 whitespace-nowrap text-[length:var(--text-2xs)] font-medium leading-none tabular-nums text-slate-400 dark:text-slate-500 ${alignClass}`}
+                className={`absolute top-0 whitespace-nowrap text-[length:clamp(10.5px,1.5vmin,11.5px)] font-medium leading-none tabular-nums tracking-normal text-slate-600 dark:text-slate-300 ${alignClass}`}
               >
                 {String(hour).padStart(2, "0")}:00
               </span>
@@ -132,12 +132,12 @@ export function CoworkersTimeline({
               className="contents"
             >
               {/* Kolumna 1: kolorowa kropka + skrócone nazwisko */}
-              <div className="flex min-w-0 shrink-0 items-center gap-1.5 text-[length:var(--text-xs)] leading-tight">
+              <div className="flex min-w-0 shrink-0 items-center gap-1.5 text-[length:clamp(12.5px,1.9vmin,14px)] leading-tight">
                 <span
-                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${style.dot}`}
+                  className={`h-2 w-2 shrink-0 rounded-full ${style.dot}`}
                 />
                 <span
-                  className="truncate whitespace-nowrap font-medium text-slate-800 dark:text-slate-200"
+                  className="truncate whitespace-nowrap font-medium text-slate-800 dark:text-slate-100"
                   title={colleague}
                 >
                   {formatShortName(colleague)}
@@ -145,12 +145,12 @@ export function CoworkersTimeline({
               </div>
 
               {/* Kolumna 2: sztywny tor osi czasu 07:00 – 22:00 */}
-              <div className="relative h-[var(--bar-h)] w-full shrink-0 overflow-hidden rounded-full bg-slate-900/[0.07] dark:bg-white/[0.08]">
+              <div className="relative h-[var(--bar-h)] w-full shrink-0 overflow-hidden rounded-full bg-slate-900/[0.08] dark:bg-white/[0.1]">
                 {AXIS_TICKS.slice(1, -1).map((tick) => (
                   <span
                     key={tick}
                     style={{ left: `${toFixedAxisPercent(tick)}%` }}
-                    className="pointer-events-none absolute inset-y-0 w-px bg-slate-900/[0.07] dark:bg-white/[0.08]"
+                    className="pointer-events-none absolute inset-y-0 w-px bg-slate-900/[0.09] dark:bg-white/[0.1]"
                   />
                 ))}
 
@@ -171,10 +171,10 @@ export function CoworkersTimeline({
               {/* Kolumna 3: godziny zmiany wyrównane do prawej */}
               <span
                 data-colleague-hours={colleague}
-                className={`shrink-0 whitespace-nowrap text-right text-[length:var(--text-xs)] font-semibold leading-tight tabular-nums ${
+                className={`shrink-0 whitespace-nowrap text-right text-[length:clamp(12.5px,1.9vmin,14px)] font-semibold leading-tight tabular-nums tracking-normal ${
                   shift.type === "off"
-                    ? "text-slate-400 dark:text-slate-500"
-                    : "text-slate-700 dark:text-slate-200"
+                    ? "text-slate-500 dark:text-slate-400"
+                    : "text-slate-800 dark:text-slate-100"
                 }`}
               >
                 {shiftHoursText}

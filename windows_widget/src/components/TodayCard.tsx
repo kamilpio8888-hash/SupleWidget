@@ -89,19 +89,19 @@ export function TodayCard({
           onClick={onPrevDay}
           disabled={!canPrev}
           title="Poprzedni dzień (←)"
-          className="flex h-[var(--btn-sz)] w-[var(--btn-sz)] shrink-0 items-center justify-center rounded-lg border border-slate-900/[0.08] bg-white/70 text-slate-700 transition-all hover:bg-white disabled:cursor-not-allowed disabled:opacity-35 dark:border-white/[0.08] dark:bg-white/[0.05] dark:text-slate-200 dark:hover:bg-white/[0.12]"
+          className="flex h-[var(--btn-sz)] w-[var(--btn-sz)] shrink-0 items-center justify-center rounded-lg border border-slate-900/[0.09] bg-white/75 text-slate-700 transition-all hover:bg-white disabled:cursor-not-allowed disabled:opacity-35 dark:border-white/[0.1] dark:bg-white/[0.06] dark:text-slate-200 dark:hover:bg-white/[0.12]"
         >
           <ChevronLeft className="h-[var(--icon-sz)] w-[var(--icon-sz)]" />
         </button>
 
         <div className="flex min-w-0 items-center gap-1.5 text-center">
-          <span className="truncate whitespace-nowrap text-[length:var(--text-xs)] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+          <span className="truncate whitespace-nowrap text-[length:clamp(12.5px,2vmin,15px)] font-bold uppercase tracking-wide text-slate-800 dark:text-slate-100">
             {dayEntry.weekday}
           </span>
-          <span className="text-[length:var(--text-2xs)] text-slate-300 dark:text-slate-600">
+          <span className="text-[length:var(--text-xs)] text-slate-400 dark:text-slate-500">
             •
           </span>
-          <span className="whitespace-nowrap text-[length:var(--text-xs)] font-medium tabular-nums text-slate-500 dark:text-slate-400">
+          <span className="whitespace-nowrap text-[length:clamp(12.5px,2vmin,15px)] font-medium tabular-nums tracking-normal text-slate-600 dark:text-slate-300">
             {dayEntry.day} {shortMonth} {meta.year}
           </span>
         </div>
@@ -112,15 +112,15 @@ export function TodayCard({
           onClick={onNextDay}
           disabled={!canNext}
           title="Następny dzień (→)"
-          className="flex h-[var(--btn-sz)] w-[var(--btn-sz)] shrink-0 items-center justify-center rounded-lg border border-slate-900/[0.08] bg-white/70 text-slate-700 transition-all hover:bg-white disabled:cursor-not-allowed disabled:opacity-35 dark:border-white/[0.08] dark:bg-white/[0.05] dark:text-slate-200 dark:hover:bg-white/[0.12]"
+          className="flex h-[var(--btn-sz)] w-[var(--btn-sz)] shrink-0 items-center justify-center rounded-lg border border-slate-900/[0.09] bg-white/75 text-slate-700 transition-all hover:bg-white disabled:cursor-not-allowed disabled:opacity-35 dark:border-white/[0.1] dark:bg-white/[0.06] dark:text-slate-200 dark:hover:bg-white/[0.12]"
         >
           <ChevronRight className="h-[var(--icon-sz)] w-[var(--icon-sz)]" />
         </button>
       </div>
 
-      {/* Główna linia nad suwakiem: przedział godzin + ołówek + badge różnicy + typ zmiany */}
-      <div className="mt-[var(--gap-sm)] flex items-center justify-between gap-1.5">
-        <div className="flex min-w-0 items-center gap-1.5">
+      {/* Główna linia nad suwakiem: wyraźny zakres godzin + czas + ołówek + badge różnicy + typ zmiany */}
+      <div className="mt-[var(--gap-sm)] flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           <div
             className={`flex h-[var(--btn-sz)] w-[var(--btn-sz)] shrink-0 items-center justify-center rounded-lg border ${style.badgeBg} ${style.badgeBorder} ${style.badgeText}`}
           >
@@ -130,12 +130,12 @@ export function TodayCard({
               <Clock className="h-[var(--icon-sz)] w-[var(--icon-sz)]" />
             )}
           </div>
-          <div className="flex min-w-0 items-baseline gap-1">
-            <h1 className="truncate whitespace-nowrap text-[length:var(--text-base)] font-bold leading-tight tracking-tight tabular-nums text-slate-900 dark:text-white">
+          <div className="flex min-w-0 items-baseline gap-2">
+            <h1 className="truncate whitespace-nowrap text-[length:var(--text-shift)] font-bold leading-tight tabular-nums tracking-normal text-slate-950 dark:text-white">
               {formatShiftRange(shift)}
             </h1>
             {shift.hours > 0 && (
-              <span className="shrink-0 whitespace-nowrap text-[length:var(--text-xs)] font-semibold tabular-nums text-slate-500 dark:text-slate-400">
+              <span className="shrink-0 whitespace-nowrap text-[length:clamp(12.5px,1.95vmin,14.5px)] font-semibold tabular-nums tracking-normal text-slate-600 dark:text-slate-300">
                 • {formatHours(shift.hours)}h
               </span>
             )}
@@ -144,23 +144,23 @@ export function TodayCard({
               type="button"
               onClick={onOpenEditor}
               title="Otwórz edytor zmiany (presety, notatka)"
-              className={`inline-flex h-[clamp(18px,2.8vmin,22px)] w-[clamp(18px,2.8vmin,22px)] shrink-0 items-center justify-center rounded-md transition-colors ${
+              className={`inline-flex h-[clamp(20px,3vmin,24px)] w-[clamp(20px,3vmin,24px)] shrink-0 items-center justify-center self-center rounded-md transition-colors ${
                 override
                   ? "bg-amber-500/15 text-amber-700 hover:bg-amber-500/25 dark:bg-amber-400/18 dark:text-amber-300 dark:hover:bg-amber-400/28"
-                  : "text-slate-400 hover:bg-slate-900/[0.06] hover:text-sky-600 dark:text-slate-500 dark:hover:bg-white/[0.08] dark:hover:text-sky-300"
+                  : "text-slate-500 hover:bg-slate-900/[0.06] hover:text-sky-600 dark:text-slate-300 dark:hover:bg-white/[0.08] dark:hover:text-sky-300"
               }`}
             >
-              <Pencil className="h-[clamp(10px,1.6vmin,13px)] w-[clamp(10px,1.6vmin,13px)]" />
+              <Pencil className="h-[clamp(11px,1.7vmin,14px)] w-[clamp(11px,1.7vmin,14px)]" />
             </button>
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1.5">
           {override && (
             <span
               id="override-delta-badge"
               title={`Zmieniono z ${originalShift.raw} (${formatHours(originalShift.hours)}h)`}
-              className={`whitespace-nowrap rounded-full px-1.5 py-0.5 text-[length:var(--text-2xs)] font-bold tabular-nums ${
+              className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[length:var(--text-xs)] font-bold tabular-nums tracking-normal ${
                 deltaHours < 0
                   ? "bg-rose-500/15 text-rose-700 ring-1 ring-rose-500/30 dark:bg-rose-400/18 dark:text-rose-300 dark:ring-rose-400/30"
                   : "bg-amber-500/15 text-amber-700 ring-1 ring-amber-500/30 dark:bg-amber-400/18 dark:text-amber-300 dark:ring-amber-400/30"
@@ -176,14 +176,14 @@ export function TodayCard({
               type="button"
               onClick={onOpenEditor}
               title={`Notatka: ${override.note}`}
-              className="flex h-[clamp(18px,2.8vmin,22px)] w-[clamp(18px,2.8vmin,22px)] items-center justify-center rounded-md bg-amber-500/12 text-amber-600 transition-colors hover:bg-amber-500/20 dark:bg-amber-400/15 dark:text-amber-300"
+              className="flex h-[clamp(20px,3vmin,24px)] w-[clamp(20px,3vmin,24px)] items-center justify-center rounded-md bg-amber-500/12 text-amber-600 transition-colors hover:bg-amber-500/20 dark:bg-amber-400/15 dark:text-amber-300"
             >
-              <StickyNote className="h-[clamp(10px,1.6vmin,13px)] w-[clamp(10px,1.6vmin,13px)]" />
+              <StickyNote className="h-[clamp(11px,1.7vmin,14px)] w-[clamp(11px,1.7vmin,14px)]" />
             </button>
           )}
 
           <span
-            className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[length:var(--text-2xs)] font-semibold tracking-tight ${style.badgeBg} ${style.badgeText} ${style.badgeBorder}`}
+            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-0.5 text-[length:clamp(11.5px,1.75vmin,13px)] font-semibold tracking-normal ${style.badgeBg} ${style.badgeText} ${style.badgeBorder}`}
           >
             <span className={`h-1.5 w-1.5 rounded-full ${style.dot}`} />
             {shift.label}
@@ -192,20 +192,20 @@ export function TodayCard({
       </div>
 
       {/* Sekcja dwustronnego suwaka (07:00 – 22:00) lub przycisk "Dodaj zmianę" dla dnia WOLNE */}
-      <div className="mt-[var(--gap-sm)] border-t border-slate-900/[0.06] pt-[var(--gap-sm)] dark:border-white/[0.07]">
+      <div className="mt-[var(--gap-sm)] border-t border-slate-900/[0.07] pt-[var(--gap-sm)] dark:border-white/[0.08]">
         {isWorking ? (
           <>
-            <div className="mb-0.5 flex items-center justify-between gap-2 text-[length:var(--text-2xs)]">
+            <div className="mb-1 flex items-center justify-between gap-2 text-[length:clamp(11px,1.65vmin,12.5px)]">
               <span
                 title={`Wolne stanowiska: 8–16 (${dayEntry.freeStations.morning8_16}) • 15–22 (${dayEntry.freeStations.evening15_22})`}
-                className="truncate whitespace-nowrap tabular-nums text-slate-500 dark:text-slate-400"
+                className="truncate whitespace-nowrap tabular-nums tracking-normal text-slate-600 dark:text-slate-300"
               >
                 <span className="compact-hide-sub">
                   Przesuń Start / Koniec{" "}
-                  <span className="text-slate-300 dark:text-slate-600">•</span>{" "}
+                  <span className="text-slate-400 dark:text-slate-500">•</span>{" "}
                 </span>
                 Stan.:{" "}
-                <strong className="font-semibold text-slate-700 dark:text-slate-200">
+                <strong className="font-semibold text-slate-900 dark:text-white">
                   {dayEntry.freeStations.morning8_16}/
                   {dayEntry.freeStations.evening15_22}
                 </strong>
@@ -217,9 +217,9 @@ export function TodayCard({
                   type="button"
                   onClick={onRestoreDay}
                   title={`Przywróć z grafiku (${originalShift.raw})`}
-                  className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-amber-500/12 px-1.5 py-0.5 text-[length:var(--text-2xs)] font-semibold text-amber-700 transition-colors hover:bg-amber-500/22 dark:bg-amber-400/15 dark:text-amber-300 dark:hover:bg-amber-400/25"
+                  className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-amber-500/14 px-2 py-0.5 text-[length:var(--text-xs)] font-semibold text-amber-700 transition-colors hover:bg-amber-500/24 dark:bg-amber-400/18 dark:text-amber-300 dark:hover:bg-amber-400/28"
                 >
-                  <RotateCcw className="h-[clamp(9px,1.4vmin,11px)] w-[clamp(9px,1.4vmin,11px)]" />
+                  <RotateCcw className="h-[clamp(10px,1.5vmin,12px)] w-[clamp(10px,1.5vmin,12px)]" />
                   Przywróć z grafiku
                 </button>
               )}
@@ -239,7 +239,7 @@ export function TodayCard({
               id="btn-add-shift"
               type="button"
               onClick={onAddDefaultShift}
-              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-sky-500/30 bg-sky-500/12 px-2.5 py-1 text-[length:var(--text-xs)] font-semibold text-sky-700 transition-colors hover:bg-sky-500/20 dark:border-sky-400/30 dark:bg-sky-400/15 dark:text-sky-300 dark:hover:bg-sky-400/25"
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-sky-500/35 bg-sky-500/12 px-3 py-1 text-[length:var(--text-sm)] font-semibold text-sky-700 transition-colors hover:bg-sky-500/20 dark:border-sky-400/35 dark:bg-sky-400/15 dark:text-sky-300 dark:hover:bg-sky-400/25"
             >
               <Plus className="h-[var(--icon-sz)] w-[var(--icon-sz)]" />
               Dodaj zmianę
@@ -252,18 +252,18 @@ export function TodayCard({
                   type="button"
                   onClick={onRestoreDay}
                   title={`Przywróć z grafiku (${originalShift.raw})`}
-                  className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-amber-500/12 px-1.5 py-0.5 text-[length:var(--text-2xs)] font-semibold text-amber-700 transition-colors hover:bg-amber-500/22 dark:bg-amber-400/15 dark:text-amber-300 dark:hover:bg-amber-400/25"
+                  className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-amber-500/14 px-2 py-0.5 text-[length:var(--text-xs)] font-semibold text-amber-700 transition-colors hover:bg-amber-500/24 dark:bg-amber-400/18 dark:text-amber-300 dark:hover:bg-amber-400/28"
                 >
-                  <RotateCcw className="h-[clamp(9px,1.4vmin,11px)] w-[clamp(9px,1.4vmin,11px)]" />
+                  <RotateCcw className="h-[clamp(10px,1.5vmin,12px)] w-[clamp(10px,1.5vmin,12px)]" />
                   Przywróć z grafiku
                 </button>
               )}
               <span
                 title={`Wolne stanowiska: 8–16 (${dayEntry.freeStations.morning8_16}) • 15–22 (${dayEntry.freeStations.evening15_22})`}
-                className="whitespace-nowrap text-[length:var(--text-2xs)] tabular-nums text-slate-500 dark:text-slate-400"
+                className="whitespace-nowrap text-[length:var(--text-xs)] tabular-nums tracking-normal text-slate-600 dark:text-slate-300"
               >
                 Stan.:{" "}
-                <strong className="font-semibold text-slate-700 dark:text-slate-200">
+                <strong className="font-semibold text-slate-900 dark:text-white">
                   {dayEntry.freeStations.morning8_16}/
                   {dayEntry.freeStations.evening15_22}
                 </strong>

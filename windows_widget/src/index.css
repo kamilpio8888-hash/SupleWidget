@@ -3,70 +3,77 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  /* Płynne zmienne layoutu reagujące na wysokość i szerokość okna */
-  --pad-shell: clamp(5px, 1.1vh, 12px);
-  --pad-card-y: clamp(5px, 1.15vh, 12px);
-  --pad-card-x: clamp(8px, 1.6vmin, 14px);
+  /* Płynne zmienne layoutu i podniesiona, czytelna typografia */
+  --pad-shell: clamp(6px, 1.15vh, 12px);
+  --pad-card-y: clamp(5px, 1.05vh, 12px);
+  --pad-card-x: clamp(9px, 1.7vmin, 15px);
   --pad-card: var(--pad-card-y) var(--pad-card-x);
-  --pad-tile-y: clamp(3px, 0.85vh, 9px);
-  --pad-tile-x: clamp(5px, 1.2vmin, 11px);
-  --gap-main: clamp(4px, 0.95vh, 10px);
-  --gap-sm: clamp(2px, 0.65vh, 8px);
-  --header-h: clamp(30px, 5.2vh, 42px);
-  --btn-sz: clamp(22px, 3.8vmin, 30px);
-  --text-2xs: clamp(8px, 1.5vmin, 10px);
-  --text-xs: clamp(9px, 1.85vmin, 11.5px);
-  --text-sm: clamp(10px, 2.2vmin, 13px);
-  --text-base: clamp(11px, 2.6vmin, 15.5px);
-  --text-lg: clamp(12.5px, 3.1vmin, 20px);
-  --text-kpi: clamp(14px, 3.8vmin, 25px);
-  --bar-h: clamp(8px, 1.5vh, 16px);
-  --icon-sz: clamp(12px, 2.3vmin, 17px);
-  --thumb-sz: clamp(11px, 2.2vmin, 16px);
+  --pad-tile-y: clamp(4px, 0.75vh, 9px);
+  --pad-tile-x: clamp(7px, 1.3vmin, 11px);
+  --gap-main: clamp(5px, 1.1vh, 12px);
+  --gap-sm: clamp(3px, 0.6vh, 7px);
+  --header-h: clamp(32px, 5vh, 42px);
+  --btn-sz: clamp(22px, 3.4vmin, 28px);
+
+  /* Skala typograficzna */
+  --text-2xs: clamp(10px, 1.45vmin, 11.5px);
+  --text-xs: clamp(10.5px, 1.55vmin, 12.5px);
+  --text-sm: clamp(11.5px, 1.85vmin, 14px);
+  --text-base: clamp(13px, 2.2vmin, 16px);
+  --text-shift: clamp(18px, 3vmin, 24px);
+  --text-lg: clamp(16px, 2.7vmin, 22px);
+  --text-kpi: clamp(19px, 3.2vmin, 26px);
+
+  /* Paski osi czasu i ikony */
+  --bar-h: clamp(16px, 2.6vh, 22px);
+  --icon-sz: clamp(13px, 2.2vmin, 17px);
+  --thumb-sz: clamp(12px, 2.1vmin, 16px);
 }
 
-/* Równomierne, delikatne zagęszczenie wszystkich 5 kart przy zmniejszaniu okna w pionie */
-@media (max-height: 580px) {
+/* Równomierne, łagodne zagęszczenie wszystkich 5 kart przy wysokości <= 640px */
+@media (max-height: 640px) {
   :root {
-    --pad-shell: clamp(4px, 0.9vh, 8px);
-    --pad-card-y: clamp(4px, 0.9vh, 8px);
-    --pad-tile-y: clamp(2px, 0.6vh, 6px);
-    --gap-main: clamp(3px, 0.75vh, 7px);
-    --gap-sm: clamp(2px, 0.5vh, 5px);
-    --header-h: clamp(28px, 5.4vh, 36px);
-    --bar-h: clamp(7px, 1.4vh, 12px);
+    --pad-shell: clamp(4px, 0.8vh, 7px);
+    --pad-card-y: clamp(4px, 0.75vh, 7px);
+    --pad-tile-y: clamp(3px, 0.55vh, 5px);
+    --gap-main: clamp(4px, 0.75vh, 6px);
+    --gap-sm: clamp(2px, 0.45vh, 4px);
+    --header-h: clamp(30px, 5vh, 34px);
+    --bar-h: clamp(13px, 2.2vh, 17px);
   }
 }
 
-/* Dodatkowe zagęszczenie poniżej 500px — ukrywamy tylko drugorzędne podpisy dekoracyjne */
-@media (max-height: 500px) {
+/* Równomierne zagęszczenie poniżej 600px (ukrywamy drugorzędne podpisy dekoracyjne przy <= 560px) */
+@media (max-height: 600px) {
   :root {
-    --pad-shell: clamp(3px, 0.75vh, 6px);
-    --pad-card-y: clamp(3px, 0.75vh, 6px);
+    --pad-shell: clamp(4px, 0.7vh, 6px);
+    --pad-card-y: clamp(3px, 0.65vh, 5px);
     --pad-tile-y: clamp(2px, 0.45vh, 4px);
     --gap-main: clamp(3px, 0.6vh, 5px);
-    --gap-sm: clamp(2px, 0.4vh, 4px);
-    --header-h: clamp(27px, 5.6vh, 32px);
-    --bar-h: clamp(7px, 1.3vh, 10px);
+    --gap-sm: clamp(2px, 0.35vh, 3px);
+    --header-h: clamp(28px, 5vh, 32px);
+    --bar-h: clamp(11px, 2vh, 15px);
   }
+}
 
+@media (max-height: 560px) {
   .compact-hide-sub {
     display: none !important;
   }
 }
 
-/* Bezpiecznik dla bardzo niskiego okna (<= 450px wysokości) */
+/* Bezpiecznik przewijania dla bardzo niskiego okna (<= 460px wysokości) */
 .widget-scroll-safe {
   overflow: hidden;
 }
 
-@media (max-height: 450px) {
+@media (max-height: 460px) {
   .widget-scroll-safe {
     overflow-y: auto;
   }
 }
 
-/* Dynamiczne skracanie zapisu godzin w wąskich kafelkach "Najbliższe 3 dni" (08:00–16:00 -> 08–16) */
+/* Dynamiczne skracanie godzin w wąskich kafelkach "Najbliższe 3 dni" (08:00–16:00 -> 08–16) */
 .upcoming-tile {
   container-type: inline-size;
 }
@@ -75,7 +82,7 @@
   display: none;
 }
 
-@container (max-width: 112px) {
+@container (max-width: 132px) {
   .upcoming-shift-full {
     display: none;
   }
@@ -140,9 +147,9 @@
 }
 
 .dark .glass-card {
-  background: rgba(255, 255, 255, 0.042);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.04);
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.045);
 }
 
 /* Subtle custom scrollbars if ever needed */
@@ -154,11 +161,11 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.25);
+  background: rgba(148, 163, 184, 0.28);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.45);
+  background: rgba(148, 163, 184, 0.48);
 }
 
 /* Dual range slider (07:00 - 22:00, krok 0.5h) */

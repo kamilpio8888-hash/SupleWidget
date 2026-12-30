@@ -582,18 +582,18 @@ export function App() {
   const mainPanels = (
     <main
       className={`widget-scroll-safe flex min-h-0 min-w-0 flex-1 w-full ${
-        expanded ? "flex-col min-[620px]:flex-row max-[619px]:overflow-y-auto" : "flex-col"
+        expanded ? "flex-col min-[680px]:flex-row max-[679px]:overflow-y-auto" : "flex-col"
       }`}
     >
-      {/* Lewy / główny panel dzienny — zawsze wypełnia 100% dostępnej przestrzeni */}
+      {/* Lewy / główny panel dzienny — równomiernie wypełnia całą wysokość okna */}
       <div
         style={{
           padding: "var(--pad-shell)",
           gap: "var(--gap-main)",
         }}
-        className={`flex min-h-0 min-w-0 flex-col ${
+        className={`flex min-h-0 min-w-0 flex-col justify-between ${
           expanded
-            ? "w-full shrink-0 min-[620px]:h-full min-[620px]:w-[clamp(300px,41vw,430px)]"
+            ? "w-full shrink-0 min-[680px]:h-full min-[680px]:w-[clamp(340px,43vw,470px)]"
             : "h-full w-full flex-1"
         }`}
       >
@@ -652,6 +652,17 @@ export function App() {
           onToggleHidden={handleToggleSalaryHidden}
           onOpenSettings={() => setSalaryModalOpen(true)}
         />
+
+        {/* Dyskretna stopka drag & drop domykająca układ na dole okna */}
+        <footer
+          id="drag-drop-footer"
+          className="flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-900/[0.12] bg-slate-900/[0.02] px-2.5 py-[clamp(3px,0.5vh,6px)] text-[length:var(--text-2xs)] font-medium text-slate-600 dark:border-white/[0.12] dark:bg-white/[0.025] dark:text-slate-300"
+        >
+          <FileSpreadsheet className="h-[clamp(12px,1.8vmin,15px)] w-[clamp(12px,1.8vmin,15px)] shrink-0 text-sky-600 dark:text-sky-400" />
+          <span className="truncate whitespace-nowrap">
+            Przeciągnij plik Excela (.xlsx), aby zaktualizować grafik
+          </span>
+        </footer>
       </div>
 
       {/* Prawy panel: płynny widok miesiąca wypełniający resztę okna */}

@@ -35,10 +35,10 @@ export function UpcomingStrip({
   return (
     <section aria-label="Najbliższe 3 dni" className="shrink-0 min-w-0">
       <div className="mb-1 flex items-center justify-between gap-2 px-0.5">
-        <h2 className="truncate whitespace-nowrap text-[length:var(--text-xs)] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <h2 className="truncate whitespace-nowrap text-[length:var(--text-xs)] font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200">
           Najbliższe 3 dni
         </h2>
-        <span className="compact-hide-sub shrink-0 whitespace-nowrap text-[length:var(--text-2xs)] text-slate-400 dark:text-slate-500">
+        <span className="compact-hide-sub shrink-0 whitespace-nowrap text-[length:var(--text-xs)] text-slate-600 dark:text-slate-300">
           Kliknij, aby przejść
         </span>
       </div>
@@ -52,9 +52,9 @@ export function UpcomingStrip({
                 style={{
                   padding: "var(--pad-tile-y) var(--pad-tile-x)",
                 }}
-                className="glass-card flex min-h-[clamp(30px,5.4vh,46px)] min-w-0 flex-col items-center justify-center rounded-xl text-center opacity-45"
+                className="glass-card flex min-h-[clamp(36px,5.8vh,54px)] min-w-0 flex-col items-center justify-center rounded-xl text-center opacity-50"
               >
-                <span className="truncate whitespace-nowrap text-[length:var(--text-2xs)] font-medium text-slate-400 dark:text-slate-500">
+                <span className="truncate whitespace-nowrap text-[length:var(--text-xs)] font-medium text-slate-500 dark:text-slate-300">
                   Koniec mies.
                 </span>
               </div>
@@ -92,14 +92,16 @@ export function UpcomingStrip({
               style={{
                 padding: "var(--pad-tile-y) var(--pad-tile-x)",
               }}
-              className={`upcoming-tile glass-card group flex min-h-[clamp(30px,5.4vh,46px)] min-w-0 flex-col justify-between rounded-xl text-left transition-colors hover:border-sky-500/35 hover:bg-white/90 dark:hover:border-sky-400/35 dark:hover:bg-white/[0.08] ${
-                override ? "ring-1 ring-amber-500/40 dark:ring-amber-400/35" : ""
+              className={`upcoming-tile glass-card group flex min-h-[clamp(36px,5.8vh,54px)] min-w-0 flex-col justify-between gap-1 rounded-xl text-left transition-colors hover:border-sky-500/40 hover:bg-white/90 dark:hover:border-sky-400/40 dark:hover:bg-white/[0.08] ${
+                override ? "ring-1 ring-amber-500/45 dark:ring-amber-400/40" : ""
               }`}
             >
               <div className="flex w-full min-w-0 items-center justify-between gap-1">
-                <span className="truncate whitespace-nowrap text-[length:var(--text-2xs)] font-semibold leading-tight text-slate-600 dark:text-slate-300">
-                  {shortDay}{" "}
-                  <span className="tabular-nums text-slate-400 dark:text-slate-500">
+                <span className="truncate whitespace-nowrap text-[length:clamp(11.5px,1.8vmin,13.5px)] leading-tight">
+                  <strong className="font-bold text-slate-900 dark:text-white">
+                    {shortDay}
+                  </strong>{" "}
+                  <span className="font-medium tabular-nums tracking-normal text-slate-600 dark:text-slate-300">
                     {entry.day} {shortMonth}
                   </span>
                 </span>
@@ -108,24 +110,24 @@ export function UpcomingStrip({
                     <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500 dark:bg-amber-400" />
                   )}
                   <span
-                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${style.dot}`}
+                    className={`h-2 w-2 shrink-0 rounded-full ${style.dot}`}
                   />
                 </span>
               </div>
 
-              <div className="mt-0.5 flex w-full min-w-0 items-baseline justify-between gap-1">
+              <div className="flex w-full min-w-0 items-baseline justify-between gap-2">
                 <span
-                  className={`truncate whitespace-nowrap text-[length:clamp(8.5px,1.45vmin,10.5px)] font-bold leading-tight tabular-nums ${
+                  className={`truncate whitespace-nowrap text-[length:clamp(13px,2.1vmin,15px)] font-bold leading-tight tabular-nums tracking-normal ${
                     shift.type === "off"
-                      ? "text-slate-400 dark:text-slate-500"
-                      : "text-slate-900 dark:text-white"
+                      ? "text-slate-500 dark:text-slate-400"
+                      : "text-slate-950 dark:text-white"
                   }`}
                 >
                   <span className="upcoming-shift-full">{fullShiftText}</span>
                   <span className="upcoming-shift-short">{shortShiftText}</span>
                 </span>
                 {shift.hours > 0 && (
-                  <span className="shrink-0 whitespace-nowrap text-[length:var(--text-2xs)] font-medium leading-tight tabular-nums text-slate-500 dark:text-slate-400">
+                  <span className="shrink-0 whitespace-nowrap text-[length:clamp(11.5px,1.75vmin,12.5px)] font-semibold leading-tight tabular-nums tracking-normal text-slate-600 dark:text-slate-300">
                     {formatHours(shift.hours)}h
                   </span>
                 )}

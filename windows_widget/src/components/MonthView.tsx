@@ -84,7 +84,7 @@ export function MonthView({
     <aside
       aria-label="Widok miesiąca"
       style={{ padding: "var(--pad-shell)" }}
-      className="flex h-full min-h-0 min-w-0 flex-1 flex-col gap-[var(--gap-sm)] border-t border-slate-900/[0.07] min-[620px]:border-t-0 min-[620px]:border-l dark:border-white/[0.07]"
+      className="flex h-full min-h-0 min-w-0 flex-1 flex-col gap-[var(--gap-sm)] border-t border-slate-900/[0.07] min-[680px]:border-t-0 min-[680px]:border-l dark:border-white/[0.07]"
     >
       {/* Nagłówek widoku miesiąca */}
       <div className="flex shrink-0 items-center justify-between gap-2">
