@@ -58,12 +58,17 @@ export function TodayCard({
     : 0;
   const deltaLabel = formatHoursDelta(deltaHours);
 
+  const canMinusOne =
+    shift.startHour !== null &&
+    shift.endHour !== null &&
+    shift.endHour - shift.startHour > 1;
   const canMinusHalf =
     shift.startHour !== null &&
     shift.endHour !== null &&
     shift.endHour - shift.startHour > 0.5;
   const canPlusHalf = shift.endHour === null || shift.endHour <= 23.5;
   const canPlusOne = shift.endHour === null || shift.endHour <= 23;
+  const canPlusTwo = shift.endHour === null || shift.endHour <= 22;
 
   return (
     <section
@@ -147,17 +152,17 @@ export function TodayCard({
         </div>
 
         <div className="flex shrink-0 items-center gap-1">
-          {override && deltaLabel && (
+          {override && (
             <span
               id="override-delta-badge"
               title={`Zmieniono z ${originalShift.raw} (${formatHours(originalShift.hours)}h)`}
               className={`whitespace-nowrap rounded-full px-1.5 py-0.5 text-[9.5px] font-bold tabular-nums ${
-                deltaHours > 0
-                  ? "bg-amber-500/15 text-amber-700 ring-1 ring-amber-500/30 dark:bg-amber-400/18 dark:text-amber-300 dark:ring-amber-400/30"
-                  : "bg-rose-500/15 text-rose-700 ring-1 ring-rose-500/30 dark:bg-rose-400/18 dark:text-rose-300 dark:ring-rose-400/30"
+                deltaHours < 0
+                  ? "bg-rose-500/15 text-rose-700 ring-1 ring-rose-500/30 dark:bg-rose-400/18 dark:text-rose-300 dark:ring-rose-400/30"
+                  : "bg-amber-500/15 text-amber-700 ring-1 ring-amber-500/30 dark:bg-amber-400/18 dark:text-amber-300 dark:ring-amber-400/30"
               }`}
             >
-              {deltaLabel}
+              {deltaLabel || "Edytowano"}
             </span>
           )}
 
@@ -182,19 +187,29 @@ export function TodayCard({
         </div>
       </div>
 
-      {/* Dolna linia: szybkie przyciski -0.5h / +0.5h / +1h + wolne stanowiska */}
-      <div className="mt-1.5 flex items-center justify-between gap-2 border-t border-slate-900/[0.06] pt-1.5 dark:border-white/[0.07]">
+      {/* Dolna linia: szybkie przyciski -1h / -0.5h / +0.5h / +1h / +2h + wolne stanowiska */}
+      <div className="mt-1.5 flex items-center justify-between gap-1.5 border-t border-slate-900/[0.06] pt-1.5 dark:border-white/[0.07]">
         <div
           className="flex items-center gap-1"
-          aria-label="Szybka korekta godzin co 30 minut"
+          aria-label="Szybka korekta godzin"
         >
+          <button
+            id="btn-quick-minus-one"
+            type="button"
+            disabled={!canMinusOne}
+            onClick={() => onQuickAdjust(-1)}
+            title="Skróć zmianę o 1 godzinę"
+            className="rounded-md border border-slate-900/10 bg-slate-900/[0.03] px-1.5 py-0.5 text-[9.5px] font-semibold tabular-nums text-slate-600 transition-colors hover:border-rose-500/35 hover:bg-rose-500/10 hover:text-rose-700 disabled:cursor-not-allowed disabled:opacity-35 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:border-rose-400/35 dark:hover:bg-rose-400/12 dark:hover:text-rose-300"
+          >
+            -1h
+          </button>
           <button
             id="btn-quick-minus-half"
             type="button"
             disabled={!canMinusHalf}
             onClick={() => onQuickAdjust(-0.5)}
             title="Skróć zmianę o 30 minut"
-            className="rounded-md border border-slate-900/10 bg-slate-900/[0.03] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-slate-600 transition-colors hover:border-rose-500/35 hover:bg-rose-500/10 hover:text-rose-700 disabled:cursor-not-allowed disabled:opacity-35 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:border-rose-400/35 dark:hover:bg-rose-400/12 dark:hover:text-rose-300"
+            className="rounded-md border border-slate-900/10 bg-slate-900/[0.03] px-1.5 py-0.5 text-[9.5px] font-semibold tabular-nums text-slate-600 transition-colors hover:border-rose-500/35 hover:bg-rose-500/10 hover:text-rose-700 disabled:cursor-not-allowed disabled:opacity-35 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:border-rose-400/35 dark:hover:bg-rose-400/12 dark:hover:text-rose-300"
           >
             -0.5h
           </button>
@@ -204,7 +219,7 @@ export function TodayCard({
             disabled={!canPlusHalf}
             onClick={() => onQuickAdjust(0.5)}
             title="Wydłuż zmianę o 30 minut"
-            className="rounded-md border border-slate-900/10 bg-slate-900/[0.03] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-slate-600 transition-colors hover:border-sky-500/35 hover:bg-sky-500/10 hover:text-sky-700 disabled:cursor-not-allowed disabled:opacity-35 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:border-sky-400/35 dark:hover:bg-sky-400/12 dark:hover:text-sky-300"
+            className="rounded-md border border-slate-900/10 bg-slate-900/[0.03] px-1.5 py-0.5 text-[9.5px] font-semibold tabular-nums text-slate-600 transition-colors hover:border-sky-500/35 hover:bg-sky-500/10 hover:text-sky-700 disabled:cursor-not-allowed disabled:opacity-35 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:border-sky-400/35 dark:hover:bg-sky-400/12 dark:hover:text-sky-300"
           >
             +0.5h
           </button>
@@ -214,9 +229,19 @@ export function TodayCard({
             disabled={!canPlusOne}
             onClick={() => onQuickAdjust(1)}
             title="Wydłuż zmianę o 1 godzinę"
-            className="rounded-md border border-slate-900/10 bg-slate-900/[0.03] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-slate-600 transition-colors hover:border-amber-500/35 hover:bg-amber-500/10 hover:text-amber-700 disabled:cursor-not-allowed disabled:opacity-35 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:border-amber-400/35 dark:hover:bg-amber-400/12 dark:hover:text-amber-300"
+            className="rounded-md border border-slate-900/10 bg-slate-900/[0.03] px-1.5 py-0.5 text-[9.5px] font-semibold tabular-nums text-slate-600 transition-colors hover:border-amber-500/35 hover:bg-amber-500/10 hover:text-amber-700 disabled:cursor-not-allowed disabled:opacity-35 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:border-amber-400/35 dark:hover:bg-amber-400/12 dark:hover:text-amber-300"
           >
             +1h
+          </button>
+          <button
+            id="btn-quick-plus-two"
+            type="button"
+            disabled={!canPlusTwo}
+            onClick={() => onQuickAdjust(2)}
+            title="Wydłuż zmianę o 2 godziny"
+            className="rounded-md border border-slate-900/10 bg-slate-900/[0.03] px-1.5 py-0.5 text-[9.5px] font-semibold tabular-nums text-slate-600 transition-colors hover:border-amber-500/35 hover:bg-amber-500/10 hover:text-amber-700 disabled:cursor-not-allowed disabled:opacity-35 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:border-amber-400/35 dark:hover:bg-amber-400/12 dark:hover:text-amber-300"
+          >
+            +2h
           </button>
         </div>
 
@@ -228,7 +253,7 @@ export function TodayCard({
           <strong className="font-semibold text-slate-700 dark:text-slate-200">
             {dayEntry.freeStations.morning8_16}
           </strong>
-          <span className="mx-1 text-slate-300 dark:text-slate-600">/</span>
+          <span className="mx-0.5 text-slate-300 dark:text-slate-600">/</span>
           <strong className="font-semibold text-slate-700 dark:text-slate-200">
             {dayEntry.freeStations.evening15_22}
           </strong>
