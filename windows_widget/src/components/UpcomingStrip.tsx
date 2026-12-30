@@ -1,3 +1,4 @@
+import { Pencil } from "lucide-react";
 import type { DayEntry, OverridesMap } from "../types/schedule";
 import { getNoteForDay, type NotesMap } from "../utils/notes";
 import { getEffectiveShift, getOverrideForDay } from "../utils/overrides";
@@ -9,6 +10,7 @@ import {
   getShiftStyle,
   getShortMonthName,
 } from "../utils/schedule";
+import type { DayEditTab } from "./DayEditModal";
 
 interface UpcomingStripProps {
   monthNumber: number;
@@ -18,6 +20,7 @@ interface UpcomingStripProps {
   overrides: OverridesMap;
   notes: NotesMap;
   onSelectDayIndex: (index: number) => void;
+  onOpenDayEdit: (dateKey: string, initialTab?: DayEditTab) => void;
 }
 
 export function UpcomingStrip({
@@ -28,6 +31,7 @@ export function UpcomingStrip({
   overrides,
   notes,
   onSelectDayIndex,
+  onOpenDayEdit,
 }: UpcomingStripProps) {
   const shortMonth = getShortMonthName(monthNumber);
   const upcoming = [1, 2, 3].map((offset) => {
@@ -93,16 +97,24 @@ export function UpcomingStrip({
           }
 
           return (
-            <button
+            <div
               key={entry.date}
-              type="button"
+              role="button"
+              tabIndex={0}
+              data-upcoming-date={entry.date}
               data-has-note={dayNote ? "true" : undefined}
               onClick={() => onSelectDayIndex(idx)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onSelectDayIndex(idx);
+                }
+              }}
               title={tooltipLines.join(" | ")}
               style={{
                 padding: "var(--pad-tile-y) var(--pad-tile-x)",
               }}
-              className={`upcoming-tile glass-card group flex min-h-[clamp(36px,5.8vh,54px)] min-w-0 flex-col justify-between gap-1 rounded-xl text-left transition-all duration-150 hover:border-sky-500/45 hover:bg-white/95 hover:shadow-[0_4px_16px_-4px_rgba(14,165,233,0.22)] dark:hover:border-cyan-400/45 dark:hover:bg-white/[0.09] dark:hover:shadow-[0_4px_16px_-4px_rgba(34,211,238,0.22)] ${
+              className={`upcoming-tile glass-card group relative flex min-h-[clamp(36px,5.8vh,54px)] min-w-0 cursor-pointer flex-col justify-between gap-1 rounded-xl text-left transition-all duration-150 hover:border-sky-500/45 hover:bg-white/95 hover:shadow-[0_4px_16px_-4px_rgba(14,165,233,0.22)] dark:hover:border-cyan-400/45 dark:hover:bg-white/[0.09] dark:hover:shadow-[0_4px_16px_-4px_rgba(34,211,238,0.22)] ${
                 override ? "ring-1 ring-amber-500/45 dark:ring-amber-400/40" : ""
               }`}
             >
@@ -129,6 +141,19 @@ export function UpcomingStrip({
                   <span
                     className={`h-2 w-2 shrink-0 rounded-full ${style.dot}`}
                   />
+                  <button
+                    type="button"
+                    data-edit-upcoming-day={entry.date}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpenDayEdit(entry.date, "hours");
+                    }}
+                    title={`Edytuj ${entry.day} ${shortMonth} (Godziny, Notatka, Zamiana)`}
+                    aria-label={`Edytuj ${entry.day} ${shortMonth}`}
+                    className="ml-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded text-slate-500 opacity-45 transition-all duration-150 hover:bg-sky-500/15 hover:text-sky-700 hover:opacity-100 group-hover:opacity-95 dark:text-slate-300 dark:hover:bg-cyan-400/20 dark:hover:text-cyan-200"
+                  >
+                    <Pencil className="h-2.5 w-2.5" />
+                  </button>
                 </span>
               </div>
 
@@ -149,7 +174,7 @@ export function UpcomingStrip({
                   </span>
                 )}
               </div>
-            </button>
+            </div>
           );
         })}
       </div>

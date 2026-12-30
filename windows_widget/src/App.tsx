@@ -10,7 +10,6 @@ import {
   AlertCircle,
   CheckCircle2,
   FileSpreadsheet,
-  Keyboard,
   RotateCcw,
   X,
 } from "lucide-react";
@@ -95,10 +94,7 @@ import { FooterStats } from "./components/FooterStats";
 import { SalaryCard } from "./components/SalaryCard";
 import { SalaryModal } from "./components/SalaryModal";
 import { MonthView } from "./components/MonthView";
-import { ShiftEditorModal } from "./components/ShiftEditorModal";
-import { DayNoteModal } from "./components/DayNoteModal";
-import { SwapAssistantModal } from "./components/SwapAssistantModal";
-import { ShortcutsModal } from "./components/ShortcutsModal";
+import { DayEditModal, type DayEditTab } from "./components/DayEditModal";
 import { MiniBar } from "./components/MiniBar";
 
 const defaultSchedule = rawSchedule as ScheduleData;
@@ -111,6 +107,11 @@ const STORAGE_THEME_KEY = "grafik_trenerow_theme";
 interface ToastMessage {
   kind: "success" | "error";
   text: string;
+}
+
+interface DayEditTarget {
+  dateKey: string;
+  initialTab: DayEditTab;
 }
 
 function formatImportedAt(iso: string): string | null {
@@ -215,11 +216,9 @@ export function App() {
     )
   );
 
-  const [editorOpen, setEditorOpen] = useState<boolean>(false);
+  // Wspólny modal edycji dnia (Godziny | Notatka | Zamiana) otwierany dla konkretnego targetDateKey
+  const [dayEditTarget, setDayEditTarget] = useState<DayEditTarget | null>(null);
   const [salaryModalOpen, setSalaryModalOpen] = useState<boolean>(false);
-  const [noteModalOpen, setNoteModalOpen] = useState<boolean>(false);
-  const [swapModalOpen, setSwapModalOpen] = useState<boolean>(false);
-  const [shortcutsModalOpen, setShortcutsModalOpen] = useState<boolean>(false);
 
   const [isDraggingFile, setIsDraggingFile] = useState<boolean>(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
@@ -337,60 +336,64 @@ export function App() {
   );
 
   // Zbiorcze podsumowanie archiwum dla wybranej osoby (do dropdownu miesięcy)
-  const { archiveSummaries, archiveTotalHours, archiveTotalPay, archiveHasAnySalary } =
-    useMemo(() => {
-      const summaries: ArchiveMonthSummary[] = [];
-      let totalH = 0;
-      let totalP = 0;
-      let anyConfigured = false;
+  const {
+    archiveSummaries,
+    archiveTotalHours,
+    archiveTotalPay,
+    archiveHasAnySalary,
+  } = useMemo(() => {
+    const summaries: ArchiveMonthSummary[] = [];
+    let totalH = 0;
+    let totalP = 0;
+    let anyConfigured = false;
 
-      for (const mk of sortedMonthKeys) {
-        const entry = archive[mk];
-        if (!entry) continue;
-        const personInMonth = entry.data.trainers.find(
-          (t) => t.name === activeTrainer
-        );
-        const baseH = personInMonth?.totalHours ?? 0;
-        const eff = personInMonth
-          ? computeEffectiveTrainerStats(
-              entry.data.days,
-              activeTrainer,
-              overrides,
-              baseH
-            )
-          : { totalHours: 0, deltaHours: 0, daysOff: 0, workingDays: 0 };
+    for (const mk of sortedMonthKeys) {
+      const entry = archive[mk];
+      if (!entry) continue;
+      const personInMonth = entry.data.trainers.find(
+        (t) => t.name === activeTrainer
+      );
+      const baseH = personInMonth?.totalHours ?? 0;
+      const eff = personInMonth
+        ? computeEffectiveTrainerStats(
+            entry.data.days,
+            activeTrainer,
+            overrides,
+            baseH
+          )
+        : { totalHours: 0, deltaHours: 0, daysOff: 0, workingDays: 0 };
 
-        const payCalc = calculateEstimatedSalary({
-          config: activeSalaryConfig,
-          monthKey: mk,
-          baseHours: baseH,
-          totalHours: eff.totalHours,
-        });
+      const payCalc = calculateEstimatedSalary({
+        config: activeSalaryConfig,
+        monthKey: mk,
+        baseHours: baseH,
+        totalHours: eff.totalHours,
+      });
 
-        totalH = roundHalfHour(totalH + eff.totalHours);
-        if (payCalc.isConfigured) {
-          anyConfigured = true;
-          totalP += payCalc.totalPay;
-        }
-
-        summaries.push({
-          monthKey: mk,
-          label: entry.label,
-          fileName: entry.fileName,
-          source: entry.source,
-          effectiveHours: eff.totalHours,
-          estimatedPay: payCalc.totalPay,
-          hasSalaryConfigured: payCalc.isConfigured,
-        });
+      totalH = roundHalfHour(totalH + eff.totalHours);
+      if (payCalc.isConfigured) {
+        anyConfigured = true;
+        totalP += payCalc.totalPay;
       }
 
-      return {
-        archiveSummaries: summaries,
-        archiveTotalHours: totalH,
-        archiveTotalPay: Math.round(totalP * 100) / 100,
-        archiveHasAnySalary: anyConfigured,
-      };
-    }, [sortedMonthKeys, archive, activeTrainer, overrides, activeSalaryConfig]);
+      summaries.push({
+        monthKey: mk,
+        label: entry.label,
+        fileName: entry.fileName,
+        source: entry.source,
+        effectiveHours: eff.totalHours,
+        estimatedPay: payCalc.totalPay,
+        hasSalaryConfigured: payCalc.isConfigured,
+      });
+    }
+
+    return {
+      archiveSummaries: summaries,
+      archiveTotalHours: totalH,
+      archiveTotalPay: Math.round(totalP * 100) / 100,
+      archiveHasAnySalary: anyConfigured,
+    };
+  }, [sortedMonthKeys, archive, activeTrainer, overrides, activeSalaryConfig]);
 
   const safeDayIndex = Math.min(dayIndex, Math.max(0, schedule.days.length - 1));
   const currentDay = schedule.days[safeDayIndex];
@@ -413,34 +416,49 @@ export function App() {
     [prefs, trainerNames.length]
   );
 
-  // Sąsiednie dni (z uwzględnieniem sąsiednich miesięcy w archiwum, jeśli sąsiadują kalendarzowo)
   const activeMonthPos = sortedMonthKeys.indexOf(safeActiveMonthKey);
 
-  const prevDayEntry: DayEntry | null = useMemo(() => {
-    if (safeDayIndex > 0) return schedule.days[safeDayIndex - 1];
-    if (activeMonthPos > 0) {
+  // Rozwiązanie konkretnego dnia (oraz sąsiednich dni wczoraj/jutro) dla targetDateKey modalu edycji
+  const editModalContext = useMemo(() => {
+    if (!dayEditTarget) return null;
+    const idx = schedule.days.findIndex(
+      (d) => d.date === dayEditTarget.dateKey
+    );
+    if (idx === -1) return null;
+
+    const targetDay = schedule.days[idx];
+    let prevDay: DayEntry | null = null;
+    if (idx > 0) {
+      prevDay = schedule.days[idx - 1];
+    } else if (activeMonthPos > 0) {
       const prevEntry = archive[sortedMonthKeys[activeMonthPos - 1]];
       const candidate = prevEntry?.data.days[prevEntry.data.days.length - 1];
-      if (candidate && isOneDayApart(candidate.date, currentDay.date)) {
-        return candidate;
+      if (candidate && isOneDayApart(candidate.date, targetDay.date)) {
+        prevDay = candidate;
       }
     }
-    return null;
-  }, [safeDayIndex, schedule.days, activeMonthPos, archive, sortedMonthKeys, currentDay.date]);
 
-  const nextDayEntry: DayEntry | null = useMemo(() => {
-    if (safeDayIndex < schedule.days.length - 1) {
-      return schedule.days[safeDayIndex + 1];
-    }
-    if (activeMonthPos >= 0 && activeMonthPos < sortedMonthKeys.length - 1) {
+    let nextDay: DayEntry | null = null;
+    if (idx < schedule.days.length - 1) {
+      nextDay = schedule.days[idx + 1];
+    } else if (
+      activeMonthPos >= 0 &&
+      activeMonthPos < sortedMonthKeys.length - 1
+    ) {
       const nextEntry = archive[sortedMonthKeys[activeMonthPos + 1]];
       const candidate = nextEntry?.data.days[0];
-      if (candidate && isOneDayApart(currentDay.date, candidate.date)) {
-        return candidate;
+      if (candidate && isOneDayApart(targetDay.date, candidate.date)) {
+        nextDay = candidate;
       }
     }
-    return null;
-  }, [safeDayIndex, schedule.days, activeMonthPos, archive, sortedMonthKeys, currentDay.date]);
+
+    return {
+      dayEntry: targetDay,
+      prevDay,
+      nextDay,
+      initialTab: dayEditTarget.initialTab,
+    };
+  }, [dayEditTarget, schedule.days, activeMonthPos, archive, sortedMonthKeys]);
 
   const canPrevDay = safeDayIndex > 0 || activeMonthPos > 0;
   const canNextDay =
@@ -480,6 +498,13 @@ export function App() {
     []
   );
 
+  const handleOpenDayEdit = useCallback(
+    (dateKey: string, initialTab: DayEditTab = "hours") => {
+      setDayEditTarget({ dateKey, initialTab });
+    },
+    []
+  );
+
   const handleSelectMonthKey = useCallback(
     (nextKey: string, explicitDayIndex?: number) => {
       const target = archive[nextKey];
@@ -496,9 +521,7 @@ export function App() {
           ? Math.max(0, Math.min(target.data.days.length - 1, explicitDayIndex))
           : getDefaultDayIndex(target.data)
       );
-      setEditorOpen(false);
-      setNoteModalOpen(false);
-      setSwapModalOpen(false);
+      setDayEditTarget(null);
     },
     [archive, updatePrefs]
   );
@@ -530,6 +553,7 @@ export function App() {
         }
       }
 
+      setDayEditTarget(null);
       showToast({
         kind: "success",
         text: `Usunięto ${targetLabel} z archiwum`,
@@ -559,10 +583,8 @@ export function App() {
             : parsed.trainers[0]?.name ?? ""
         );
         setDayIndex(getDefaultDayIndex(parsed));
-        setEditorOpen(false);
+        setDayEditTarget(null);
         setSalaryModalOpen(false);
-        setNoteModalOpen(false);
-        setSwapModalOpen(false);
         showToast({
           kind: "success",
           text: ok
@@ -599,10 +621,8 @@ export function App() {
         : defaultSchedule.trainers[0]?.name ?? ""
     );
     setDayIndex(getDefaultDayIndex(defaultSchedule));
-    setEditorOpen(false);
+    setDayEditTarget(null);
     setSalaryModalOpen(false);
-    setNoteModalOpen(false);
-    setSwapModalOpen(false);
     showToast({
       kind: "success",
       text: `Przywrócono domyślny grafik (${defaultSchedule.meta.month} ${defaultSchedule.meta.year})`,
@@ -745,106 +765,19 @@ export function App() {
     [schedule.days]
   );
 
-  // Globalne skróty klawiaturowe
-  const anyModalOpen =
-    editorOpen ||
-    salaryModalOpen ||
-    noteModalOpen ||
-    swapModalOpen ||
-    shortcutsModalOpen;
-
-  useEffect(() => {
-    function onKeyDown(e: KeyboardEvent) {
-      const target = e.target as HTMLElement | null;
-      const isEditingField = Boolean(
-        target &&
-          (target.tagName === "INPUT" ||
-            target.tagName === "TEXTAREA" ||
-            target.tagName === "SELECT" ||
-            target.isContentEditable)
-      );
-
-      // Escape: najpierw zamyka aktywny modal, a jeśli żaden nie jest otwarty — wychodzi z Mini-trybu
-      if (e.key === "Escape") {
-        if (shortcutsModalOpen) {
-          setShortcutsModalOpen(false);
-          return;
-        }
-        if (noteModalOpen) {
-          setNoteModalOpen(false);
-          return;
-        }
-        if (swapModalOpen) {
-          setSwapModalOpen(false);
-          return;
-        }
-        if (editorOpen) {
-          setEditorOpen(false);
-          return;
-        }
-        if (salaryModalOpen) {
-          setSalaryModalOpen(false);
-          return;
-        }
-        if (miniMode) {
-          handleExitMiniMode();
-        }
-        return;
-      }
-
-      if (isEditingField || anyModalOpen) return;
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-
-      if (e.key === "ArrowLeft") {
-        e.preventDefault();
-        handlePrevDay();
-      } else if (e.key === "ArrowRight") {
-        e.preventDefault();
-        handleNextDay();
-      } else if (e.key === "t" || e.key === "T") {
-        e.preventDefault();
-        handleJumpToday();
-      } else if (e.key === "m" || e.key === "M") {
-        e.preventDefault();
-        handleToggleExpanded();
-      } else if (e.key === "n" || e.key === "N") {
-        e.preventDefault();
-        setNoteModalOpen(true);
-      } else if (e.key === "s" || e.key === "S") {
-        e.preventDefault();
-        setSwapModalOpen(true);
-      } else if (e.key === "w" || e.key === "W") {
-        e.preventDefault();
-        handleToggleMiniMode();
-      } else if (e.key === "?" || (e.shiftKey && e.key === "/")) {
-        e.preventDefault();
-        setShortcutsModalOpen(true);
-      }
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [
-    anyModalOpen,
-    editorOpen,
-    salaryModalOpen,
-    noteModalOpen,
-    swapModalOpen,
-    shortcutsModalOpen,
-    miniMode,
-    handlePrevDay,
-    handleNextDay,
-    handleJumpToday,
-    handleToggleExpanded,
-    handleToggleMiniMode,
-    handleExitMiniMode,
-  ]);
-
-  const saveDayOverride = useCallback(
-    (startHour: number | null, endHour: number | null, note: string) => {
-      const dateKey = currentDay.date;
+  // Zapis korekty godzin dla dowolnego targetDay (zarówno z suwaka bieżącego dnia, jak i z modalu dla innego dnia)
+  const saveDayOverrideFor = useCallback(
+    (
+      targetDay: DayEntry,
+      startHour: number | null,
+      endHour: number | null,
+      note: string
+    ) => {
+      const dateKey = targetDay.date;
+      const baseShift = targetDay.shifts[activeTrainer];
       const cleanNote = note.trim();
 
-      if (isSameAsOriginal(startHour, endHour, originalShift, cleanNote)) {
+      if (isSameAsOriginal(startHour, endHour, baseShift, cleanNote)) {
         updateOverrides((prev) =>
           removeOverrideForDay(prev, activeTrainer, dateKey)
         );
@@ -852,44 +785,55 @@ export function App() {
       }
 
       const isOff = startHour === null || endHour === null;
-      const nextShiftStr = isOff ? "WOLNE" : buildShiftString(startHour, endHour);
+      const nextShiftStr = isOff
+        ? "WOLNE"
+        : buildShiftString(startHour, endHour);
       const nextHours = isOff ? 0 : roundHalfHour(endHour - startHour);
 
       updateOverrides((prev) =>
         setOverrideForDay(prev, activeTrainer, dateKey, {
           shift: nextShiftStr,
           hours: nextHours,
-          originalShift: originalShift.raw,
-          originalHours: roundHalfHour(originalShift.hours),
+          originalShift: baseShift.raw,
+          originalHours: roundHalfHour(baseShift.hours),
           note: cleanNote,
         })
       );
     },
-    [activeTrainer, currentDay.date, originalShift, updateOverrides]
+    [activeTrainer, updateOverrides]
   );
 
   const handleSliderChange = useCallback(
     (nextStart: number, nextEnd: number) => {
-      saveDayOverride(nextStart, nextEnd, currentOverride?.note ?? "");
+      saveDayOverrideFor(
+        currentDay,
+        nextStart,
+        nextEnd,
+        currentOverride?.note ?? ""
+      );
     },
-    [currentOverride?.note, saveDayOverride]
+    [currentDay, currentOverride?.note, saveDayOverrideFor]
   );
 
   const handleAddDefaultShift = useCallback(() => {
-    saveDayOverride(8, 16, currentOverride?.note ?? "");
-  }, [currentOverride?.note, saveDayOverride]);
+    saveDayOverrideFor(currentDay, 8, 16, currentOverride?.note ?? "");
+  }, [currentDay, currentOverride?.note, saveDayOverrideFor]);
 
-  const handleRestoreDay = useCallback(() => {
-    updateOverrides((prev) =>
-      removeOverrideForDay(prev, activeTrainer, currentDay.date)
-    );
-    showToast({
-      kind: "success",
-      text: `Przywrócono grafik dla ${activeTrainer} (${originalShift.raw})`,
-    });
-  }, [activeTrainer, currentDay.date, originalShift.raw, showToast, updateOverrides]);
+  const handleRestoreDayFor = useCallback(
+    (targetDay: DayEntry) => {
+      const baseShift = targetDay.shifts[activeTrainer];
+      updateOverrides((prev) =>
+        removeOverrideForDay(prev, activeTrainer, targetDay.date)
+      );
+      showToast({
+        kind: "success",
+        text: `Przywrócono grafik dla ${activeTrainer} (${baseShift.raw})`,
+      });
+    },
+    [activeTrainer, showToast, updateOverrides]
+  );
 
-  const handleSaveModal = useCallback(
+  const handleSaveModalShift = useCallback(
     ({
       startHour,
       endHour,
@@ -899,55 +843,64 @@ export function App() {
       endHour: number | null;
       note: string;
     }) => {
-      saveDayOverride(startHour, endHour, note);
-      setEditorOpen(false);
-      if (isSameAsOriginal(startHour, endHour, originalShift, note)) {
+      if (!editModalContext) return;
+      const targetDay = editModalContext.dayEntry;
+      const baseShift = targetDay.shifts[activeTrainer];
+      saveDayOverrideFor(targetDay, startHour, endHour, note);
+      setDayEditTarget(null);
+      if (isSameAsOriginal(startHour, endHour, baseShift, note)) {
         showToast({
           kind: "success",
-          text: `Przywrócono grafik (${originalShift.raw})`,
+          text: `Przywrócono grafik (${baseShift.raw})`,
         });
       } else {
         const label =
           startHour === null || endHour === null
             ? "WOLNE"
-            : `${buildShiftString(startHour, endHour)} (${formatHours(endHour - startHour)}h)`;
+            : `${buildShiftString(startHour, endHour)} (${formatHours(
+                endHour - startHour
+              )}h)`;
         showToast({
           kind: "success",
-          text: `Zapisano dla ${activeTrainer}: ${label}`,
+          text: `Zapisano dla ${activeTrainer} (${targetDay.date}): ${label}`,
         });
       }
     },
-    [activeTrainer, originalShift, saveDayOverride, showToast]
+    [editModalContext, activeTrainer, saveDayOverrideFor, showToast]
   );
 
-  const handleSaveDayNote = useCallback(
+  const handleSaveModalNote = useCallback(
     (text: string) => {
+      if (!editModalContext) return;
+      const dateKey = editModalContext.dayEntry.date;
       setNotes((prev) => {
-        const next = setNoteForDay(prev, activeTrainer, currentDay.date, text);
+        const next = setNoteForDay(prev, activeTrainer, dateKey, text);
         saveNotes(next);
         return next;
       });
-      setNoteModalOpen(false);
+      setDayEditTarget(null);
       showToast({
         kind: "success",
         text: text.trim() ? "Zapisano notatkę do dnia" : "Usunięto notatkę",
       });
     },
-    [activeTrainer, currentDay.date, showToast]
+    [editModalContext, activeTrainer, showToast]
   );
 
-  const handleDeleteDayNote = useCallback(() => {
+  const handleDeleteModalNote = useCallback(() => {
+    if (!editModalContext) return;
+    const dateKey = editModalContext.dayEntry.date;
     setNotes((prev) => {
-      const next = removeNoteForDay(prev, activeTrainer, currentDay.date);
+      const next = removeNoteForDay(prev, activeTrainer, dateKey);
       saveNotes(next);
       return next;
     });
-    setNoteModalOpen(false);
+    setDayEditTarget(null);
     showToast({
       kind: "success",
       text: "Usunięto notatkę do dnia",
     });
-  }, [activeTrainer, currentDay.date, showToast]);
+  }, [editModalContext, activeTrainer, showToast]);
 
   const handleSaveSalaryConfig = useCallback(
     (nextConfig: PersonSalaryConfig) => {
@@ -1049,19 +1002,30 @@ export function App() {
     </div>
   ) : null;
 
-  const editorModal = editorOpen ? (
-    <ShiftEditorModal
+  const dayEditModal = editModalContext ? (
+    <DayEditModal
+      key={`${activeTrainer}__${editModalContext.dayEntry.date}__${editModalContext.initialTab}`}
       meta={schedule.meta}
-      dayEntry={currentDay}
-      currentShift={currentShift}
-      originalShift={originalShift}
-      existingOverride={currentOverride}
-      onSave={handleSaveModal}
-      onRestore={() => {
-        handleRestoreDay();
-        setEditorOpen(false);
+      dayEntry={editModalContext.dayEntry}
+      prevDay={editModalContext.prevDay}
+      nextDay={editModalContext.nextDay}
+      selectedTrainer={activeTrainer}
+      trainerNames={trainerNames}
+      overrides={overrides}
+      existingNote={getNoteForDay(
+        notes,
+        activeTrainer,
+        editModalContext.dayEntry.date
+      )}
+      initialTab={editModalContext.initialTab}
+      onSaveShift={handleSaveModalShift}
+      onRestoreShift={() => {
+        handleRestoreDayFor(editModalContext.dayEntry);
+        setDayEditTarget(null);
       }}
-      onClose={() => setEditorOpen(false)}
+      onSaveNote={handleSaveModalNote}
+      onDeleteNote={handleDeleteModalNote}
+      onClose={() => setDayEditTarget(null)}
     />
   ) : null;
 
@@ -1074,35 +1038,6 @@ export function App() {
       onSave={handleSaveSalaryConfig}
       onClose={() => setSalaryModalOpen(false)}
     />
-  ) : null;
-
-  const noteModal = noteModalOpen ? (
-    <DayNoteModal
-      meta={schedule.meta}
-      selectedTrainer={activeTrainer}
-      dayEntry={currentDay}
-      existingNote={currentDayNote}
-      onSave={handleSaveDayNote}
-      onDelete={handleDeleteDayNote}
-      onClose={() => setNoteModalOpen(false)}
-    />
-  ) : null;
-
-  const swapModal = swapModalOpen ? (
-    <SwapAssistantModal
-      meta={schedule.meta}
-      dayEntry={currentDay}
-      prevDay={prevDayEntry}
-      nextDay={nextDayEntry}
-      selectedTrainer={activeTrainer}
-      trainerNames={trainerNames}
-      overrides={overrides}
-      onClose={() => setSwapModalOpen(false)}
-    />
-  ) : null;
-
-  const shortcutsModal = shortcutsModalOpen ? (
-    <ShortcutsModal onClose={() => setShortcutsModalOpen(false)} />
   ) : null;
 
   const toastBanner = toast ? (
@@ -1146,7 +1081,7 @@ export function App() {
         onPrevDay={handlePrevDay}
         onNextDay={handleNextDay}
         onJumpToday={handleJumpToday}
-        onOpenNote={() => setNoteModalOpen(true)}
+        onOpenDayEdit={handleOpenDayEdit}
         onExitMiniMode={handleExitMiniMode}
       />
     </main>
@@ -1185,10 +1120,8 @@ export function App() {
           onJumpToday={handleJumpToday}
           onSliderChange={handleSliderChange}
           onAddDefaultShift={handleAddDefaultShift}
-          onRestoreDay={handleRestoreDay}
-          onOpenEditor={() => setEditorOpen(true)}
-          onOpenNote={() => setNoteModalOpen(true)}
-          onOpenSwap={() => setSwapModalOpen(true)}
+          onRestoreDay={() => handleRestoreDayFor(currentDay)}
+          onOpenDayEdit={handleOpenDayEdit}
         />
 
         <CoworkersTimeline
@@ -1208,6 +1141,7 @@ export function App() {
           overrides={overrides}
           notes={notes}
           onSelectDayIndex={setDayIndex}
+          onOpenDayEdit={handleOpenDayEdit}
         />
 
         <FooterStats
@@ -1231,7 +1165,7 @@ export function App() {
           onOpenSettings={() => setSalaryModalOpen(true)}
         />
 
-        {/* Dyskretna stopka drag & drop + przycisk ściągawki skrótów (?) + opcjonalny Reset */}
+        {/* Dyskretna stopka drag & drop (z nazwą wgranego pliku i przyciskiem Reset przy własnym .xlsx) */}
         <footer
           id="drag-drop-footer"
           title={
@@ -1241,7 +1175,9 @@ export function App() {
                 } • Przeciągnij nowy plik .xlsx, aby dodać lub zaktualizować miesiąc`
               : "Przeciągnij plik Excela (.xlsx) na okno, aby zaktualizować grafik"
           }
-          className="flex shrink-0 items-center justify-between gap-2 rounded-lg border border-dashed border-slate-900/[0.12] bg-white/45 px-2.5 py-[clamp(3px,0.5vh,6px)] text-[length:var(--text-2xs)] font-medium text-slate-600 backdrop-blur-md dark:border-white/[0.12] dark:bg-white/[0.03] dark:text-slate-300"
+          className={`flex shrink-0 items-center gap-2 rounded-lg border border-dashed border-slate-900/[0.12] bg-white/45 px-2.5 py-[clamp(3px,0.5vh,6px)] text-[length:var(--text-2xs)] font-medium text-slate-600 backdrop-blur-md dark:border-white/[0.12] dark:bg-white/[0.03] dark:text-slate-300 ${
+            isCustomData ? "justify-between" : "justify-center"
+          }`}
         >
           <div className="flex min-w-0 items-center gap-1.5">
             <FileSpreadsheet className="h-[clamp(12px,1.8vmin,15px)] w-[clamp(12px,1.8vmin,15px)] shrink-0 text-sky-600 dark:text-cyan-400" />
@@ -1252,32 +1188,18 @@ export function App() {
             </span>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1">
-            {isCustomData && (
-              <button
-                id="btn-reset-schedule"
-                type="button"
-                onClick={handleResetSchedule}
-                title="Przywróć domyślny grafik wbudowany w plik"
-                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-amber-500/30 bg-amber-500/12 px-1.5 py-0.5 text-[length:var(--text-2xs)] font-semibold text-amber-700 transition-colors duration-150 hover:bg-amber-500/22 dark:border-amber-400/30 dark:bg-amber-400/15 dark:text-amber-300 dark:hover:bg-amber-400/25"
-              >
-                <RotateCcw className="h-3 w-3 shrink-0" />
-                Reset
-              </button>
-            )}
-
+          {isCustomData && (
             <button
-              id="btn-open-shortcuts"
+              id="btn-reset-schedule"
               type="button"
-              onClick={() => setShortcutsModalOpen(true)}
-              title="Skróty klawiaturowe (?)"
-              aria-label="Skróty klawiaturowe"
-              className="inline-flex h-5 shrink-0 items-center gap-0.5 rounded-md border border-slate-900/10 bg-slate-900/[0.04] px-1.5 text-[length:var(--text-2xs)] font-bold text-slate-600 transition-colors hover:border-sky-500/40 hover:bg-sky-500/10 hover:text-sky-700 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-300 dark:hover:border-cyan-400/40 dark:hover:bg-cyan-400/15 dark:hover:text-cyan-200"
+              onClick={handleResetSchedule}
+              title="Przywróć domyślny grafik wbudowany w plik"
+              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-amber-500/30 bg-amber-500/12 px-1.5 py-0.5 text-[length:var(--text-2xs)] font-semibold text-amber-700 transition-colors duration-150 hover:bg-amber-500/22 dark:border-amber-400/30 dark:bg-amber-400/15 dark:text-amber-300 dark:hover:bg-amber-400/25"
             >
-              <Keyboard className="h-3 w-3 shrink-0" />
-              <span>?</span>
+              <RotateCcw className="h-3 w-3 shrink-0" />
+              Reset
             </button>
-          </div>
+          )}
         </footer>
       </div>
 
@@ -1297,6 +1219,7 @@ export function App() {
           lowStaffingThreshold={lowStaffingThreshold}
           onChangeLowStaffingThreshold={handleChangeLowStaffingThreshold}
           onSelectDayIndex={setDayIndex}
+          onOpenDayEdit={handleOpenDayEdit}
         />
       )}
     </main>
@@ -1343,11 +1266,8 @@ export function App() {
         {ambientGlowLayer}
         <TitleBar inTauri {...titleBarProps} />
         {mainPanels}
-        {editorModal}
+        {dayEditModal}
         {salaryModal}
-        {noteModal}
-        {swapModal}
-        {shortcutsModal}
         {dragOverlay}
         {toastBanner}
       </div>
@@ -1370,11 +1290,8 @@ export function App() {
       {ambientGlowLayer}
       <TitleBar inTauri={false} {...titleBarProps} />
       {mainPanels}
-      {editorModal}
+      {dayEditModal}
       {salaryModal}
-      {noteModal}
-      {swapModal}
-      {shortcutsModal}
       {dragOverlay}
       {toastBanner}
     </div>

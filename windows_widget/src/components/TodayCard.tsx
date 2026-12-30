@@ -1,5 +1,4 @@
 import {
-  ArrowLeftRight,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -27,6 +26,7 @@ import {
   roundHalfHour,
 } from "../utils/schedule";
 import type { DayStaffingInfo } from "../utils/staffing";
+import type { DayEditTab } from "./DayEditModal";
 import { DualRangeSlider } from "./DualRangeSlider";
 
 interface TodayCardProps {
@@ -47,9 +47,7 @@ interface TodayCardProps {
   onSliderChange: (nextStart: number, nextEnd: number) => void;
   onAddDefaultShift: () => void;
   onRestoreDay: () => void;
-  onOpenEditor: () => void;
-  onOpenNote: () => void;
-  onOpenSwap: () => void;
+  onOpenDayEdit: (dateKey: string, initialTab?: DayEditTab) => void;
 }
 
 export function TodayCard({
@@ -70,9 +68,7 @@ export function TodayCard({
   onSliderChange,
   onAddDefaultShift,
   onRestoreDay,
-  onOpenEditor,
-  onOpenNote,
-  onOpenSwap,
+  onOpenDayEdit,
 }: TodayCardProps) {
   const style = getShiftStyle(shift.type);
   const shortMonth = getShortMonthName(meta.monthNumber);
@@ -106,6 +102,7 @@ export function TodayCard({
       : `Obsada: ${staffing.label} (brak pracujących) • Wolne stanowiska: 8–16 (${dayEntry.freeStations.morning8_16}), 15–22 (${dayEntry.freeStations.evening15_22})`;
 
   const noteText = dayNote?.text ?? "";
+  const hasCustomEdit = Boolean(override || noteText);
 
   return (
     <section
@@ -124,7 +121,7 @@ export function TodayCard({
           type="button"
           onClick={onPrevDay}
           disabled={!canPrev}
-          title="Poprzedni dzień (←)"
+          title="Poprzedni dzień"
           className="flex h-[var(--btn-sz)] w-[var(--btn-sz)] shrink-0 items-center justify-center rounded-lg border border-slate-900/[0.09] bg-white/75 text-slate-700 transition-all duration-150 hover:border-sky-500/35 hover:bg-white disabled:cursor-not-allowed disabled:opacity-35 dark:border-white/[0.1] dark:bg-white/[0.06] dark:text-slate-200 dark:hover:border-cyan-400/35 dark:hover:bg-white/[0.12]"
         >
           <ChevronLeft className="h-[var(--icon-sz)] w-[var(--icon-sz)]" />
@@ -148,7 +145,7 @@ export function TodayCard({
               id="btn-jump-today"
               type="button"
               onClick={onJumpToday}
-              title="Wróć do dzisiejszej daty (T)"
+              title="Wróć do dzisiejszej daty"
               className="ml-0.5 shrink-0 whitespace-nowrap rounded-full border border-sky-500/35 bg-sky-500/12 px-2 py-0.5 text-[length:var(--text-2xs)] font-semibold text-sky-700 backdrop-blur-md transition-colors duration-150 hover:bg-sky-500/22 dark:border-cyan-400/35 dark:bg-cyan-400/15 dark:text-cyan-300 dark:hover:bg-cyan-400/25"
             >
               Dziś
@@ -161,14 +158,14 @@ export function TodayCard({
           type="button"
           onClick={onNextDay}
           disabled={!canNext}
-          title="Następny dzień (→)"
+          title="Następny dzień"
           className="flex h-[var(--btn-sz)] w-[var(--btn-sz)] shrink-0 items-center justify-center rounded-lg border border-slate-900/[0.09] bg-white/75 text-slate-700 transition-all duration-150 hover:border-sky-500/35 hover:bg-white disabled:cursor-not-allowed disabled:opacity-35 dark:border-white/[0.1] dark:bg-white/[0.06] dark:text-slate-200 dark:hover:border-cyan-400/35 dark:hover:bg-white/[0.12]"
         >
           <ChevronRight className="h-[var(--icon-sz)] w-[var(--icon-sz)]" />
         </button>
       </div>
 
-      {/* Główna linia: zakres godzin + czas + ikony (edycja, notatka, zamiana) + status na żywo + badge zmiany */}
+      {/* Główna linia: zakres godzin + czas + JEDNA ikona ołówka (Godziny / Notatka / Zamiana) + status na żywo + badge zmiany */}
       <div
         key={`shift-${dayEntry.date}`}
         className="day-fade-enter mt-[var(--gap-sm)] flex flex-wrap items-center justify-between gap-x-2 gap-y-1"
@@ -183,7 +180,7 @@ export function TodayCard({
               <Clock className="h-[var(--icon-sz)] w-[var(--icon-sz)]" />
             )}
           </div>
-          <div className="flex min-w-0 items-baseline gap-1.5">
+          <div className="flex min-w-0 items-baseline gap-2">
             <h1 className="truncate whitespace-nowrap text-[length:var(--text-shift)] font-bold leading-tight tabular-nums tracking-normal text-slate-950 dark:text-white">
               {formatShiftRange(shift)}
             </h1>
@@ -192,50 +189,19 @@ export function TodayCard({
                 • {formatHours(shift.hours)}h
               </span>
             )}
-            <div className="flex shrink-0 items-center gap-0.5 self-center">
-              <button
-                id="btn-edit-shift"
-                type="button"
-                onClick={onOpenEditor}
-                title="Edytuj godziny zmiany (presety)"
-                className={`inline-flex h-[clamp(20px,3vmin,24px)] w-[clamp(20px,3vmin,24px)] shrink-0 items-center justify-center rounded-md transition-colors duration-150 ${
-                  override
-                    ? "bg-amber-500/15 text-amber-700 hover:bg-amber-500/25 dark:bg-amber-400/18 dark:text-amber-300 dark:hover:bg-amber-400/28"
-                    : "text-slate-500 hover:bg-slate-900/[0.06] hover:text-sky-600 dark:text-slate-300 dark:hover:bg-white/[0.08] dark:hover:text-cyan-300"
-                }`}
-              >
-                <Pencil className="h-[clamp(11px,1.7vmin,14px)] w-[clamp(11px,1.7vmin,14px)]" />
-              </button>
-
-              <button
-                id="btn-open-note"
-                type="button"
-                onClick={onOpenNote}
-                title={
-                  noteText
-                    ? `Notatka: ${noteText} (N)`
-                    : "Dodaj krótką notatkę do dnia (N)"
-                }
-                aria-pressed={Boolean(noteText)}
-                className={`inline-flex h-[clamp(20px,3vmin,24px)] w-[clamp(20px,3vmin,24px)] shrink-0 items-center justify-center rounded-md transition-colors duration-150 ${
-                  noteText
-                    ? "bg-amber-500/18 text-amber-700 ring-1 ring-amber-500/35 hover:bg-amber-500/26 dark:bg-amber-400/20 dark:text-amber-300 dark:ring-amber-400/35 dark:hover:bg-amber-400/30"
-                    : "text-slate-500 hover:bg-slate-900/[0.06] hover:text-amber-600 dark:text-slate-300 dark:hover:bg-white/[0.08] dark:hover:text-amber-300"
-                }`}
-              >
-                <StickyNote className="h-[clamp(11px,1.7vmin,14px)] w-[clamp(11px,1.7vmin,14px)]" />
-              </button>
-
-              <button
-                id="btn-open-swap"
-                type="button"
-                onClick={onOpenSwap}
-                title="Z kim mogę się zamienić? (S)"
-                className="inline-flex h-[clamp(20px,3vmin,24px)] w-[clamp(20px,3vmin,24px)] shrink-0 items-center justify-center rounded-md text-slate-500 transition-colors duration-150 hover:bg-slate-900/[0.06] hover:text-sky-600 dark:text-slate-300 dark:hover:bg-white/[0.08] dark:hover:text-cyan-300"
-              >
-                <ArrowLeftRight className="h-[clamp(11px,1.7vmin,14px)] w-[clamp(11px,1.7vmin,14px)]" />
-              </button>
-            </div>
+            <button
+              id="btn-edit-shift"
+              type="button"
+              onClick={() => onOpenDayEdit(dayEntry.date, "hours")}
+              title="Edytuj dzień (Godziny, Notatka, Zamiana)"
+              className={`inline-flex h-[clamp(20px,3vmin,24px)] w-[clamp(20px,3vmin,24px)] shrink-0 items-center justify-center self-center rounded-md transition-colors duration-150 ${
+                hasCustomEdit
+                  ? "bg-amber-500/15 text-amber-700 hover:bg-amber-500/25 dark:bg-amber-400/18 dark:text-amber-300 dark:hover:bg-amber-400/28"
+                  : "text-slate-500 hover:bg-slate-900/[0.06] hover:text-sky-600 dark:text-slate-300 dark:hover:bg-white/[0.08] dark:hover:text-cyan-300"
+              }`}
+            >
+              <Pencil className="h-[clamp(11px,1.7vmin,14px)] w-[clamp(11px,1.7vmin,14px)]" />
+            </button>
           </div>
         </div>
 
@@ -288,7 +254,7 @@ export function TodayCard({
         <button
           id="day-note-preview"
           type="button"
-          onClick={onOpenNote}
+          onClick={() => onOpenDayEdit(dayEntry.date, "note")}
           title={noteText}
           className="mt-1.5 flex w-full min-w-0 items-center gap-1.5 rounded-lg border border-amber-500/25 bg-amber-500/[0.08] px-2 py-0.5 text-left text-[length:var(--text-2xs)] font-medium text-amber-800 transition-colors hover:bg-amber-500/[0.14] dark:border-amber-400/25 dark:bg-amber-400/[0.1] dark:text-amber-200 dark:hover:bg-amber-400/[0.16]"
         >

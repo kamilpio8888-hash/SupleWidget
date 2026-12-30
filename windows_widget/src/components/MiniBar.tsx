@@ -2,6 +2,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Maximize2,
+  Pencil,
   Users,
 } from "lucide-react";
 import type { DayEntry, ScheduleMeta, ShiftEntry } from "../types/schedule";
@@ -16,6 +17,7 @@ import {
   isSameLocalDate,
 } from "../utils/schedule";
 import type { DayStaffingInfo } from "../utils/staffing";
+import type { DayEditTab } from "./DayEditModal";
 
 interface MiniBarProps {
   meta: ScheduleMeta;
@@ -29,7 +31,7 @@ interface MiniBarProps {
   onPrevDay: () => void;
   onNextDay: () => void;
   onJumpToday: () => void;
-  onOpenNote: () => void;
+  onOpenDayEdit: (dateKey: string, initialTab?: DayEditTab) => void;
   onExitMiniMode: () => void;
 }
 
@@ -45,7 +47,7 @@ export function MiniBar({
   onPrevDay,
   onNextDay,
   onJumpToday,
-  onOpenNote,
+  onOpenDayEdit,
   onExitMiniMode,
 }: MiniBarProps) {
   const style = getShiftStyle(shift.type);
@@ -78,7 +80,7 @@ export function MiniBar({
             type="button"
             onClick={onPrevDay}
             disabled={!canPrev}
-            title="Poprzedni dzień (←)"
+            title="Poprzedni dzień"
             className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-slate-900/10 bg-white/75 text-slate-700 transition-colors hover:border-sky-500/35 hover:bg-white disabled:cursor-not-allowed disabled:opacity-35 dark:border-white/10 dark:bg-white/[0.06] dark:text-slate-200 dark:hover:border-cyan-400/35 dark:hover:bg-white/[0.12]"
           >
             <ChevronLeft className="h-3.5 w-3.5" />
@@ -93,7 +95,7 @@ export function MiniBar({
             type="button"
             onClick={onNextDay}
             disabled={!canNext}
-            title="Następny dzień (→)"
+            title="Następny dzień"
             className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-slate-900/10 bg-white/75 text-slate-700 transition-colors hover:border-sky-500/35 hover:bg-white disabled:cursor-not-allowed disabled:opacity-35 dark:border-white/10 dark:bg-white/[0.06] dark:text-slate-200 dark:hover:border-cyan-400/35 dark:hover:bg-white/[0.12]"
           >
             <ChevronRight className="h-3.5 w-3.5" />
@@ -104,7 +106,7 @@ export function MiniBar({
               id="mini-btn-today"
               type="button"
               onClick={onJumpToday}
-              title="Przejdź do dzisiejszej daty (T)"
+              title="Przejdź do dzisiejszej daty"
               className="ml-0.5 shrink-0 whitespace-nowrap rounded-full border border-sky-500/35 bg-sky-500/12 px-1.5 py-0.5 text-[11px] font-semibold text-sky-700 transition-colors hover:bg-sky-500/22 dark:border-cyan-400/35 dark:bg-cyan-400/15 dark:text-cyan-300 dark:hover:bg-cyan-400/25"
             >
               Dziś
@@ -126,7 +128,7 @@ export function MiniBar({
             <span
               id="mini-live-status"
               title={liveStatus.label}
-              className={`hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[10.5px] font-semibold tabular-nums min-[455px]:inline-flex ${
+              className={`hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[10.5px] font-semibold tabular-nums min-[485px]:inline-flex ${
                 liveStatus.state === "active"
                   ? "border-emerald-500/35 bg-emerald-500/15 text-emerald-700 dark:border-emerald-400/35 dark:bg-emerald-400/15 dark:text-emerald-300"
                   : liveStatus.state === "upcoming"
@@ -139,7 +141,7 @@ export function MiniBar({
               )}
               {liveStatus.state === "active" ? (
                 <>
-                  <span className="hidden min-[530px]:inline">Trwa • </span>
+                  <span className="hidden min-[555px]:inline">Trwa • </span>
                   <span>{compactLiveLabel.replace(/^Trwa • /, "")}</span>
                 </>
               ) : (
@@ -149,7 +151,7 @@ export function MiniBar({
           )}
         </div>
 
-        {/* Prawa strona: obsada + kropka notatki + Rozwiń */}
+        {/* Prawa strona: obsada + kropka notatki + ołówek edycji + Rozwiń */}
         <div className="flex shrink-0 items-center gap-1">
           <span
             id="mini-staffing-badge"
@@ -168,25 +170,36 @@ export function MiniBar({
             <button
               id="mini-note-dot"
               type="button"
-              onClick={onOpenNote}
+              onClick={() => onOpenDayEdit(dayEntry.date, "note")}
               title={`Notatka: ${dayNote.text}`}
               aria-label={`Notatka: ${dayNote.text}`}
-              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-500/15 transition-colors hover:bg-amber-500/25 dark:bg-amber-400/20"
+              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-violet-500/15 transition-colors hover:bg-violet-500/25 dark:bg-violet-400/20"
             >
-              <span className="h-2 w-2 rounded-full bg-amber-500 shadow-[0_0_6px_rgba(245,158,11,0.75)] dark:bg-amber-400" />
+              <span className="h-2 w-2 rounded-full bg-violet-500 shadow-[0_0_6px_rgba(139,92,246,0.75)] dark:bg-violet-400" />
             </button>
           )}
+
+          <button
+            id="mini-btn-edit"
+            type="button"
+            onClick={() => onOpenDayEdit(dayEntry.date, "hours")}
+            title="Edytuj dzień (Godziny, Notatka, Zamiana)"
+            aria-label="Edytuj dzień"
+            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-slate-900/10 bg-white/75 text-slate-600 transition-colors hover:border-sky-500/40 hover:bg-sky-500/10 hover:text-sky-700 dark:border-white/10 dark:bg-white/[0.06] dark:text-slate-300 dark:hover:border-cyan-400/40 dark:hover:bg-cyan-400/15 dark:hover:text-cyan-200"
+          >
+            <Pencil className="h-3 w-3" />
+          </button>
 
           <button
             id="mini-btn-expand"
             type="button"
             onClick={onExitMiniMode}
-            title="Rozwiń do pełnego widoku (W / Esc)"
+            title="Rozwiń do pełnego widoku"
             aria-label="Rozwiń do pełnego widoku"
             className="inline-flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-sky-500/35 bg-sky-500/12 px-1.5 text-[11px] font-semibold text-sky-700 transition-colors hover:bg-sky-500/22 dark:border-cyan-400/35 dark:bg-cyan-400/15 dark:text-cyan-300 dark:hover:bg-cyan-400/25"
           >
             <Maximize2 className="h-3.5 w-3.5" />
-            <span className="hidden min-[560px]:inline">Rozwiń</span>
+            <span className="hidden min-[590px]:inline">Rozwiń</span>
           </button>
         </div>
       </div>

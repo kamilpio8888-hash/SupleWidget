@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Building2, Calendar } from "lucide-react";
+import { Building2, Calendar, Pencil } from "lucide-react";
 import type {
   DayEntry,
   OverridesMap,
@@ -18,6 +18,7 @@ import {
   roundHalfHour,
 } from "../utils/schedule";
 import { computeDayStaffing } from "../utils/staffing";
+import type { DayEditTab } from "./DayEditModal";
 
 export type MonthFilter = "all" | "low" | "saturday" | "afternoon" | "off";
 
@@ -35,6 +36,7 @@ interface MonthViewProps {
   lowStaffingThreshold: number;
   onChangeLowStaffingThreshold: (nextThreshold: number) => void;
   onSelectDayIndex: (index: number) => void;
+  onOpenDayEdit: (dateKey: string, initialTab?: DayEditTab) => void;
 }
 
 const WEEKDAY_HEADERS = ["Pn", "Wt", "Śr", "Cz", "Pt", "So", "Nd"];
@@ -61,6 +63,7 @@ export function MonthView({
   lowStaffingThreshold,
   onChangeLowStaffingThreshold,
   onSelectDayIndex,
+  onOpenDayEdit,
 }: MonthViewProps) {
   const [activeFilter, setActiveFilter] = useState<MonthFilter>("all");
 
@@ -299,9 +302,10 @@ export function MonthView({
           );
 
           return (
-            <button
+            <div
               key={entry.date}
-              type="button"
+              role="button"
+              tabIndex={0}
               data-month-date={entry.date}
               data-overridden={override ? "true" : undefined}
               data-has-note={dayNote ? "true" : undefined}
@@ -309,11 +313,17 @@ export function MonthView({
               data-cell-staffing={staffing.label}
               data-filter-dimmed={!matchesFilter ? "true" : undefined}
               onClick={() => onSelectDayIndex(idx)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onSelectDayIndex(idx);
+                }
+              }}
               title={tooltipParts.join(" | ")}
               style={{
                 padding: "clamp(2px, 0.5vh, 6px) clamp(2px, 0.45vw, 6px)",
               }}
-              className={`group relative flex min-h-0 min-w-0 flex-col items-center justify-between overflow-hidden rounded-lg border transition-all duration-150 ${
+              className={`group relative flex min-h-0 min-w-0 cursor-pointer flex-col items-center justify-between overflow-hidden rounded-lg border transition-all duration-150 ${
                 !matchesFilter ? "opacity-25" : "opacity-100"
               } ${
                 isSelected
@@ -325,7 +335,7 @@ export function MonthView({
                   : `border-slate-900/[0.06] hover:border-slate-900/20 dark:border-white/[0.07] dark:hover:border-white/20 ${style.cellBg}`
               }`}
             >
-              <div className="flex w-full min-w-0 items-center justify-between px-0.5">
+              <div className="flex w-full min-w-0 items-center justify-between gap-0.5 px-0.5">
                 <span
                   className={`text-[length:var(--text-xs)] font-bold leading-none tabular-nums ${
                     isSelected
@@ -357,6 +367,19 @@ export function MonthView({
                     />
                   )}
                   <span className={`h-1.5 w-1.5 rounded-full ${style.dot}`} />
+                  <button
+                    type="button"
+                    data-edit-month-day={entry.date}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpenDayEdit(entry.date, "hours");
+                    }}
+                    title={`Edytuj ${entry.day} ${shortMonth} (Godziny, Notatka, Zamiana)`}
+                    aria-label={`Edytuj ${entry.day} ${shortMonth}`}
+                    className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded text-slate-500 opacity-35 transition-all duration-150 hover:bg-sky-500/20 hover:text-sky-700 hover:opacity-100 group-hover:opacity-95 dark:text-slate-300 dark:hover:bg-cyan-400/25 dark:hover:text-cyan-200"
+                  >
+                    <Pencil className="h-2.5 w-2.5" />
+                  </button>
                 </span>
               </div>
 
@@ -380,7 +403,7 @@ export function MonthView({
                   {staffing.label}
                 </span>
               </div>
-            </button>
+            </div>
           );
         })}
       </div>

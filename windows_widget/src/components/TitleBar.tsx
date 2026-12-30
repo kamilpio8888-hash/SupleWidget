@@ -519,8 +519,8 @@ export function TitleBar({
           onClick={onToggleExpanded}
           title={
             expanded
-              ? "Zwiń widok miesiąca (M)"
-              : "Rozwiń pełny widok miesiąca (M)"
+              ? "Zwiń widok miesiąca"
+              : "Rozwiń pełny widok miesiąca"
           }
           aria-pressed={expanded}
           className={`flex h-[var(--btn-sz)] w-[var(--btn-sz)] items-center justify-center rounded-lg transition-colors ${
@@ -542,8 +542,8 @@ export function TitleBar({
           onClick={onToggleMiniMode}
           title={
             miniMode
-              ? "Rozwiń z Mini-trybu (W / Esc)"
-              : "Zwiń do Mini-trybu (W)"
+              ? "Rozwiń z Mini-trybu"
+              : "Zwiń do Mini-trybu"
           }
           aria-pressed={miniMode}
           className={`flex h-[var(--btn-sz)] w-[var(--btn-sz)] items-center justify-center rounded-lg transition-colors ${
