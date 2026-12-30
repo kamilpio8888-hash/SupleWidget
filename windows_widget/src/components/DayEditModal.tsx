@@ -114,7 +114,7 @@ export function DayEditModal({
   trainerNames,
   overrides,
   existingNote,
-  initialTab = "hours",
+  initialTab = "note",
   onSaveShift,
   onRestoreShift,
   onSaveNote,
@@ -176,7 +176,12 @@ export function DayEditModal({
 
   useEffect(() => {
     if (activeTab === "note") {
-      noteTextareaRef.current?.focus();
+      const el = noteTextareaRef.current;
+      if (el) {
+        el.focus();
+        const len = el.value.length;
+        el.setSelectionRange(len, len);
+      }
     }
   }, [activeTab]);
 
@@ -449,12 +454,34 @@ export function DayEditModal({
           </button>
         </div>
 
-        {/* 3 zakładki: Godziny | Notatka | Zamiana */}
+        {/* 3 zakładki: Notatka (domyślna) | Godziny | Zamiana */}
         <div
           role="tablist"
           aria-label="Sekcje edycji dnia"
           className="grid shrink-0 grid-cols-3 gap-1 border-b border-slate-900/[0.08] bg-slate-900/[0.025] p-1.5 dark:border-white/[0.08] dark:bg-white/[0.025]"
         >
+          <button
+            id="tab-day-note"
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "note"}
+            onClick={() => setActiveTab("note")}
+            className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-[length:var(--text-xs)] font-semibold transition-all ${
+              activeTab === "note"
+                ? "bg-white text-violet-700 shadow-xs ring-1 ring-violet-600/35 dark:bg-slate-800 dark:text-violet-300 dark:ring-violet-400/40"
+                : "text-slate-600 hover:bg-slate-900/[0.05] hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
+            }`}
+          >
+            <StickyNote className="h-3.5 w-3.5 shrink-0" />
+            <span>Notatka</span>
+            {existingNote && (
+              <span
+                id="tab-note-dot"
+                className="h-1.5 w-1.5 rounded-full bg-violet-600 dark:bg-violet-400"
+              />
+            )}
+          </button>
+
           <button
             id="tab-day-hours"
             type="button"
@@ -471,28 +498,6 @@ export function DayEditModal({
             <span>Godziny</span>
             {existingOverride && (
               <span className="h-1.5 w-1.5 rounded-full bg-amber-500 dark:bg-amber-400" />
-            )}
-          </button>
-
-          <button
-            id="tab-day-note"
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "note"}
-            onClick={() => setActiveTab("note")}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-[length:var(--text-xs)] font-semibold transition-all ${
-              activeTab === "note"
-                ? "bg-white text-sky-700 shadow-xs ring-1 ring-sky-500/30 dark:bg-slate-800 dark:text-cyan-300 dark:ring-cyan-400/30"
-                : "text-slate-600 hover:bg-slate-900/[0.05] hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white"
-            }`}
-          >
-            <StickyNote className="h-3.5 w-3.5 shrink-0" />
-            <span>Notatka</span>
-            {existingNote && (
-              <span
-                id="tab-note-dot"
-                className="h-1.5 w-1.5 rounded-full bg-violet-500 dark:bg-violet-400"
-              />
             )}
           </button>
 

@@ -216,9 +216,10 @@ export function App() {
     )
   );
 
-  // Wspólny modal edycji dnia (Godziny | Notatka | Zamiana) otwierany dla konkretnego targetDateKey
+  // Wspólny modal edycji dnia (Notatka | Godziny | Zamiana) otwierany dla konkretnego targetDateKey
   const [dayEditTarget, setDayEditTarget] = useState<DayEditTarget | null>(null);
   const [salaryModalOpen, setSalaryModalOpen] = useState<boolean>(false);
+  const [confirmResetOpen, setConfirmResetOpen] = useState<boolean>(false);
 
   const [isDraggingFile, setIsDraggingFile] = useState<boolean>(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
@@ -499,7 +500,7 @@ export function App() {
   );
 
   const handleOpenDayEdit = useCallback(
-    (dateKey: string, initialTab: DayEditTab = "hours") => {
+    (dateKey: string, initialTab: DayEditTab = "note") => {
       setDayEditTarget({ dateKey, initialTab });
     },
     []
@@ -509,6 +510,7 @@ export function App() {
     (nextKey: string, explicitDayIndex?: number) => {
       const target = archive[nextKey];
       if (!target) return;
+      setConfirmResetOpen(false);
       setActiveMonthKey(nextKey);
       updatePrefs((prev) => ({ ...prev, activeMonthKey: nextKey }));
       setSelectedTrainer((prev) =>
@@ -939,6 +941,13 @@ export function App() {
     [updatePrefs]
   );
 
+  const handleToggleIncludeWeekendsInLowStaffing = useCallback(() => {
+    updatePrefs((prev) => ({
+      ...prev,
+      includeWeekendsInLowStaffing: !prev.includeWeekendsInLowStaffing,
+    }));
+  }, [updatePrefs]);
+
   // Ambient glow dopasowane do typu aktywnej zmiany
   const ambientGlowStyle = useMemo(() => {
     const isDark = theme === "dark";
@@ -1165,7 +1174,7 @@ export function App() {
           onOpenSettings={() => setSalaryModalOpen(true)}
         />
 
-        {/* Dyskretna stopka drag & drop (z nazwą wgranego pliku i przyciskiem Reset przy własnym .xlsx) */}
+        {/* Dyskretna stopka drag & drop (z nazwą wgranego pliku i potwierdzeniem Reset przy własnym .xlsx) */}
         <footer
           id="drag-drop-footer"
           title={
@@ -1179,26 +1188,60 @@ export function App() {
             isCustomData ? "justify-between" : "justify-center"
           }`}
         >
-          <div className="flex min-w-0 items-center gap-1.5">
-            <FileSpreadsheet className="h-[clamp(12px,1.8vmin,15px)] w-[clamp(12px,1.8vmin,15px)] shrink-0 text-sky-600 dark:text-cyan-400" />
-            <span className="truncate whitespace-nowrap">
-              {isCustomData && activeArchiveEntry
-                ? `Plik: ${activeArchiveEntry.fileName}`
-                : "Przeciągnij plik Excela (.xlsx), aby zaktualizować grafik"}
-            </span>
-          </div>
-
-          {isCustomData && (
-            <button
-              id="btn-reset-schedule"
-              type="button"
-              onClick={handleResetSchedule}
-              title="Przywróć domyślny grafik wbudowany w plik"
-              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-amber-500/30 bg-amber-500/12 px-1.5 py-0.5 text-[length:var(--text-2xs)] font-semibold text-amber-700 transition-colors duration-150 hover:bg-amber-500/22 dark:border-amber-400/30 dark:bg-amber-400/15 dark:text-amber-300 dark:hover:bg-amber-400/25"
+          {isCustomData && confirmResetOpen ? (
+            <div
+              id="reset-confirm-inline"
+              className="flex w-full min-w-0 items-center justify-between gap-2"
             >
-              <RotateCcw className="h-3 w-3 shrink-0" />
-              Reset
-            </button>
+              <span className="truncate whitespace-nowrap font-semibold text-amber-800 dark:text-amber-300">
+                Przywrócić domyślny grafik?
+              </span>
+              <div className="flex shrink-0 items-center gap-1">
+                <button
+                  id="btn-confirm-reset-yes"
+                  type="button"
+                  onClick={() => {
+                    setConfirmResetOpen(false);
+                    handleResetSchedule();
+                  }}
+                  className="rounded-md bg-amber-500 px-2 py-0.5 text-[length:var(--text-2xs)] font-bold text-slate-950 transition-colors hover:bg-amber-400"
+                >
+                  Tak
+                </button>
+                <button
+                  id="btn-confirm-reset-no"
+                  type="button"
+                  onClick={() => setConfirmResetOpen(false)}
+                  className="rounded-md border border-slate-900/12 bg-slate-900/[0.05] px-2 py-0.5 text-[length:var(--text-2xs)] font-semibold text-slate-700 transition-colors hover:bg-slate-900/10 dark:border-white/12 dark:bg-white/[0.06] dark:text-slate-200 dark:hover:bg-white/12"
+                >
+                  Nie
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="flex min-w-0 items-center gap-1.5">
+                <FileSpreadsheet className="h-[clamp(12px,1.8vmin,15px)] w-[clamp(12px,1.8vmin,15px)] shrink-0 text-sky-600 dark:text-cyan-400" />
+                <span className="truncate whitespace-nowrap">
+                  {isCustomData && activeArchiveEntry
+                    ? `Plik: ${activeArchiveEntry.fileName}`
+                    : "Przeciągnij plik Excela (.xlsx), aby zaktualizować grafik"}
+                </span>
+              </div>
+
+              {isCustomData && (
+                <button
+                  id="btn-reset-schedule"
+                  type="button"
+                  onClick={() => setConfirmResetOpen(true)}
+                  title="Przywróć domyślny grafik wbudowany w plik"
+                  className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-amber-500/30 bg-amber-500/12 px-1.5 py-0.5 text-[length:var(--text-2xs)] font-semibold text-amber-700 transition-colors duration-150 hover:bg-amber-500/22 dark:border-amber-400/30 dark:bg-amber-400/15 dark:text-amber-300 dark:hover:bg-amber-400/25"
+                >
+                  <RotateCcw className="h-3 w-3 shrink-0" />
+                  Reset
+                </button>
+              )}
+            </>
           )}
         </footer>
       </div>
@@ -1217,7 +1260,11 @@ export function App() {
           overrides={overrides}
           notes={notes}
           lowStaffingThreshold={lowStaffingThreshold}
+          includeWeekendsInLowStaffing={prefs.includeWeekendsInLowStaffing}
           onChangeLowStaffingThreshold={handleChangeLowStaffingThreshold}
+          onToggleIncludeWeekendsInLowStaffing={
+            handleToggleIncludeWeekendsInLowStaffing
+          }
           onSelectDayIndex={setDayIndex}
           onOpenDayEdit={handleOpenDayEdit}
         />

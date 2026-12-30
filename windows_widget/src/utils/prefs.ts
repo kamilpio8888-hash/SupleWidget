@@ -5,6 +5,8 @@ export const STORAGE_PREFS_KEY = "grafik_wwa_prefs_v1";
 export interface WidgetPrefs {
   /** Ręcznie wybrany próg słabej obsady; null = automatyczny (Math.max(2, Math.ceil(teamSize * 0.6))) */
   lowStaffingThreshold: number | null;
+  /** Czy ostrzeżenie „Słaba obsada” obejmuje także weekendy (domyślnie false — tylko pn–pt) */
+  includeWeekendsInLowStaffing: boolean;
   /** Czy aktywny jest zwinięty Mini-tryb */
   miniMode: boolean;
   /** Ostatnio wybrany miesiąc z archiwum (YYYY-MM) */
@@ -13,6 +15,7 @@ export interface WidgetPrefs {
 
 export const DEFAULT_PREFS: WidgetPrefs = {
   lowStaffingThreshold: null,
+  includeWeekendsInLowStaffing: false,
   miniMode: false,
 };
 
@@ -30,7 +33,10 @@ export function getEffectiveLowStaffingThreshold(
     Number.isFinite(prefs.lowStaffingThreshold) &&
     prefs.lowStaffingThreshold >= 1
   ) {
-    return Math.min(Math.max(1, teamSize), Math.floor(prefs.lowStaffingThreshold));
+    return Math.min(
+      Math.max(1, teamSize),
+      Math.floor(prefs.lowStaffingThreshold)
+    );
   }
   return getDefaultLowStaffingThreshold(teamSize);
 }
@@ -51,9 +57,11 @@ export function loadPrefs(): WidgetPrefs {
         obj.lowStaffingThreshold >= 1
           ? Math.floor(obj.lowStaffingThreshold)
           : null,
+      includeWeekendsInLowStaffing: Boolean(obj.includeWeekendsInLowStaffing),
       miniMode: Boolean(obj.miniMode),
       activeMonthKey:
-        typeof obj.activeMonthKey === "string" && /^\d{4}-\d{2}$/.test(obj.activeMonthKey)
+        typeof obj.activeMonthKey === "string" &&
+        /^\d{4}-\d{2}$/.test(obj.activeMonthKey)
           ? obj.activeMonthKey
           : undefined,
     };

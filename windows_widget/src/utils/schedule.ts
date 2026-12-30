@@ -47,6 +47,18 @@ export function formatHours(hours: number): string {
   return Number.isInteger(rounded) ? `${rounded}` : rounded.toFixed(1);
 }
 
+export function formatPlNumber(value: number, decimals = 1): string {
+  const safe = Number.isFinite(value) ? value : 0;
+  try {
+    return safe.toLocaleString("pl-PL", {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+    });
+  } catch {
+    return safe.toFixed(decimals).replace(".", ",");
+  }
+}
+
 export function formatHoursDelta(delta: number): string {
   const rounded = roundHalfHour(delta);
   if (rounded === 0) return "";

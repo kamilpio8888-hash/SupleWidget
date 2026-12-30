@@ -3,6 +3,7 @@ import {
   ChevronRight,
   Maximize2,
   Pencil,
+  StickyNote,
   Users,
 } from "lucide-react";
 import type { DayEntry, ScheduleMeta, ShiftEntry } from "../types/schedule";
@@ -168,26 +169,26 @@ export function MiniBar({
 
           {dayNote && (
             <button
-              id="mini-note-dot"
+              id="mini-note-badge"
               type="button"
               onClick={() => onOpenDayEdit(dayEntry.date, "note")}
-              title={`Notatka: ${dayNote.text}`}
+              title={`Notatka: ${dayNote.text} (kliknij, aby edytować)`}
               aria-label={`Notatka: ${dayNote.text}`}
-              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-violet-500/15 transition-colors hover:bg-violet-500/25 dark:bg-violet-400/20"
+              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-violet-600/30 bg-violet-500/[0.14] text-violet-700 transition-colors hover:bg-violet-500/25 dark:border-violet-400/35 dark:bg-violet-500/[0.18] dark:text-violet-300 dark:hover:bg-violet-500/30"
             >
-              <span className="h-2 w-2 rounded-full bg-violet-500 shadow-[0_0_6px_rgba(139,92,246,0.75)] dark:bg-violet-400" />
+              <StickyNote className="h-3.5 w-3.5" />
             </button>
           )}
 
           <button
             id="mini-btn-edit"
             type="button"
-            onClick={() => onOpenDayEdit(dayEntry.date, "hours")}
-            title="Edytuj dzień (Godziny, Notatka, Zamiana)"
+            onClick={() => onOpenDayEdit(dayEntry.date, "note")}
+            title="Edytuj dzień (Notatka, Godziny, Zamiana)"
             aria-label="Edytuj dzień"
-            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-slate-900/10 bg-white/75 text-slate-600 transition-colors hover:border-sky-500/40 hover:bg-sky-500/10 hover:text-sky-700 dark:border-white/10 dark:bg-white/[0.06] dark:text-slate-300 dark:hover:border-cyan-400/40 dark:hover:bg-cyan-400/15 dark:hover:text-cyan-200"
+            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-slate-900/10 bg-white/75 text-slate-600 transition-colors hover:border-sky-500/40 hover:bg-sky-500/15 hover:text-sky-700 dark:border-white/10 dark:bg-white/[0.06] dark:text-slate-300 dark:hover:border-cyan-400/40 dark:hover:bg-cyan-400/20 dark:hover:text-cyan-200"
           >
-            <Pencil className="h-3 w-3" />
+            <Pencil className="h-3.5 w-3.5" />
           </button>
 
           <button

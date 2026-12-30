@@ -192,15 +192,15 @@ export function TodayCard({
             <button
               id="btn-edit-shift"
               type="button"
-              onClick={() => onOpenDayEdit(dayEntry.date, "hours")}
-              title="Edytuj dzień (Godziny, Notatka, Zamiana)"
-              className={`inline-flex h-[clamp(20px,3vmin,24px)] w-[clamp(20px,3vmin,24px)] shrink-0 items-center justify-center self-center rounded-md transition-colors duration-150 ${
+              onClick={() => onOpenDayEdit(dayEntry.date, "note")}
+              title="Edytuj dzień (Notatka, Godziny, Zamiana)"
+              className={`inline-flex h-[clamp(22px,3.2vmin,26px)] w-[clamp(22px,3.2vmin,26px)] shrink-0 items-center justify-center self-center rounded-full transition-all duration-150 ${
                 hasCustomEdit
-                  ? "bg-amber-500/15 text-amber-700 hover:bg-amber-500/25 dark:bg-amber-400/18 dark:text-amber-300 dark:hover:bg-amber-400/28"
-                  : "text-slate-500 hover:bg-slate-900/[0.06] hover:text-sky-600 dark:text-slate-300 dark:hover:bg-white/[0.08] dark:hover:text-cyan-300"
+                  ? "bg-violet-500/16 text-violet-700 hover:bg-violet-500/26 dark:bg-violet-500/20 dark:text-violet-300 dark:hover:bg-violet-500/30"
+                  : "text-slate-600 hover:bg-slate-900/[0.08] hover:text-sky-600 dark:text-slate-300 dark:hover:bg-white/[0.12] dark:hover:text-cyan-300"
               }`}
             >
-              <Pencil className="h-[clamp(11px,1.7vmin,14px)] w-[clamp(11px,1.7vmin,14px)]" />
+              <Pencil className="h-[clamp(12px,1.8vmin,14px)] w-[clamp(12px,1.8vmin,14px)]" />
             </button>
           </div>
         </div>
@@ -249,17 +249,25 @@ export function TodayCard({
         </div>
       </div>
 
-      {/* Subtelna 1-linijkowa kapsułka podglądu notatki (tylko gdy dzień ma notatkę — zero pustego miejsca bez niej) */}
+      {/* Wyraźna, klikalna fioletowa kapsułka podglądu notatki (tylko gdy dzień ma notatkę — zero pustego miejsca bez niej) */}
       {noteText && (
         <button
           id="day-note-preview"
           type="button"
           onClick={() => onOpenDayEdit(dayEntry.date, "note")}
-          title={noteText}
-          className="mt-1.5 flex w-full min-w-0 items-center gap-1.5 rounded-lg border border-amber-500/25 bg-amber-500/[0.08] px-2 py-0.5 text-left text-[length:var(--text-2xs)] font-medium text-amber-800 transition-colors hover:bg-amber-500/[0.14] dark:border-amber-400/25 dark:bg-amber-400/[0.1] dark:text-amber-200 dark:hover:bg-amber-400/[0.16]"
+          title={`Kliknij, aby edytować notatkę: ${noteText}`}
+          className="group/note mt-2 flex w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-violet-600/25 border-l-2 border-l-violet-600 bg-violet-500/[0.12] px-2.5 py-1.5 text-left transition-colors duration-150 hover:bg-violet-500/[0.2] dark:border-violet-400/25 dark:border-l-violet-400 dark:bg-violet-500/[0.16] dark:hover:bg-violet-500/[0.24]"
         >
-          <StickyNote className="h-3 w-3 shrink-0 text-amber-600 dark:text-amber-300" />
-          <span className="truncate whitespace-nowrap">{noteText}</span>
+          <div className="flex min-w-0 items-start gap-1.5">
+            <StickyNote className="mt-0.5 h-3.5 w-3.5 shrink-0 text-violet-700 dark:text-violet-400" />
+            <span className="line-clamp-2 text-[length:var(--text-xs)] font-medium leading-snug text-violet-900 dark:text-violet-200">
+              {noteText}
+            </span>
+          </div>
+          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-violet-600/12 px-1.5 py-0.5 text-[length:var(--text-2xs)] font-semibold text-violet-700 transition-colors group-hover/note:bg-violet-600/20 dark:bg-violet-400/15 dark:text-violet-300 dark:group-hover/note:bg-violet-400/25">
+            <Pencil className="h-2.5 w-2.5" />
+            Edytuj
+          </span>
         </button>
       )}
 

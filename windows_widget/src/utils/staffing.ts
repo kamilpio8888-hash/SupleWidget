@@ -40,6 +40,126 @@ export function computeDayStaffing(
   };
 }
 
+export interface DayPeakOccupancyInfo {
+  /** Maksymalna liczba osób pracujących jednocześnie w tym samym 30-min oknie */
+  peakOccupied: number;
+  /** Realna liczba wolnych stanowisk w godzinie szczytu */
+  freeAtPeak: number;
+  maxStations: number;
+  /** Początek i koniec okna szczytowego (np. 15 i 16 -> "15:00–16:00") */
+  startHour: number | null;
+  endHour: number | null;
+  rangeLabel: string | null;
+  /** Nazwiska pracujące w szczycie */
+  peakNames: string[];
+  /** True gdy w oknie szczytu zazębiają się różne zmiany (np. I zmiana + II zmiana) */
+  hasOverlapPeak: boolean;
+}
+
+/**
+ * Wylicza szczyt jednoczesnej obsady dnia z krokiem 30-minutowym na podstawie faktycznych
+ * godzin pracy wszystkich osób (z uwzględnieniem nadpisań `grafik_wwa_overrides_v2`).
+ */
+export function computeDayPeakOccupancy(
+  dayEntry: DayEntry,
+  trainerNames: string[],
+  overrides: OverridesMap,
+  maxStations = 6
+): DayPeakOccupancyInfo {
+  const activeShifts: Array<{
+    name: string;
+    startHour: number;
+    endHour: number;
+  }> = [];
+
+  for (const name of trainerNames) {
+    const shift = getEffectiveShift(dayEntry, name, overrides);
+    if (
+      shift &&
+      shift.type !== "off" &&
+      shift.hours > 0 &&
+      shift.startHour !== null &&
+      shift.endHour !== null &&
+      shift.endHour > shift.startHour
+    ) {
+      activeShifts.push({
+        name,
+        startHour: shift.startHour,
+        endHour: shift.endHour,
+      });
+    }
+  }
+
+  if (activeShifts.length === 0) {
+    return {
+      peakOccupied: 0,
+      freeAtPeak: maxStations,
+      maxStations,
+      startHour: null,
+      endHour: null,
+      rangeLabel: null,
+      peakNames: [],
+      hasOverlapPeak: false,
+    };
+  }
+
+  // Skanuj wszystkie 30-minutowe przedziały od 00:00 do 24:00
+  let peakOccupied = 0;
+  const slots: Array<{ start: number; names: string[]; distinctRanges: number }> = [];
+
+  for (let half = 0; half < 48; half++) {
+    const slotStart = half / 2;
+    const names: string[] = [];
+    const ranges = new Set<string>();
+    for (const s of activeShifts) {
+      if (s.startHour <= slotStart && slotStart < s.endHour) {
+        names.push(s.name);
+        ranges.add(`${s.startHour}-${s.endHour}`);
+      }
+    }
+    if (names.length > 0) {
+      if (names.length > peakOccupied) {
+        peakOccupied = names.length;
+      }
+      slots.push({ start: slotStart, names, distinctRanges: ranges.size });
+    }
+  }
+
+  // Wybierz ciągłe okno szczytowe (preferując okno, w którym zazębiają się różne zmiany)
+  const peakSlots = slots.filter((s) => s.names.length === peakOccupied);
+  const overlapPeakSlot = peakSlots.find((s) => s.distinctRanges >= 2);
+  const anchorSlot = overlapPeakSlot ?? peakSlots[0];
+
+  let startHour = anchorSlot.start;
+  let endHour = anchorSlot.start + 0.5;
+  const peakNamesSet = new Set<string>(anchorSlot.names);
+  let hasOverlapPeak = anchorSlot.distinctRanges >= 2;
+
+  // Rozszerz w prawo ciągłe sąsiednie sloty o tej samej maksymalnej liczbie osób
+  const startIdx = peakSlots.indexOf(anchorSlot);
+  for (let i = startIdx + 1; i < peakSlots.length; i++) {
+    if (Math.abs(peakSlots[i].start - endHour) < 0.01) {
+      endHour = peakSlots[i].start + 0.5;
+      peakSlots[i].names.forEach((n) => peakNamesSet.add(n));
+      if (peakSlots[i].distinctRanges >= 2) hasOverlapPeak = true;
+    } else {
+      break;
+    }
+  }
+
+  const freeAtPeak = Math.max(0, maxStations - peakOccupied);
+  return {
+    peakOccupied,
+    freeAtPeak,
+    maxStations,
+    startHour,
+    endHour,
+    rangeLabel: formatUniformShiftRange(startHour, endHour),
+    peakNames: Array.from(peakNamesSet),
+    hasOverlapPeak,
+  };
+}
+
 export type SwapCandidateGroup = "free" | "otherShift" | "sameShift";
 
 export interface SwapCandidate {
