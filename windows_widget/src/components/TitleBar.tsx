@@ -15,6 +15,7 @@ import { getInitials } from "../utils/schedule";
 import { startWindowDrag } from "../utils/window";
 
 interface TitleBarProps {
+  inTauri: boolean;
   trainers: TrainerSummary[];
   selectedTrainer: string;
   onSelectTrainer: (name: string) => void;
@@ -29,6 +30,7 @@ interface TitleBarProps {
 }
 
 export function TitleBar({
+  inTauri,
   trainers,
   selectedTrainer,
   onSelectTrainer,
@@ -67,7 +69,7 @@ export function TitleBar({
   }, [menuOpen]);
 
   const handleDragMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (e.button !== 0) return;
+    if (!inTauri || e.button !== 0) return;
     const target = e.target as HTMLElement;
     if (target.closest("button, [data-no-drag='true']")) return;
     void startWindowDrag();
@@ -75,8 +77,8 @@ export function TitleBar({
 
   return (
     <header
-      data-tauri-drag-region
-      onMouseDown={handleDragMouseDown}
+      data-tauri-drag-region={inTauri ? "" : undefined}
+      onMouseDown={inTauri ? handleDragMouseDown : undefined}
       className="relative z-30 flex h-10 shrink-0 items-center justify-between border-b border-slate-900/[0.07] px-2.5 dark:border-white/[0.07]"
     >
       {/* Lewa strona: wybór osoby */}
@@ -95,7 +97,7 @@ export function TitleBar({
           <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-sky-500/15 text-[10px] font-semibold text-sky-700 ring-1 ring-sky-500/25 dark:bg-sky-400/15 dark:text-sky-300 dark:ring-sky-400/25">
             {getInitials(selectedTrainer)}
           </span>
-          <span className="max-w-[128px] truncate text-[12px] font-semibold tracking-tight text-slate-800 dark:text-slate-100">
+          <span className="max-w-[140px] truncate text-[12px] font-semibold tracking-tight text-slate-800 dark:text-slate-100">
             {selectedTrainer}
           </span>
           <ChevronDown
@@ -155,31 +157,41 @@ export function TitleBar({
         )}
       </div>
 
-      {/* Środek: uchwyt przeciągania */}
-      <div
-        data-tauri-drag-region
-        className="flex flex-1 cursor-grab items-center justify-center self-stretch active:cursor-grabbing"
-        title="Przeciągnij okno"
-      >
-        <span className="h-1 w-7 rounded-full bg-slate-900/10 dark:bg-white/10" />
-      </div>
-
-      {/* Prawa strona: narzędzia i sterowanie oknem */}
-      <div data-no-drag="true" className="flex items-center gap-0.5">
-        <button
-          id="btn-pin-top"
-          type="button"
-          onClick={onToggleAlwaysOnTop}
-          title={alwaysOnTop ? "Odepnij z wierzchu" : "Przypnij na wierzchu"}
-          aria-pressed={alwaysOnTop}
-          className={`flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${
-            alwaysOnTop
-              ? "bg-sky-500/15 text-sky-600 ring-1 ring-sky-500/30 dark:bg-sky-400/20 dark:text-sky-300 dark:ring-sky-400/30"
-              : "text-slate-500 hover:bg-slate-900/[0.06] hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-slate-100"
-          }`}
+      {/* Środek: uchwyt przeciągania (tylko w natywnym oknie Tauri) */}
+      {inTauri ? (
+        <div
+          data-tauri-drag-region
+          className="flex flex-1 cursor-grab items-center justify-center self-stretch active:cursor-grabbing"
+          title="Przeciągnij okno"
         >
-          <Pin className={`h-3.5 w-3.5 transition-transform ${alwaysOnTop ? "-rotate-45" : ""}`} />
-        </button>
+          <span className="h-1 w-7 rounded-full bg-slate-900/10 dark:bg-white/10" />
+        </div>
+      ) : (
+        <div className="flex flex-1 items-center justify-center">
+          <span className="text-[10.5px] font-medium tracking-tight text-slate-400 dark:text-slate-500">
+            Styczeń 2027
+          </span>
+        </div>
+      )}
+
+      {/* Prawa strona: narzędzia i (w Tauri) sterowanie oknem */}
+      <div data-no-drag="true" className="flex items-center gap-0.5">
+        {inTauri && (
+          <button
+            id="btn-pin-top"
+            type="button"
+            onClick={onToggleAlwaysOnTop}
+            title={alwaysOnTop ? "Odepnij z wierzchu" : "Przypnij na wierzchu"}
+            aria-pressed={alwaysOnTop}
+            className={`flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${
+              alwaysOnTop
+                ? "bg-sky-500/15 text-sky-600 ring-1 ring-sky-500/30 dark:bg-sky-400/20 dark:text-sky-300 dark:ring-sky-400/30"
+                : "text-slate-500 hover:bg-slate-900/[0.06] hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-slate-100"
+            }`}
+          >
+            <Pin className={`h-3.5 w-3.5 transition-transform ${alwaysOnTop ? "-rotate-45" : ""}`} />
+          </button>
+        )}
 
         <button
           id="btn-toggle-theme"
@@ -214,27 +226,31 @@ export function TitleBar({
           )}
         </button>
 
-        <span className="mx-0.5 h-3.5 w-px bg-slate-900/10 dark:bg-white/10" />
+        {inTauri && (
+          <>
+            <span className="mx-0.5 h-3.5 w-px bg-slate-900/10 dark:bg-white/10" />
 
-        <button
-          id="btn-minimize"
-          type="button"
-          onClick={onMinimize}
-          title="Minimalizuj"
-          className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-900/[0.06] hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-slate-100"
-        >
-          <Minus className="h-3.5 w-3.5" />
-        </button>
+            <button
+              id="btn-minimize"
+              type="button"
+              onClick={onMinimize}
+              title="Minimalizuj"
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-900/[0.06] hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-slate-100"
+            >
+              <Minus className="h-3.5 w-3.5" />
+            </button>
 
-        <button
-          id="btn-close"
-          type="button"
-          onClick={onClose}
-          title="Zamknij"
-          className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-rose-500 hover:text-white dark:text-slate-400 dark:hover:bg-rose-500 dark:hover:text-white"
-        >
-          <X className="h-3.5 w-3.5" />
-        </button>
+            <button
+              id="btn-close"
+              type="button"
+              onClick={onClose}
+              title="Zamknij"
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-rose-500 hover:text-white dark:text-slate-400 dark:hover:bg-rose-500 dark:hover:text-white"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </>
+        )}
       </div>
     </header>
   );

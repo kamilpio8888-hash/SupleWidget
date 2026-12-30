@@ -159,6 +159,7 @@ export function App() {
       }`}
     >
       <TitleBar
+        inTauri={inTauri}
         trainers={schedule.trainers}
         selectedTrainer={selectedTrainer}
         onSelectTrainer={setSelectedTrainer}
@@ -230,16 +231,16 @@ export function App() {
     return widgetShell;
   }
 
-  // Tryb podglądu w przeglądarce (np. `npm run dev` poza oknem Tauri)
+  // Tryb przeglądarkowy offline (np. GrafikWWA.html otwierany dwuklikiem z file://)
   return (
     <div
-      className={`flex h-screen w-screen items-center justify-center p-4 transition-colors duration-300 ${
+      className={`flex h-screen w-screen flex-col items-center justify-center overflow-auto p-4 transition-colors duration-300 ${
         theme === "dark"
-          ? "bg-[radial-gradient(ellipse_at_top_left,_#1e293b_0%,_#0b1120_55%,_#050814_100%)]"
-          : "bg-[radial-gradient(ellipse_at_top_left,_#dbeafe_0%,_#e2e8f0_55%,_#cbd5e1_100%)]"
+          ? "bg-[radial-gradient(ellipse_at_top_left,_#1e293b_0%,_#0f172a_45%,_#050814_100%)]"
+          : "bg-[radial-gradient(ellipse_at_top_left,_#dbeafe_0%,_#e2e8f0_50%,_#cbd5e1_100%)]"
       }`}
     >
-      {widgetShell}
+      <div className="shrink-0">{widgetShell}</div>
     </div>
   );
 }
