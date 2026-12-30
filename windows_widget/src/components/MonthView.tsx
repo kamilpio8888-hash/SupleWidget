@@ -3,6 +3,7 @@ import type { DayEntry, ScheduleMeta, TrainerSummary } from "../types/schedule";
 import { getMonthLeadingEmptyCells, getShiftStyle } from "../utils/schedule";
 
 interface MonthViewProps {
+  inTauri?: boolean;
   meta: ScheduleMeta;
   days: DayEntry[];
   selectedIndex: number;
@@ -15,6 +16,7 @@ const WEEKDAY_HEADERS = ["Pn", "Wt", "Śr", "Cz", "Pt", "So", "Nd"];
 const MAX_STATIONS = 6;
 
 export function MonthView({
+  inTauri = false,
   meta,
   days,
   selectedIndex,
@@ -55,13 +57,17 @@ export function MonthView({
   return (
     <aside
       aria-label="Widok miesiąca"
-      className="flex h-full flex-1 flex-col border-l border-slate-900/[0.07] p-3.5 dark:border-white/[0.07]"
+      className={
+        inTauri
+          ? "flex h-full flex-1 flex-col border-l border-slate-900/[0.07] p-3.5 dark:border-white/[0.07]"
+          : "flex min-w-0 flex-1 flex-col border-t border-slate-900/[0.07] p-3 sm:p-4 min-[720px]:border-t-0 min-[720px]:border-l dark:border-white/[0.07]"
+      }
     >
       {/* Nagłówek widoku miesiąca */}
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Calendar className="h-4 w-4 text-sky-500 dark:text-sky-400" />
-          <h2 className="text-[13px] font-bold tracking-tight text-slate-900 dark:text-white">
+          <h2 className="text-[13px] font-bold tracking-tight text-slate-900 sm:text-[14px] dark:text-white">
             {meta.month} {meta.year}
           </h2>
         </div>
@@ -80,7 +86,7 @@ export function MonthView({
       </div>
 
       {/* Legenda zmian */}
-      <div className="mt-2 flex items-center justify-between gap-1 text-[9.5px] text-slate-500 dark:text-slate-400">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1 text-[9.5px] text-slate-500 sm:text-[10.5px] dark:text-slate-400">
         <span className="flex items-center gap-1 whitespace-nowrap">
           <span className="h-2 w-2 rounded-full bg-sky-500 dark:bg-sky-400" />
           I zm. (8-16)
@@ -104,7 +110,7 @@ export function MonthView({
       </div>
 
       {/* Nagłówki dni tygodnia */}
-      <div className="mt-2.5 grid grid-cols-7 gap-1.5 text-center">
+      <div className="mt-2.5 grid grid-cols-7 gap-1 sm:gap-1.5 text-center">
         {WEEKDAY_HEADERS.map((wd, idx) => (
           <div
             key={wd}
@@ -120,7 +126,11 @@ export function MonthView({
       </div>
 
       {/* Siatka dni stycznia 2027 */}
-      <div className="mt-1.5 grid flex-1 grid-cols-7 grid-rows-5 gap-1.5">
+      <div
+        className={`mt-1.5 grid flex-1 grid-cols-7 grid-rows-5 ${
+          inTauri ? "gap-1.5" : "gap-1 sm:gap-1.5 lg:gap-2"
+        }`}
+      >
         {Array.from({ length: leadingEmpty }).map((_, idx) => (
           <div key={`pad-${idx}`} className="rounded-lg" />
         ))}
@@ -136,7 +146,11 @@ export function MonthView({
               type="button"
               onClick={() => onSelectDayIndex(idx)}
               title={`${entry.weekday}, ${entry.day} sty — ${shift.label} (${shift.raw}) | Wolne stan.: 8-16 (${entry.freeStations.morning8_16}), 15-22 (${entry.freeStations.evening15_22})`}
-              className={`group relative flex flex-col items-center justify-between rounded-lg border px-1 py-1.5 transition-all ${
+              className={`group relative flex flex-col items-center justify-between rounded-lg border transition-all ${
+                inTauri
+                  ? "px-1 py-1.5"
+                  : "min-h-[46px] px-1 py-1.5 sm:min-h-[54px] sm:px-2 sm:py-2"
+              } ${
                 isSelected
                   ? "border-sky-500 bg-sky-500/15 ring-2 ring-sky-500/35 dark:border-sky-400 dark:bg-sky-400/20 dark:ring-sky-400/30"
                   : `border-slate-900/[0.06] hover:border-slate-900/20 dark:border-white/[0.07] dark:hover:border-white/20 ${style.cellBg}`
@@ -144,7 +158,7 @@ export function MonthView({
             >
               <div className="flex w-full items-center justify-between px-0.5">
                 <span
-                  className={`text-[11px] font-bold leading-none tabular-nums ${
+                  className={`text-[11px] font-bold leading-none tabular-nums sm:text-[12px] ${
                     isSelected
                       ? "text-sky-700 dark:text-sky-200"
                       : entry.isWeekend
@@ -158,7 +172,7 @@ export function MonthView({
               </div>
 
               <span
-                className={`mt-1 text-[9.5px] font-semibold leading-none tabular-nums ${
+                className={`mt-1 text-[9.5px] font-semibold leading-none tabular-nums sm:text-[10.5px] ${
                   isSelected
                     ? "text-sky-800 dark:text-white"
                     : style.cellText

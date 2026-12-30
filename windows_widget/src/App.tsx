@@ -146,20 +146,93 @@ export function App() {
     [selectedTrainer, dayIndex]
   );
 
-  const widgetShell = (
+  if (inTauri) {
+    return (
+      <div
+        className={`flex h-screen w-screen flex-col overflow-hidden rounded-[16px] text-slate-900 transition-all duration-200 dark:text-slate-100 ${
+          theme === "dark" ? "win11-glass-dark" : "win11-glass-light"
+        }`}
+      >
+        <TitleBar
+          inTauri
+          trainers={schedule.trainers}
+          selectedTrainer={selectedTrainer}
+          onSelectTrainer={setSelectedTrainer}
+          alwaysOnTop={alwaysOnTop}
+          onToggleAlwaysOnTop={handleToggleAlwaysOnTop}
+          theme={theme}
+          onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+          expanded={expanded}
+          onToggleExpanded={handleToggleExpanded}
+          onMinimize={() => void minimizeWidgetWindow()}
+          onClose={() => void closeWidgetWindow()}
+        />
+
+        <main className="flex min-h-0 flex-1">
+          <div
+            className={`flex min-h-0 flex-col gap-2 p-2.5 ${
+              expanded ? "w-[348px] shrink-0" : "w-full"
+            }`}
+          >
+            <TodayCard
+              dayEntry={currentDay}
+              dayIndex={dayIndex}
+              totalDays={schedule.days.length}
+              shift={currentShift}
+              onPrevDay={handlePrevDay}
+              onNextDay={handleNextDay}
+            />
+
+            <CoworkersTimeline
+              dayEntry={currentDay}
+              selectedTrainer={selectedTrainer}
+              trainerNames={trainerNames}
+              primaryShift={currentShift}
+            />
+
+            <UpcomingStrip
+              days={schedule.days}
+              currentIndex={dayIndex}
+              selectedTrainer={selectedTrainer}
+              onSelectDayIndex={setDayIndex}
+            />
+
+            <FooterStats
+              workedHours={workedHours}
+              totalHours={trainerSummary.totalHours}
+              daysOff={trainerSummary.daysOff}
+              nextSaturday={nextSaturday}
+              onJumpToDay={handleJumpToDayNumber}
+            />
+          </div>
+
+          {expanded && (
+            <MonthView
+              inTauri
+              meta={schedule.meta}
+              days={schedule.days}
+              selectedIndex={dayIndex}
+              selectedTrainer={selectedTrainer}
+              trainerSummary={trainerSummary}
+              onSelectDayIndex={setDayIndex}
+            />
+          )}
+        </main>
+      </div>
+    );
+  }
+
+  // Tryb przeglądarkowy offline (GrafikWWA.html / Edge --app): pełnoekranowy, elastyczny układ z płynnym przewijaniem
+  return (
     <div
-      className={`flex flex-col overflow-hidden rounded-[16px] text-slate-900 transition-all duration-200 dark:text-slate-100 ${
-        theme === "dark" ? "win11-glass-dark" : "win11-glass-light"
-      } ${
-        inTauri
-          ? "h-screen w-screen"
-          : expanded
-          ? "h-[560px] w-[760px]"
-          : "h-[500px] w-[360px]"
+      className={`flex h-screen w-full flex-col text-slate-900 transition-colors duration-200 dark:text-slate-100 ${
+        theme === "dark"
+          ? "bg-[linear-gradient(160deg,_#151923_0%,_#0d111a_100%)]"
+          : "bg-[linear-gradient(160deg,_#f8fafc_0%,_#edf2f7_100%)]"
       }`}
     >
       <TitleBar
-        inTauri={inTauri}
+        inTauri={false}
         trainers={schedule.trainers}
         selectedTrainer={selectedTrainer}
         onSelectTrainer={setSelectedTrainer}
@@ -173,74 +246,68 @@ export function App() {
         onClose={() => void closeWidgetWindow()}
       />
 
-      <main className="flex min-h-0 flex-1">
-        {/* Lewy / główny panel dzienny */}
+      <main className="min-h-0 flex-1 overflow-y-auto">
         <div
-          className={`flex min-h-0 flex-col gap-2 p-2.5 ${
-            expanded ? "w-[348px] shrink-0" : "w-full"
+          className={`mx-auto flex min-h-full w-full ${
+            expanded
+              ? "max-w-5xl flex-col min-[720px]:flex-row"
+              : "max-w-xl flex-col"
           }`}
         >
-          <TodayCard
-            dayEntry={currentDay}
-            dayIndex={dayIndex}
-            totalDays={schedule.days.length}
-            shift={currentShift}
-            onPrevDay={handlePrevDay}
-            onNextDay={handleNextDay}
-          />
+          {/* Lewy / główny panel dzienny */}
+          <div
+            className={`flex flex-col gap-2.5 p-2.5 sm:p-3.5 ${
+              expanded
+                ? "w-full shrink-0 min-[720px]:w-[348px] lg:w-[376px]"
+                : "w-full flex-1"
+            }`}
+          >
+            <TodayCard
+              dayEntry={currentDay}
+              dayIndex={dayIndex}
+              totalDays={schedule.days.length}
+              shift={currentShift}
+              onPrevDay={handlePrevDay}
+              onNextDay={handleNextDay}
+            />
 
-          <CoworkersTimeline
-            dayEntry={currentDay}
-            selectedTrainer={selectedTrainer}
-            trainerNames={trainerNames}
-            primaryShift={currentShift}
-          />
+            <CoworkersTimeline
+              dayEntry={currentDay}
+              selectedTrainer={selectedTrainer}
+              trainerNames={trainerNames}
+              primaryShift={currentShift}
+            />
 
-          <UpcomingStrip
-            days={schedule.days}
-            currentIndex={dayIndex}
-            selectedTrainer={selectedTrainer}
-            onSelectDayIndex={setDayIndex}
-          />
+            <UpcomingStrip
+              days={schedule.days}
+              currentIndex={dayIndex}
+              selectedTrainer={selectedTrainer}
+              onSelectDayIndex={setDayIndex}
+            />
 
-          <FooterStats
-            workedHours={workedHours}
-            totalHours={trainerSummary.totalHours}
-            daysOff={trainerSummary.daysOff}
-            nextSaturday={nextSaturday}
-            onJumpToDay={handleJumpToDayNumber}
-          />
+            <FooterStats
+              workedHours={workedHours}
+              totalHours={trainerSummary.totalHours}
+              daysOff={trainerSummary.daysOff}
+              nextSaturday={nextSaturday}
+              onJumpToDay={handleJumpToDayNumber}
+            />
+          </div>
+
+          {/* Prawy / dolny panel: responsywny widok miesiąca */}
+          {expanded && (
+            <MonthView
+              inTauri={false}
+              meta={schedule.meta}
+              days={schedule.days}
+              selectedIndex={dayIndex}
+              selectedTrainer={selectedTrainer}
+              trainerSummary={trainerSummary}
+              onSelectDayIndex={setDayIndex}
+            />
+          )}
         </div>
-
-        {/* Prawy panel: pełny widok miesiąca (po rozwinięciu) */}
-        {expanded && (
-          <MonthView
-            meta={schedule.meta}
-            days={schedule.days}
-            selectedIndex={dayIndex}
-            selectedTrainer={selectedTrainer}
-            trainerSummary={trainerSummary}
-            onSelectDayIndex={setDayIndex}
-          />
-        )}
       </main>
-    </div>
-  );
-
-  if (inTauri) {
-    return widgetShell;
-  }
-
-  // Tryb przeglądarkowy offline (np. GrafikWWA.html otwierany dwuklikiem z file://)
-  return (
-    <div
-      className={`flex h-screen w-screen flex-col items-center justify-center overflow-auto p-4 transition-colors duration-300 ${
-        theme === "dark"
-          ? "bg-[radial-gradient(ellipse_at_top_left,_#1e293b_0%,_#0f172a_45%,_#050814_100%)]"
-          : "bg-[radial-gradient(ellipse_at_top_left,_#dbeafe_0%,_#e2e8f0_50%,_#cbd5e1_100%)]"
-      }`}
-    >
-      <div className="shrink-0">{widgetShell}</div>
     </div>
   );
 }
