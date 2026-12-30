@@ -19,6 +19,11 @@ interface SalaryCardProps {
   onOpenSettings: () => void;
 }
 
+/** Zwraca samą część liczbową z formatPLN (bez końcówki " zł"), aby jednostkę można było wyrenderować osobno. */
+function formatPLNNumberOnly(amount: number): string {
+  return formatPLN(amount).replace(/\u00A0zł$/, "");
+}
+
 export function SalaryCard({
   meta,
   baseHours,
@@ -84,9 +89,9 @@ export function SalaryCard({
             onClick={onToggleHidden}
             title={hidden ? "Pokaż kwotę wypłaty" : "Ukryj kwotę wypłaty"}
             aria-pressed={hidden}
-            className={`flex h-[var(--btn-sz)] w-[var(--btn-sz)] items-center justify-center rounded-lg transition-colors ${
+            className={`flex h-[var(--btn-sz)] w-[var(--btn-sz)] items-center justify-center rounded-lg transition-colors duration-150 ${
               hidden
-                ? "bg-sky-500/15 text-sky-600 dark:bg-sky-400/20 dark:text-sky-300"
+                ? "bg-sky-500/15 text-sky-600 dark:bg-cyan-400/20 dark:text-cyan-300"
                 : "text-slate-500 hover:bg-slate-900/[0.06] hover:text-slate-800 dark:text-slate-300 dark:hover:bg-white/[0.08] dark:hover:text-white"
             }`}
           >
@@ -102,21 +107,21 @@ export function SalaryCard({
             type="button"
             onClick={onOpenSettings}
             title="Ustaw stawkę godzinową i premię"
-            className="flex h-[var(--btn-sz)] w-[var(--btn-sz)] items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-900/[0.06] hover:text-slate-800 dark:text-slate-300 dark:hover:bg-white/[0.08] dark:hover:text-white"
+            className="flex h-[var(--btn-sz)] w-[var(--btn-sz)] items-center justify-center rounded-lg text-slate-500 transition-colors duration-150 hover:bg-slate-900/[0.06] hover:text-slate-800 dark:text-slate-300 dark:hover:bg-white/[0.08] dark:hover:text-white"
           >
             <Settings className="h-[var(--icon-sz)] w-[var(--icon-sz)]" />
           </button>
         </div>
       </div>
 
-      {/* Główna kwota lub przycisk konfiguracji — bez pustej przestrzeni pod spodem */}
+      {/* Główna kwota z bankowym rozmyciem w trybie prywatności lub przycisk konfiguracji */}
       {!calc.isConfigured ? (
         <div className="mt-[clamp(4px,0.7vh,8px)] flex items-center justify-between gap-2">
           <button
             id="btn-setup-salary"
             type="button"
             onClick={onOpenSettings}
-            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-sky-500/35 bg-sky-500/12 px-3 py-1.5 text-[length:var(--text-sm)] font-semibold text-sky-700 transition-colors hover:bg-sky-500/20 dark:border-sky-400/35 dark:bg-sky-400/15 dark:text-sky-300 dark:hover:bg-sky-400/25"
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-sky-500/35 bg-sky-500/12 px-3 py-1.5 text-[length:var(--text-sm)] font-semibold text-sky-700 transition-colors duration-150 hover:bg-sky-500/20 dark:border-cyan-400/35 dark:bg-cyan-400/15 dark:text-cyan-300 dark:hover:bg-cyan-400/25"
           >
             <Settings className="h-[var(--icon-sz)] w-[var(--icon-sz)]" />
             Ustaw stawkę i premię
@@ -129,9 +134,22 @@ export function SalaryCard({
         <div className="mt-[clamp(4px,0.7vh,8px)] min-w-0">
           <div
             id="salary-total-amount"
-            className="truncate whitespace-nowrap text-[length:var(--text-kpi)] font-extrabold leading-none tabular-nums tracking-normal text-slate-950 dark:text-white"
+            className="inline-flex max-w-full items-baseline gap-1.5 truncate whitespace-nowrap text-[length:var(--text-kpi)] font-extrabold leading-none tabular-nums tracking-normal text-slate-950 dark:text-white"
           >
-            {hidden ? "•••• zł" : formatPLN(calc.totalPay)}
+            <span
+              id="salary-amount-digits"
+              aria-hidden={hidden || undefined}
+              style={{
+                filter: hidden ? "blur(8px)" : "blur(0px)",
+                transition: "filter 180ms ease",
+              }}
+              className={hidden ? "select-none" : undefined}
+            >
+              {hidden ? "6 420" : formatPLNNumberOnly(calc.totalPay)}
+            </span>
+            <span id="salary-amount-currency" className="shrink-0">
+              zł
+            </span>
           </div>
 
           {showBreakdown && (

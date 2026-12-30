@@ -303,6 +303,59 @@ export function getMonthLeadingEmptyCells(year: number, monthNumber: number): nu
   return (jsDay + 6) % 7;
 }
 
+export interface LiveShiftStatus {
+  state: "upcoming" | "active" | "ended";
+  label: string;
+}
+
+export function isSameLocalDate(dateIso: string, now: Date): boolean {
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return dateIso === `${y}-${m}-${d}`;
+}
+
+function formatDurationMinutes(totalMinutes: number): string {
+  const safe = Math.max(1, Math.round(totalMinutes));
+  const h = Math.floor(safe / 60);
+  const m = safe % 60;
+  if (h > 0 && m > 0) return `${h}h ${m}m`;
+  if (h > 0) return `${h}h`;
+  return `${m}m`;
+}
+
+export function getLiveShiftStatus(
+  dateIso: string,
+  shift: ShiftEntry,
+  now: Date
+): LiveShiftStatus | null {
+  if (!isSameLocalDate(dateIso, now)) return null;
+  if (shift.type === "off" || shift.startHour === null || shift.endHour === null) {
+    return null;
+  }
+
+  const nowMins = now.getHours() * 60 + now.getMinutes();
+  const startMins = Math.round(shift.startHour * 60);
+  const endMins = Math.round(shift.endHour * 60);
+
+  if (nowMins < startMins) {
+    return {
+      state: "upcoming",
+      label: `Start za ${formatDurationMinutes(startMins - nowMins)}`,
+    };
+  }
+  if (nowMins < endMins) {
+    return {
+      state: "active",
+      label: `Trwa • do końca ${formatDurationMinutes(endMins - nowMins)}`,
+    };
+  }
+  return {
+    state: "ended",
+    label: "Zakończona",
+  };
+}
+
 export interface ShiftStyleTokens {
   badgeBg: string;
   badgeText: string;
@@ -317,11 +370,12 @@ export function getShiftStyle(type: ShiftType): ShiftStyleTokens {
   switch (type) {
     case "morning":
       return {
-        badgeBg: "bg-sky-500/15 dark:bg-sky-400/15",
-        badgeText: "text-sky-700 dark:text-sky-300",
-        badgeBorder: "border-sky-500/25 dark:border-sky-400/25",
-        dot: "bg-sky-500 dark:bg-sky-400",
-        barFill: "bg-sky-500/75 dark:bg-sky-400/75",
+        badgeBg: "bg-sky-500/15 dark:bg-cyan-400/15",
+        badgeText: "text-sky-700 dark:text-cyan-300",
+        badgeBorder: "border-sky-500/30 dark:border-cyan-400/30",
+        dot: "bg-sky-500 dark:bg-cyan-400",
+        barFill:
+          "bg-gradient-to-r from-sky-500 via-cyan-400 to-sky-400 shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_0_10px_rgba(56,189,248,0.32)]",
         cellBg: "bg-sky-500/12 dark:bg-sky-400/15",
         cellText: "text-sky-700 dark:text-sky-300",
       };
@@ -329,9 +383,10 @@ export function getShiftStyle(type: ShiftType): ShiftStyleTokens {
       return {
         badgeBg: "bg-amber-500/15 dark:bg-amber-400/15",
         badgeText: "text-amber-700 dark:text-amber-300",
-        badgeBorder: "border-amber-500/25 dark:border-amber-400/25",
+        badgeBorder: "border-amber-500/30 dark:border-amber-400/30",
         dot: "bg-amber-500 dark:bg-amber-400",
-        barFill: "bg-amber-500/75 dark:bg-amber-400/75",
+        barFill:
+          "bg-gradient-to-r from-amber-500 via-amber-400 to-orange-400 shadow-[inset_0_1px_0_rgba(255,255,255,0.42),0_0_10px_rgba(251,191,36,0.32)]",
         cellBg: "bg-amber-500/12 dark:bg-amber-400/15",
         cellText: "text-amber-700 dark:text-amber-300",
       };
@@ -339,9 +394,10 @@ export function getShiftStyle(type: ShiftType): ShiftStyleTokens {
       return {
         badgeBg: "bg-emerald-500/15 dark:bg-emerald-400/15",
         badgeText: "text-emerald-700 dark:text-emerald-300",
-        badgeBorder: "border-emerald-500/25 dark:border-emerald-400/25",
+        badgeBorder: "border-emerald-500/30 dark:border-emerald-400/30",
         dot: "bg-emerald-500 dark:bg-emerald-400",
-        barFill: "bg-emerald-500/75 dark:bg-emerald-400/75",
+        barFill:
+          "bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_0_10px_rgba(52,211,153,0.32)]",
         cellBg: "bg-emerald-500/15 dark:bg-emerald-400/20",
         cellText: "text-emerald-700 dark:text-emerald-300",
       };
@@ -349,9 +405,10 @@ export function getShiftStyle(type: ShiftType): ShiftStyleTokens {
       return {
         badgeBg: "bg-cyan-500/15 dark:bg-cyan-400/15",
         badgeText: "text-cyan-700 dark:text-cyan-300",
-        badgeBorder: "border-cyan-500/25 dark:border-cyan-400/25",
+        badgeBorder: "border-cyan-500/30 dark:border-cyan-400/30",
         dot: "bg-cyan-500 dark:bg-cyan-400",
-        barFill: "bg-cyan-500/75 dark:bg-cyan-400/75",
+        barFill:
+          "bg-gradient-to-r from-cyan-500 via-sky-400 to-teal-400 shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_0_10px_rgba(34,211,238,0.34)]",
         cellBg: "bg-cyan-500/14 dark:bg-cyan-400/18",
         cellText: "text-cyan-700 dark:text-cyan-300",
       };
@@ -359,8 +416,8 @@ export function getShiftStyle(type: ShiftType): ShiftStyleTokens {
     default:
       return {
         badgeBg: "bg-slate-500/12 dark:bg-white/[0.06]",
-        badgeText: "text-slate-600 dark:text-slate-400",
-        badgeBorder: "border-slate-500/20 dark:border-white/[0.09]",
+        badgeText: "text-slate-600 dark:text-slate-300",
+        badgeBorder: "border-slate-500/20 dark:border-white/[0.1]",
         dot: "bg-slate-400 dark:bg-slate-500",
         barFill: "bg-slate-400/40 dark:bg-slate-600/40",
         cellBg: "bg-slate-500/[0.05] dark:bg-white/[0.025]",

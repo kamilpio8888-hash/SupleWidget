@@ -92,7 +92,7 @@ export function UpcomingStrip({
               style={{
                 padding: "var(--pad-tile-y) var(--pad-tile-x)",
               }}
-              className={`upcoming-tile glass-card group flex min-h-[clamp(36px,5.8vh,54px)] min-w-0 flex-col justify-between gap-1 rounded-xl text-left transition-colors hover:border-sky-500/40 hover:bg-white/90 dark:hover:border-sky-400/40 dark:hover:bg-white/[0.08] ${
+              className={`upcoming-tile glass-card group flex min-h-[clamp(36px,5.8vh,54px)] min-w-0 flex-col justify-between gap-1 rounded-xl text-left transition-all duration-150 hover:border-sky-500/45 hover:bg-white/95 hover:shadow-[0_4px_16px_-4px_rgba(14,165,233,0.22)] dark:hover:border-cyan-400/45 dark:hover:bg-white/[0.09] dark:hover:shadow-[0_4px_16px_-4px_rgba(34,211,238,0.22)] ${
                 override ? "ring-1 ring-amber-500/45 dark:ring-amber-400/40" : ""
               }`}
             >

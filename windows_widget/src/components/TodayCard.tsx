@@ -18,6 +18,7 @@ import {
   formatHours,
   formatHoursDelta,
   formatShiftRange,
+  getLiveShiftStatus,
   getShiftStyle,
   getShortMonthName,
   roundHalfHour,
@@ -33,6 +34,7 @@ interface TodayCardProps {
   shift: ShiftEntry;
   originalShift: ShiftEntry;
   override: ShiftOverride | null;
+  now: Date;
   onPrevDay: () => void;
   onNextDay: () => void;
   onSliderChange: (nextStart: number, nextEnd: number) => void;
@@ -50,6 +52,7 @@ export function TodayCard({
   shift,
   originalShift,
   override,
+  now,
   onPrevDay,
   onNextDay,
   onSliderChange,
@@ -71,13 +74,26 @@ export function TodayCard({
     shift.startHour !== null &&
     shift.endHour !== null;
 
+  const liveStatus = getLiveShiftStatus(dayEntry.date, shift, now);
+
+  const glowClass =
+    shift.type === "morning"
+      ? "today-glow-morning"
+      : shift.type === "afternoon"
+      ? "today-glow-afternoon"
+      : shift.type === "saturday"
+      ? "today-glow-saturday"
+      : shift.type === "full"
+      ? "today-glow-full"
+      : "today-glow-off";
+
   return (
     <section
       aria-label="Wybrany dzień"
       style={{ padding: "var(--pad-card)" }}
-      className={`glass-card shrink-0 min-w-0 rounded-xl transition-colors ${
+      className={`glass-card ${glowClass} shrink-0 min-w-0 rounded-xl transition-all duration-200 ${
         override
-          ? "ring-1 ring-amber-500/35 dark:ring-amber-400/30"
+          ? "ring-1 ring-amber-500/40 dark:ring-amber-400/35"
           : ""
       }`}
     >
@@ -89,12 +105,15 @@ export function TodayCard({
           onClick={onPrevDay}
           disabled={!canPrev}
           title="Poprzedni dzień (←)"
-          className="flex h-[var(--btn-sz)] w-[var(--btn-sz)] shrink-0 items-center justify-center rounded-lg border border-slate-900/[0.09] bg-white/75 text-slate-700 transition-all hover:bg-white disabled:cursor-not-allowed disabled:opacity-35 dark:border-white/[0.1] dark:bg-white/[0.06] dark:text-slate-200 dark:hover:bg-white/[0.12]"
+          className="flex h-[var(--btn-sz)] w-[var(--btn-sz)] shrink-0 items-center justify-center rounded-lg border border-slate-900/[0.09] bg-white/75 text-slate-700 transition-all duration-150 hover:border-sky-500/35 hover:bg-white disabled:cursor-not-allowed disabled:opacity-35 dark:border-white/[0.1] dark:bg-white/[0.06] dark:text-slate-200 dark:hover:border-cyan-400/35 dark:hover:bg-white/[0.12]"
         >
           <ChevronLeft className="h-[var(--icon-sz)] w-[var(--icon-sz)]" />
         </button>
 
-        <div className="flex min-w-0 items-center gap-1.5 text-center">
+        <div
+          key={dayEntry.date}
+          className="day-fade-enter flex min-w-0 items-center gap-1.5 text-center"
+        >
           <span className="truncate whitespace-nowrap text-[length:clamp(12.5px,2vmin,15px)] font-bold uppercase tracking-wide text-slate-800 dark:text-slate-100">
             {dayEntry.weekday}
           </span>
@@ -112,17 +131,20 @@ export function TodayCard({
           onClick={onNextDay}
           disabled={!canNext}
           title="Następny dzień (→)"
-          className="flex h-[var(--btn-sz)] w-[var(--btn-sz)] shrink-0 items-center justify-center rounded-lg border border-slate-900/[0.09] bg-white/75 text-slate-700 transition-all hover:bg-white disabled:cursor-not-allowed disabled:opacity-35 dark:border-white/[0.1] dark:bg-white/[0.06] dark:text-slate-200 dark:hover:bg-white/[0.12]"
+          className="flex h-[var(--btn-sz)] w-[var(--btn-sz)] shrink-0 items-center justify-center rounded-lg border border-slate-900/[0.09] bg-white/75 text-slate-700 transition-all duration-150 hover:border-sky-500/35 hover:bg-white disabled:cursor-not-allowed disabled:opacity-35 dark:border-white/[0.1] dark:bg-white/[0.06] dark:text-slate-200 dark:hover:border-cyan-400/35 dark:hover:bg-white/[0.12]"
         >
           <ChevronRight className="h-[var(--icon-sz)] w-[var(--icon-sz)]" />
         </button>
       </div>
 
-      {/* Główna linia nad suwakiem: wyraźny zakres godzin + czas + ołówek + badge różnicy + typ zmiany */}
-      <div className="mt-[var(--gap-sm)] flex items-center justify-between gap-2">
+      {/* Główna linia nad suwakiem: zakres godzin + czas + ołówek + badge różnicy + status na żywo + typ zmiany */}
+      <div
+        key={`shift-${dayEntry.date}`}
+        className="day-fade-enter mt-[var(--gap-sm)] flex flex-wrap items-center justify-between gap-x-2 gap-y-1"
+      >
         <div className="flex min-w-0 items-center gap-2">
           <div
-            className={`flex h-[var(--btn-sz)] w-[var(--btn-sz)] shrink-0 items-center justify-center rounded-lg border ${style.badgeBg} ${style.badgeBorder} ${style.badgeText}`}
+            className={`flex h-[var(--btn-sz)] w-[var(--btn-sz)] shrink-0 items-center justify-center rounded-lg border transition-colors duration-200 ${style.badgeBg} ${style.badgeBorder} ${style.badgeText}`}
           >
             {shift.type === "off" ? (
               <Coffee className="h-[var(--icon-sz)] w-[var(--icon-sz)]" />
@@ -144,10 +166,10 @@ export function TodayCard({
               type="button"
               onClick={onOpenEditor}
               title="Otwórz edytor zmiany (presety, notatka)"
-              className={`inline-flex h-[clamp(20px,3vmin,24px)] w-[clamp(20px,3vmin,24px)] shrink-0 items-center justify-center self-center rounded-md transition-colors ${
+              className={`inline-flex h-[clamp(20px,3vmin,24px)] w-[clamp(20px,3vmin,24px)] shrink-0 items-center justify-center self-center rounded-md transition-colors duration-150 ${
                 override
                   ? "bg-amber-500/15 text-amber-700 hover:bg-amber-500/25 dark:bg-amber-400/18 dark:text-amber-300 dark:hover:bg-amber-400/28"
-                  : "text-slate-500 hover:bg-slate-900/[0.06] hover:text-sky-600 dark:text-slate-300 dark:hover:bg-white/[0.08] dark:hover:text-sky-300"
+                  : "text-slate-500 hover:bg-slate-900/[0.06] hover:text-sky-600 dark:text-slate-300 dark:hover:bg-white/[0.08] dark:hover:text-cyan-300"
               }`}
             >
               <Pencil className="h-[clamp(11px,1.7vmin,14px)] w-[clamp(11px,1.7vmin,14px)]" />
@@ -155,7 +177,7 @@ export function TodayCard({
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 flex-wrap items-center gap-1.5">
           {override && (
             <span
               id="override-delta-badge"
@@ -176,10 +198,30 @@ export function TodayCard({
               type="button"
               onClick={onOpenEditor}
               title={`Notatka: ${override.note}`}
-              className="flex h-[clamp(20px,3vmin,24px)] w-[clamp(20px,3vmin,24px)] items-center justify-center rounded-md bg-amber-500/12 text-amber-600 transition-colors hover:bg-amber-500/20 dark:bg-amber-400/15 dark:text-amber-300"
+              className="flex h-[clamp(20px,3vmin,24px)] w-[clamp(20px,3vmin,24px)] items-center justify-center rounded-md bg-amber-500/12 text-amber-600 transition-colors duration-150 hover:bg-amber-500/20 dark:bg-amber-400/15 dark:text-amber-300"
             >
               <StickyNote className="h-[clamp(11px,1.7vmin,14px)] w-[clamp(11px,1.7vmin,14px)]" />
             </button>
+          )}
+
+          {/* Status na żywo — wyświetlany WYŁĄCZNIE dla dzisiejszej daty */}
+          {liveStatus && (
+            <span
+              id="live-shift-status"
+              data-live-state={liveStatus.state}
+              className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-0.5 text-[length:var(--text-2xs)] font-semibold tabular-nums tracking-normal ${
+                liveStatus.state === "active"
+                  ? "border-emerald-500/35 bg-emerald-500/15 text-emerald-700 shadow-[0_0_12px_rgba(16,185,129,0.28)] dark:border-emerald-400/35 dark:bg-emerald-400/15 dark:text-emerald-300"
+                  : liveStatus.state === "upcoming"
+                  ? "border-sky-500/30 bg-sky-500/12 text-sky-700 dark:border-cyan-400/30 dark:bg-cyan-400/12 dark:text-cyan-300"
+                  : "border-slate-500/25 bg-slate-500/10 text-slate-600 dark:border-white/12 dark:bg-white/[0.06] dark:text-slate-300"
+              }`}
+            >
+              {liveStatus.state === "active" && (
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(52,211,153,0.9)] dark:bg-emerald-400" />
+              )}
+              {liveStatus.label}
+            </span>
           )}
 
           <span
@@ -217,7 +259,7 @@ export function TodayCard({
                   type="button"
                   onClick={onRestoreDay}
                   title={`Przywróć z grafiku (${originalShift.raw})`}
-                  className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-amber-500/14 px-2 py-0.5 text-[length:var(--text-xs)] font-semibold text-amber-700 transition-colors hover:bg-amber-500/24 dark:bg-amber-400/18 dark:text-amber-300 dark:hover:bg-amber-400/28"
+                  className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-amber-500/14 px-2 py-0.5 text-[length:var(--text-xs)] font-semibold text-amber-700 transition-colors duration-150 hover:bg-amber-500/24 dark:bg-amber-400/18 dark:text-amber-300 dark:hover:bg-amber-400/28"
                 >
                   <RotateCcw className="h-[clamp(10px,1.5vmin,12px)] w-[clamp(10px,1.5vmin,12px)]" />
                   Przywróć z grafiku
@@ -239,7 +281,7 @@ export function TodayCard({
               id="btn-add-shift"
               type="button"
               onClick={onAddDefaultShift}
-              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-sky-500/35 bg-sky-500/12 px-3 py-1 text-[length:var(--text-sm)] font-semibold text-sky-700 transition-colors hover:bg-sky-500/20 dark:border-sky-400/35 dark:bg-sky-400/15 dark:text-sky-300 dark:hover:bg-sky-400/25"
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-sky-500/35 bg-sky-500/12 px-3 py-1 text-[length:var(--text-sm)] font-semibold text-sky-700 transition-colors duration-150 hover:bg-sky-500/20 dark:border-cyan-400/35 dark:bg-cyan-400/15 dark:text-cyan-300 dark:hover:bg-cyan-400/25"
             >
               <Plus className="h-[var(--icon-sz)] w-[var(--icon-sz)]" />
               Dodaj zmianę
@@ -252,7 +294,7 @@ export function TodayCard({
                   type="button"
                   onClick={onRestoreDay}
                   title={`Przywróć z grafiku (${originalShift.raw})`}
-                  className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-amber-500/14 px-2 py-0.5 text-[length:var(--text-xs)] font-semibold text-amber-700 transition-colors hover:bg-amber-500/24 dark:bg-amber-400/18 dark:text-amber-300 dark:hover:bg-amber-400/28"
+                  className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-amber-500/14 px-2 py-0.5 text-[length:var(--text-xs)] font-semibold text-amber-700 transition-colors duration-150 hover:bg-amber-500/24 dark:bg-amber-400/18 dark:text-amber-300 dark:hover:bg-amber-400/28"
                 >
                   <RotateCcw className="h-[clamp(10px,1.5vmin,12px)] w-[clamp(10px,1.5vmin,12px)]" />
                   Przywróć z grafiku

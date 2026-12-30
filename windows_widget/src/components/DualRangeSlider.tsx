@@ -53,23 +53,77 @@ export function DualRangeSlider({
   // Gdy lewy uchwyt zbliża się do końca zakresu, podnosimy jego z-index, żeby nadal dało się go chwycić
   const startOnTop = clampedStart >= SLIDER_MAX_HOUR - 1.5;
 
+  // Kapsułki nad uchwytami: gdy różnica <= 1.5h łączymy je w jedną etykietę, żeby nigdy nie nachodziły
+  const mergePills = roundHalfHour(clampedEnd - clampedStart) <= 1.5;
+  const mergedCenterPct = Math.max(
+    14,
+    Math.min(86, (startPct + endPct) / 2)
+  );
+
+  let startPillPct = Math.max(7, Math.min(93, startPct));
+  let endPillPct = Math.max(7, Math.min(93, endPct));
+  const minPillSeparation = 15;
+  if (!mergePills && endPillPct - startPillPct < minPillSeparation) {
+    const mid = (startPillPct + endPillPct) / 2;
+    startPillPct = Math.max(7, mid - minPillSeparation / 2);
+    endPillPct = Math.min(93, startPillPct + minPillSeparation);
+    if (endPillPct > 93) {
+      endPillPct = 93;
+      startPillPct = Math.max(7, endPillPct - minPillSeparation);
+    }
+  }
+
+  const pillColorClass = isModified
+    ? "border-amber-500/35 bg-amber-500/12 text-amber-800 dark:border-amber-400/35 dark:bg-amber-950/75 dark:text-amber-200"
+    : "border-sky-500/35 bg-white/85 text-sky-800 dark:border-cyan-400/35 dark:bg-slate-900/80 dark:text-cyan-200";
+
   return (
-    <div className="select-none pt-0.5">
-      {/* Tor suwaka + 2 niezależne uchwyty */}
+    <div className="select-none">
+      {/* Pływające oszklone kapsułki z godzinami nad uchwytami */}
+      <div className="relative mb-0.5 h-[var(--pill-h)] w-full overflow-hidden">
+        {mergePills ? (
+          <span
+            id="slider-pill-merged"
+            style={{ left: `${mergedCenterPct}%` }}
+            className={`pointer-events-none absolute top-0 -translate-x-1/2 whitespace-nowrap rounded-full border px-1.5 py-[1px] text-[length:var(--pill-fs)] font-bold leading-tight tabular-nums tracking-normal shadow-sm backdrop-blur-md transition-[left] duration-75 ${pillColorClass}`}
+          >
+            {formatPaddedHour(clampedStart)}–{formatPaddedHour(clampedEnd)}
+          </span>
+        ) : (
+          <>
+            <span
+              id="slider-pill-start"
+              style={{ left: `${startPillPct}%` }}
+              className={`pointer-events-none absolute top-0 -translate-x-1/2 whitespace-nowrap rounded-full border px-1.5 py-[1px] text-[length:var(--pill-fs)] font-bold leading-tight tabular-nums tracking-normal shadow-sm backdrop-blur-md transition-[left] duration-75 ${pillColorClass}`}
+            >
+              {formatPaddedHour(clampedStart)}
+            </span>
+            <span
+              id="slider-pill-end"
+              style={{ left: `${endPillPct}%` }}
+              className={`pointer-events-none absolute top-0 -translate-x-1/2 whitespace-nowrap rounded-full border px-1.5 py-[1px] text-[length:var(--pill-fs)] font-bold leading-tight tabular-nums tracking-normal shadow-sm backdrop-blur-md transition-[left] duration-75 ${pillColorClass}`}
+            >
+              {formatPaddedHour(clampedEnd)}
+            </span>
+          </>
+        )}
+      </div>
+
+      {/* Tor suwaka + świecący pasek + 2 niezależne uchwyty */}
       <div className="relative flex h-[clamp(15px,2.3vh,20px)] items-center">
         {/* Tło toru */}
-        <div className="h-[clamp(4px,0.75vh,6px)] w-full rounded-full bg-slate-900/[0.1] dark:bg-white/[0.12]" />
+        <div className="h-[clamp(5px,0.8vh,6px)] w-full rounded-full bg-slate-900/[0.1] dark:bg-white/[0.12]" />
 
-        {/* Aktywny pasek wybranego przedziału */}
+        {/* Aktywny świecący pasek wybranego przedziału */}
         <div
           style={{
             left: `${startPct}%`,
             width: `${Math.max(0, endPct - startPct)}%`,
           }}
-          className={`pointer-events-none absolute h-[clamp(4px,0.75vh,6px)] rounded-full transition-colors ${
+          className={`pointer-events-none absolute h-[clamp(5px,0.8vh,6px)] rounded-full transition-colors ${
             isModified
-              ? "bg-gradient-to-r from-amber-500 to-amber-400 dark:from-amber-400 dark:to-amber-300"
-              : "bg-gradient-to-r from-sky-500 to-cyan-400 dark:from-sky-400 dark:to-cyan-300"
+              ? "bg-gradient-to-r from-amber-500 to-amber-300 shadow-[0_0_12px_rgba(251,191,36,0.55)] dark:from-amber-400 dark:to-amber-300"
+              : "bg-gradient-to-r from-sky-500 to-cyan-300 shadow-[0_0_12px_rgba(56,189,248,0.55)] dark:from-sky-400 dark:to-cyan-300"
           }`}
         />
 

@@ -1,11 +1,14 @@
+import { useState } from "react";
 import { Users } from "lucide-react";
-import type { DayEntry, OverridesMap } from "../types/schedule";
+import type { DayEntry, OverridesMap, ShiftEntry } from "../types/schedule";
 import { getEffectiveShift } from "../utils/overrides";
 import {
+  computeOverlap,
   formatHours,
   formatShortName,
   formatUniformShiftRange,
   getShiftStyle,
+  isSameLocalDate,
 } from "../utils/schedule";
 
 const AXIS_START = 7;
@@ -24,6 +27,9 @@ interface CoworkersTimelineProps {
   selectedTrainer: string;
   trainerNames: string[];
   overrides: OverridesMap;
+  /** Aktywna zmiana wybranego użytkownika — używana WYŁĄCZNIE do tooltipu wspólnych godzin po hoverze */
+  activeShift: ShiftEntry;
+  now: Date;
 }
 
 export function CoworkersTimeline({
@@ -31,7 +37,10 @@ export function CoworkersTimeline({
   selectedTrainer,
   trainerNames,
   overrides,
+  activeShift,
+  now,
 }: CoworkersTimelineProps) {
+  const [hoveredColleague, setHoveredColleague] = useState<string | null>(null);
   const coworkers = trainerNames.filter((name) => name !== selectedTrainer);
 
   // Każdy współpracownik ma własny, w pełni odizolowany odczyt: overrides[`${colleague}__${dayEntry.date}`]
@@ -40,6 +49,15 @@ export function CoworkersTimeline({
     shift: getEffectiveShift(dayEntry, colleague, overrides),
   }));
 
+  // Linia "Teraz" — renderowana WYŁĄCZNIE dla dzisiejszej daty oraz godziny w zakresie 07:00–22:00
+  const nowDecimal = now.getHours() + now.getMinutes() / 60;
+  const showNowLine =
+    isSameLocalDate(dayEntry.date, now) &&
+    nowDecimal >= AXIS_START &&
+    nowDecimal <= AXIS_END;
+  const nowPct = showNowLine ? toFixedAxisPercent(nowDecimal) : 0;
+  const nowLabelPct = Math.max(9, Math.min(91, nowPct));
+
   return (
     <section
       aria-label="Współpracownicy tego dnia"
@@ -47,7 +65,7 @@ export function CoworkersTimeline({
         padding: "var(--pad-card)",
         gap: "var(--gap-sm)",
       }}
-      className="glass-card flex shrink-0 min-w-0 flex-col overflow-hidden rounded-xl"
+      className="glass-card relative flex shrink-0 min-w-0 flex-col rounded-xl"
     >
       {/* Nagłówek + stały zakres osi */}
       <div className="flex shrink-0 items-center justify-between gap-2">
@@ -71,13 +89,70 @@ export function CoworkersTimeline({
           columnGap: "10px",
           rowGap: "var(--gap-sm)",
         }}
-        className="grid shrink-0 items-center"
+        className="relative grid shrink-0 items-center"
       >
-        {/* Wiersz skali — etykiety wyłącznie w środkowej kolumnie nad torem pasków */}
-        <div aria-hidden="true" className="shrink-0" />
+        {/* Ciągłe pionowe przerywane linie siatki (07:00, 12:00, 17:00, 22:00) w środkowej kolumnie */}
+        <div
+          aria-hidden="true"
+          style={{
+            gridColumn: "2 / 3",
+            gridRow: `2 / ${coworkerEntries.length + 2}`,
+          }}
+          className="pointer-events-none relative z-0 h-full w-full"
+        >
+          {AXIS_TICKS.map((hour, idx) => {
+            const pct = toFixedAxisPercent(hour);
+            return (
+              <span
+                key={`grid-${hour}`}
+                style={{ left: `${pct}%` }}
+                className={`absolute inset-y-0 border-l border-dashed border-slate-900/[0.14] dark:border-white/[0.13] ${
+                  idx === AXIS_TICKS.length - 1 ? "-translate-x-px" : ""
+                }`}
+              />
+            );
+          })}
+        </div>
+
+        {/* Pionowa linia "Teraz" ze świecącą kropką — WYŁĄCZNIE dla dzisiejszej daty i 07:00–22:00 */}
+        {showNowLine && (
+          <div
+            id="coworkers-now-line"
+            aria-hidden="true"
+            style={{
+              gridColumn: "2 / 3",
+              gridRow: `1 / ${coworkerEntries.length + 2}`,
+            }}
+            className="pointer-events-none relative z-[15] h-full w-full"
+          >
+            {/* Subtelny podpis "Teraz" na górze (trzymany w granicach osi) */}
+            <span
+              id="coworkers-now-label"
+              style={{ left: `${nowLabelPct}%` }}
+              className="absolute -top-0.5 -translate-x-1/2 whitespace-nowrap rounded-full bg-rose-500/18 px-1.5 py-[0.5px] text-[length:clamp(9px,1.35vmin,10.5px)] font-bold leading-none text-rose-600 ring-1 ring-rose-500/35 backdrop-blur-sm dark:bg-rose-500/22 dark:text-rose-300 dark:ring-rose-400/40"
+            >
+              Teraz
+            </span>
+            {/* Świecąca kropka + linia pionowa przez wszystkie tory */}
+            <span
+              style={{ left: `${nowPct}%` }}
+              className="absolute bottom-0 top-[clamp(11px,1.6vh,14px)] w-[1.5px] -translate-x-1/2 bg-gradient-to-b from-rose-500 via-rose-400/80 to-rose-400/30 shadow-[0_0_8px_rgba(244,63,94,0.75)] dark:from-rose-400 dark:via-rose-400/75 dark:to-rose-400/25"
+            >
+              <span className="absolute -top-1 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.95)] ring-2 ring-rose-300/60 dark:bg-rose-400" />
+            </span>
+          </div>
+        )}
+
+        {/* Wiersz 1: Skala godzinowa wyłącznie w środkowej kolumnie */}
+        <div
+          aria-hidden="true"
+          style={{ gridColumn: "1 / 2", gridRow: "1 / 2" }}
+          className="shrink-0"
+        />
         <div
           id="coworkers-scale-row"
-          className="relative h-[clamp(12px,1.7vh,15px)] w-full shrink-0"
+          style={{ gridColumn: "2 / 3", gridRow: "1 / 2" }}
+          className="relative z-10 h-[clamp(12px,1.7vh,15px)] w-full shrink-0"
         >
           {AXIS_TICKS.map((hour, idx) => {
             const pct = toFixedAxisPercent(hour);
@@ -87,21 +162,31 @@ export function CoworkersTimeline({
                 : idx === AXIS_TICKS.length - 1
                 ? "-translate-x-full"
                 : "-translate-x-1/2";
+            const nearNow = showNowLine && Math.abs(pct - nowLabelPct) < 13;
             return (
               <span
                 key={hour}
                 style={{ left: `${pct}%` }}
-                className={`absolute top-0 whitespace-nowrap text-[length:clamp(10.5px,1.5vmin,11.5px)] font-medium leading-none tabular-nums tracking-normal text-slate-600 dark:text-slate-300 ${alignClass}`}
+                className={`absolute top-0 whitespace-nowrap text-[length:clamp(10.5px,1.5vmin,11.5px)] font-medium leading-none tabular-nums tracking-normal transition-opacity duration-200 ${
+                  nearNow
+                    ? "text-slate-400/25 dark:text-slate-500/25"
+                    : "text-slate-600 dark:text-slate-300"
+                } ${alignClass}`}
               >
                 {String(hour).padStart(2, "0")}:00
               </span>
             );
           })}
         </div>
-        <div aria-hidden="true" className="shrink-0" />
+        <div
+          aria-hidden="true"
+          style={{ gridColumn: "3 / 4", gridRow: "1 / 2" }}
+          className="shrink-0"
+        />
 
-        {/* Wiersze współpracowników (1 linia na osobę) */}
-        {coworkerEntries.map(({ colleague, shift }) => {
+        {/* Wiersze współpracowników (1 linia na osobę, jawne wiersze siatki 2..N+1) */}
+        {coworkerEntries.map(({ colleague, shift }, rowIdx) => {
+          const gridRow = `${rowIdx + 2} / ${rowIdx + 3}`;
           const style = getShiftStyle(shift.type);
 
           const hasWorkBar =
@@ -117,12 +202,24 @@ export function CoworkersTimeline({
             ? Math.max(barStart, Math.min(AXIS_END, shift.endHour!))
             : AXIS_START;
 
+          // Pozycja i szerokość paska zależą WYŁĄCZNIE od godzin tego współpracownika
           const workLeft = ((barStart - AXIS_START) / AXIS_SPAN) * 100;
           const workWidth = ((barEnd - barStart) / AXIS_SPAN) * 100;
 
           const shiftHoursText = !hasWorkBar
             ? "WOLNE"
             : formatUniformShiftRange(shift.startHour, shift.endHour, "WOLNE");
+
+          // Tooltip wspólnych godzin liczony tylko na potrzeby podglądu hover
+          const isHovered = hoveredColleague === colleague;
+          const overlap = isHovered ? computeOverlap(activeShift, shift) : null;
+          const tooltipText = overlap
+            ? `Wspólnie: ${formatUniformShiftRange(overlap.startHour, overlap.endHour)} (${formatHours(overlap.hours)}h)`
+            : "Brak wspólnych godzin";
+          const tooltipLeftPct = Math.max(
+            18,
+            Math.min(82, workLeft + workWidth / 2)
+          );
 
           return (
             <div
@@ -132,7 +229,10 @@ export function CoworkersTimeline({
               className="contents"
             >
               {/* Kolumna 1: kolorowa kropka + skrócone nazwisko */}
-              <div className="flex min-w-0 shrink-0 items-center gap-1.5 text-[length:clamp(12.5px,1.9vmin,14px)] leading-tight">
+              <div
+                style={{ gridColumn: "1 / 2", gridRow }}
+                className="flex min-w-0 shrink-0 items-center gap-1.5 text-[length:clamp(12.5px,1.9vmin,14px)] leading-tight"
+              >
                 <span
                   className={`h-2 w-2 shrink-0 rounded-full ${style.dot}`}
                 />
@@ -144,33 +244,50 @@ export function CoworkersTimeline({
                 </span>
               </div>
 
-              {/* Kolumna 2: sztywny tor osi czasu 07:00 – 22:00 */}
-              <div className="relative h-[var(--bar-h)] w-full shrink-0 overflow-hidden rounded-full bg-slate-900/[0.08] dark:bg-white/[0.1]">
-                {AXIS_TICKS.slice(1, -1).map((tick) => (
-                  <span
-                    key={tick}
-                    style={{ left: `${toFixedAxisPercent(tick)}%` }}
-                    className="pointer-events-none absolute inset-y-0 w-px bg-slate-900/[0.09] dark:bg-white/[0.1]"
-                  />
-                ))}
+              {/* Kolumna 2: sztywny tor osi czasu 07:00 – 22:00 + pigułka + tooltip na hover */}
+              <div
+                style={{ gridColumn: "2 / 3", gridRow }}
+                className={`relative flex h-[var(--bar-h)] w-full shrink-0 items-center ${
+                  isHovered ? "z-40" : "z-10"
+                }`}
+              >
+                <div className="relative h-full w-full overflow-hidden rounded-full bg-slate-900/[0.08] shadow-[inset_0_1px_2px_rgba(0,0,0,0.12)] dark:bg-white/[0.07] dark:shadow-[inset_0_1px_2px_rgba(0,0,0,0.35)]">
+                  {/* Nieruchomy gradientowy pasek godzin pracy współpracownika */}
+                  {hasWorkBar && workWidth > 0 && (
+                    <div
+                      data-colleague-bar={colleague}
+                      onMouseEnter={() => setHoveredColleague(colleague)}
+                      onMouseLeave={() =>
+                        setHoveredColleague((curr) =>
+                          curr === colleague ? null : curr
+                        )
+                      }
+                      style={{
+                        left: `${workLeft}%`,
+                        width: `${workWidth}%`,
+                      }}
+                      className={`absolute inset-y-0 cursor-default rounded-full transition-[filter] duration-150 hover:brightness-110 ${style.barFill}`}
+                    />
+                  )}
+                </div>
 
-                {/* Nieruchomy pasek godzin pracy współpracownika */}
-                {hasWorkBar && workWidth > 0 && (
+                {/* Oszklony tooltip wspólnych godzin widoczny WYŁĄCZNIE po hoverze na pasek */}
+                {isHovered && hasWorkBar && (
                   <div
-                    data-colleague-bar={colleague}
-                    style={{
-                      left: `${workLeft}%`,
-                      width: `${workWidth}%`,
-                    }}
-                    title={`${colleague}: ${shiftHoursText} (${formatHours(shift.hours)}h)`}
-                    className={`absolute inset-y-0 rounded-full ${style.barFill}`}
-                  />
+                    role="tooltip"
+                    data-colleague-tooltip={colleague}
+                    style={{ left: `${tooltipLeftPct}%` }}
+                    className="pointer-events-none absolute bottom-[calc(100%+6px)] z-30 -translate-x-1/2 whitespace-nowrap rounded-lg border border-slate-900/12 bg-white/95 px-2.5 py-1 text-[length:var(--text-2xs)] font-semibold tabular-nums tracking-normal text-slate-800 shadow-lg backdrop-blur-xl dark:border-white/15 dark:bg-slate-900/92 dark:text-slate-100"
+                  >
+                    {tooltipText}
+                  </div>
                 )}
               </div>
 
               {/* Kolumna 3: godziny zmiany wyrównane do prawej */}
               <span
                 data-colleague-hours={colleague}
+                style={{ gridColumn: "3 / 4", gridRow }}
                 className={`shrink-0 whitespace-nowrap text-right text-[length:clamp(12.5px,1.9vmin,14px)] font-semibold leading-tight tabular-nums tracking-normal ${
                   shift.type === "off"
                     ? "text-slate-500 dark:text-slate-400"

@@ -132,11 +132,19 @@ export function App() {
   const [salaryModalOpen, setSalaryModalOpen] = useState<boolean>(false);
   const [isDraggingFile, setIsDraggingFile] = useState<boolean>(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [now, setNow] = useState<Date>(() => new Date());
 
   const dragDepthRef = useRef(0);
   const toastTimerRef = useRef<number | null>(null);
 
   const inTauri = useMemo(() => isTauriRuntime(), []);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setNow(new Date());
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const showToast = useCallback((nextToast: ToastMessage) => {
     setToast(nextToast);
@@ -175,6 +183,12 @@ export function App() {
       root.classList.add("dark");
     } else {
       root.classList.remove("dark");
+    }
+    const metaTheme = document.querySelector<HTMLMetaElement>(
+      'meta[name="theme-color"]'
+    );
+    if (metaTheme) {
+      metaTheme.content = theme === "dark" ? "#0b111b" : "#f1f5f9";
     }
     try {
       localStorage.setItem(STORAGE_THEME_KEY, theme);
@@ -536,20 +550,55 @@ export function App() {
   const dragOverlay = isDraggingFile && (
     <div
       id="dropzone-overlay"
-      className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-md transition-opacity"
+      className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-slate-950/72 p-4 backdrop-blur-md transition-opacity duration-150"
     >
-      <div className="flex max-w-[min(320px,90vw)] flex-col items-center rounded-2xl border-2 border-dashed border-sky-400/80 bg-slate-900/90 px-5 py-5 text-center shadow-2xl">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/35">
-          <FileSpreadsheet className="h-5 w-5" />
+      <div className="flex h-full max-h-[calc(100%-8px)] w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed border-cyan-400/85 bg-slate-900/55 px-6 py-6 text-center shadow-[inset_0_0_40px_rgba(34,211,238,0.12),0_0_32px_rgba(34,211,238,0.28)]">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-cyan-500/20 text-cyan-300 shadow-[0_0_20px_rgba(34,211,238,0.35)] ring-1 ring-cyan-400/45">
+          <FileSpreadsheet className="h-6 w-6" />
         </div>
-        <p className="mt-2.5 text-[length:var(--text-sm)] font-semibold text-white">
-          Upuść plik .xlsx z grafikiem, aby zaktualizować
+        <p className="mt-3 text-[length:var(--text-base)] font-bold text-white">
+          Upuść plik Excela (.xlsx), aby wczytać grafik
         </p>
-        <p className="mt-1 text-[length:var(--text-2xs)] text-slate-400">
+        <p className="mt-1 text-[length:var(--text-xs)] text-cyan-200/80">
           Arkusz „Trenerzy” • Zapis lokalny w przeglądarce
         </p>
       </div>
     </div>
+  );
+
+  // Subtelne światło w tle (ambient glow) reagujące na typ zmiany wybranego dnia
+  const ambientGlowBackground = (() => {
+    const dark = theme === "dark";
+    switch (currentShift.type) {
+      case "morning":
+      case "full":
+        return dark
+          ? "radial-gradient(ellipse 80% 44% at 50% 6%, rgba(56, 189, 248, 0.2), transparent 72%)"
+          : "radial-gradient(ellipse 80% 44% at 50% 6%, rgba(14, 165, 233, 0.14), transparent 72%)";
+      case "afternoon":
+        return dark
+          ? "radial-gradient(ellipse 80% 44% at 50% 6%, rgba(251, 191, 36, 0.18), transparent 72%)"
+          : "radial-gradient(ellipse 80% 44% at 50% 6%, rgba(245, 158, 11, 0.14), transparent 72%)";
+      case "saturday":
+        return dark
+          ? "radial-gradient(ellipse 80% 44% at 50% 6%, rgba(52, 211, 153, 0.18), transparent 72%)"
+          : "radial-gradient(ellipse 80% 44% at 50% 6%, rgba(16, 185, 129, 0.13), transparent 72%)";
+      case "off":
+      default:
+        return dark
+          ? "radial-gradient(ellipse 80% 44% at 50% 6%, rgba(100, 116, 139, 0.16), transparent 72%)"
+          : "radial-gradient(ellipse 80% 44% at 50% 6%, rgba(100, 116, 139, 0.1), transparent 72%)";
+    }
+  })();
+
+  const ambientGlowLayer = (
+    <div
+      id="ambient-glow-bg"
+      data-shift-type={currentShift.type}
+      aria-hidden="true"
+      style={{ background: ambientGlowBackground }}
+      className="pointer-events-none absolute inset-0 z-0 transition-all duration-300"
+    />
   );
 
   const toastBanner = toast && (
@@ -581,7 +630,7 @@ export function App() {
 
   const mainPanels = (
     <main
-      className={`widget-scroll-safe flex min-h-0 min-w-0 flex-1 w-full ${
+      className={`widget-scroll-safe relative z-10 flex min-h-0 min-w-0 flex-1 w-full ${
         expanded ? "flex-col min-[680px]:flex-row max-[679px]:overflow-y-auto" : "flex-col"
       }`}
     >
@@ -606,6 +655,7 @@ export function App() {
           shift={currentShift}
           originalShift={originalShift}
           override={currentOverride}
+          now={now}
           onPrevDay={handlePrevDay}
           onNextDay={handleNextDay}
           onSliderChange={handleSliderChange}
@@ -619,6 +669,8 @@ export function App() {
           selectedTrainer={activeTrainer}
           trainerNames={trainerNames}
           overrides={overrides}
+          activeShift={currentShift}
+          now={now}
         />
 
         <UpcomingStrip
@@ -656,9 +708,9 @@ export function App() {
         {/* Dyskretna stopka drag & drop domykająca układ na dole okna */}
         <footer
           id="drag-drop-footer"
-          className="flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-900/[0.12] bg-slate-900/[0.02] px-2.5 py-[clamp(3px,0.5vh,6px)] text-[length:var(--text-2xs)] font-medium text-slate-600 dark:border-white/[0.12] dark:bg-white/[0.025] dark:text-slate-300"
+          className="flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-900/[0.12] bg-white/45 px-2.5 py-[clamp(3px,0.5vh,6px)] text-[length:var(--text-2xs)] font-medium text-slate-600 backdrop-blur-md dark:border-white/[0.12] dark:bg-white/[0.03] dark:text-slate-300"
         >
-          <FileSpreadsheet className="h-[clamp(12px,1.8vmin,15px)] w-[clamp(12px,1.8vmin,15px)] shrink-0 text-sky-600 dark:text-sky-400" />
+          <FileSpreadsheet className="h-[clamp(12px,1.8vmin,15px)] w-[clamp(12px,1.8vmin,15px)] shrink-0 text-sky-600 dark:text-cyan-400" />
           <span className="truncate whitespace-nowrap">
             Przeciągnij plik Excela (.xlsx), aby zaktualizować grafik
           </span>
@@ -693,6 +745,8 @@ export function App() {
           theme === "dark" ? "win11-glass-dark" : "win11-glass-light"
         }`}
       >
+        {ambientGlowLayer}
+
         <TitleBar
           inTauri
           meta={schedule.meta}
@@ -730,10 +784,12 @@ export function App() {
       onDrop={handleDrop}
       className={`relative flex h-screen w-full flex-col overflow-hidden text-slate-900 transition-colors duration-200 dark:text-slate-100 ${
         theme === "dark"
-          ? "bg-[linear-gradient(160deg,_#151923_0%,_#0d111a_100%)]"
-          : "bg-[linear-gradient(160deg,_#f8fafc_0%,_#edf2f7_100%)]"
+          ? "bg-[linear-gradient(160deg,_#0e1523_0%,_#0b111b_55%,_#080d16_100%)]"
+          : "bg-[linear-gradient(160deg,_#f8fafc_0%,_#eef3f9_100%)]"
       }`}
     >
+      {ambientGlowLayer}
+
       <TitleBar
         inTauri={false}
         meta={schedule.meta}
