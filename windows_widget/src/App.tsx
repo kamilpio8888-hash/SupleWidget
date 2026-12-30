@@ -53,11 +53,21 @@ import {
   setWidgetExpandedSize,
   setWindowAlwaysOnTop,
 } from "./utils/window";
+import {
+  getPersonSalary,
+  loadSalaryHidden,
+  loadSalaryMap,
+  saveSalaryHidden,
+  saveSalaryMap,
+  type PersonSalaryConfig,
+  type SalaryConfigMap,
+} from "./utils/salary";
 import { TitleBar } from "./components/TitleBar";
 import { TodayCard } from "./components/TodayCard";
 import { CoworkersTimeline } from "./components/CoworkersTimeline";
 import { UpcomingStrip } from "./components/UpcomingStrip";
 import { FooterStats } from "./components/FooterStats";
+import { SalaryCard } from "./components/SalaryCard";
 import { MonthView } from "./components/MonthView";
 import { ShiftEditorModal } from "./components/ShiftEditorModal";
 
@@ -107,6 +117,12 @@ export function App() {
   const [isCustomData, setIsCustomData] = useState<boolean>(initial.isCustom);
   const [overrides, setOverrides] = useState<OverridesMap>(() =>
     loadOverrides()
+  );
+  const [salaryMap, setSalaryMap] = useState<SalaryConfigMap>(() =>
+    loadSalaryMap()
+  );
+  const [salaryHidden, setSalaryHidden] = useState<boolean>(() =>
+    loadSalaryHidden()
   );
   const [selectedTrainer, setSelectedTrainer] = useState<string>(() =>
     loadInitialTrainer(initial.data)
@@ -611,6 +627,33 @@ export function App() {
     </div>
   );
 
+  const activeSalaryConfig = useMemo(
+    () => getPersonSalary(salaryMap, activeTrainer),
+    [salaryMap, activeTrainer]
+  );
+
+  const handleUpdateSalaryConfig = useCallback(
+    (nextConfig: PersonSalaryConfig) => {
+      setSalaryMap((prev) => {
+        const nextMap: SalaryConfigMap = {
+          ...prev,
+          [activeTrainer]: nextConfig,
+        };
+        saveSalaryMap(nextMap);
+        return nextMap;
+      });
+    },
+    [activeTrainer]
+  );
+
+  const handleToggleSalaryHidden = useCallback(() => {
+    setSalaryHidden((prev) => {
+      const next = !prev;
+      saveSalaryHidden(next);
+      return next;
+    });
+  }, []);
+
   if (inTauri) {
     return (
       <div
@@ -643,7 +686,7 @@ export function App() {
 
         <main className="flex min-h-0 flex-1">
           <div
-            className={`flex min-h-0 flex-col gap-2 p-2.5 ${
+            className={`flex min-h-0 flex-col gap-2 overflow-y-auto p-2.5 ${
               expanded ? "w-[348px] shrink-0" : "w-full"
             }`}
           >
@@ -684,12 +727,24 @@ export function App() {
               meta={schedule.meta}
               isCustomData={isCustomData}
               workedHours={workedHours}
+              baseHours={baseTrainerSummary.totalHours}
               totalHours={effectiveStats.totalHours}
               monthDeltaHours={effectiveStats.deltaHours}
               daysOff={effectiveStats.daysOff}
               nextSaturday={nextSaturday}
               onJumpToDay={handleJumpToDayNumber}
               onResetSchedule={handleResetSchedule}
+            />
+
+            <SalaryCard
+              meta={schedule.meta}
+              selectedTrainer={activeTrainer}
+              baseHours={baseTrainerSummary.totalHours}
+              totalHours={effectiveStats.totalHours}
+              config={activeSalaryConfig}
+              hidden={salaryHidden}
+              onToggleHidden={handleToggleSalaryHidden}
+              onUpdateConfig={handleUpdateSalaryConfig}
             />
           </div>
 
@@ -800,12 +855,24 @@ export function App() {
               meta={schedule.meta}
               isCustomData={isCustomData}
               workedHours={workedHours}
+              baseHours={baseTrainerSummary.totalHours}
               totalHours={effectiveStats.totalHours}
               monthDeltaHours={effectiveStats.deltaHours}
               daysOff={effectiveStats.daysOff}
               nextSaturday={nextSaturday}
               onJumpToDay={handleJumpToDayNumber}
               onResetSchedule={handleResetSchedule}
+            />
+
+            <SalaryCard
+              meta={schedule.meta}
+              selectedTrainer={activeTrainer}
+              baseHours={baseTrainerSummary.totalHours}
+              totalHours={effectiveStats.totalHours}
+              config={activeSalaryConfig}
+              hidden={salaryHidden}
+              onToggleHidden={handleToggleSalaryHidden}
+              onUpdateConfig={handleUpdateSalaryConfig}
             />
           </div>
 
