@@ -167,7 +167,11 @@ export function MonthView({
           const shift = entry.shifts[selectedTrainer];
           const style = getShiftStyle(shift.type);
           const isSelected = idx === selectedIndex;
-          const override = getOverrideForDay(overrides, entry.date, selectedTrainer);
+          const override = getOverrideForDay(
+            overrides,
+            selectedTrainer,
+            entry.date
+          );
           const dayDelta = override
             ? formatHoursDelta(roundHalfHour(shift.hours - override.originalHours))
             : "";

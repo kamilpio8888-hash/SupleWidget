@@ -6,8 +6,8 @@ import type {
   ShiftType,
 } from "../types/schedule";
 
-export const DEFAULT_TIMELINE_START = 8;
-export const DEFAULT_TIMELINE_END = 21;
+export const DEFAULT_TIMELINE_START = 7;
+export const DEFAULT_TIMELINE_END = 22;
 
 export const WEEKDAY_SHORT: Record<string, string> = {
   Poniedziałek: "Pon",
@@ -61,6 +61,13 @@ export function formatDecimalHour(hour: number): string {
   return `${whole}:${String(mins).padStart(2, "0")}`;
 }
 
+export function formatPaddedHour(hour: number): string {
+  const rounded = roundHalfHour(hour);
+  const whole = Math.floor(rounded);
+  const mins = Math.round((rounded - whole) * 60);
+  return `${String(whole).padStart(2, "0")}:${String(mins).padStart(2, "0")}`;
+}
+
 export function formatCompactHour(hour: number): string {
   const rounded = roundHalfHour(hour);
   const whole = Math.floor(rounded);
@@ -79,14 +86,14 @@ export function formatShiftRange(shift: ShiftEntry): string {
   if (shift.type === "off" || shift.startHour === null || shift.endHour === null) {
     return "Dzień wolny";
   }
-  return `${formatDecimalHour(shift.startHour)} – ${formatDecimalHour(shift.endHour)}`;
+  return `${formatPaddedHour(shift.startHour)} – ${formatPaddedHour(shift.endHour)}`;
 }
 
 export function formatShiftSummary(shift: ShiftEntry): string {
   if (shift.type === "off" || shift.startHour === null || shift.endHour === null) {
     return "Dzień wolny • 0h";
   }
-  return `${formatDecimalHour(shift.startHour)} – ${formatDecimalHour(shift.endHour)} • ${formatHours(shift.hours)}h`;
+  return `${formatPaddedHour(shift.startHour)} – ${formatPaddedHour(shift.endHour)} • ${formatHours(shift.hours)}h`;
 }
 
 export function formatShortName(fullName: string): string {
@@ -147,21 +154,21 @@ export function computeTimelineBounds(shifts: ShiftEntry[]): {
   let end = DEFAULT_TIMELINE_END;
   if (maxEnd > 23) {
     end = 24;
-  } else if (maxEnd > 21) {
+  } else if (maxEnd > 22) {
     end = 23;
   }
 
-  const start = minStart < 8 ? Math.floor(minStart / 2) * 2 : 8;
+  const start = minStart < 7 ? Math.floor(minStart) : 7;
 
   let ticks: number[];
-  if (start === 8 && end === 21) {
-    ticks = [8, 12, 15, 18, 21];
-  } else if (start === 8 && end === 23) {
-    ticks = [8, 12, 16, 20, 23];
-  } else if (start === 8 && end === 24) {
-    ticks = [8, 12, 16, 20, 24];
+  if (start === 7 && end === 22) {
+    ticks = [7, 10, 13, 16, 19, 22];
+  } else if (start === 7 && end === 23) {
+    ticks = [7, 11, 15, 19, 23];
+  } else if (start === 7 && end === 24) {
+    ticks = [7, 11, 15, 19, 24];
   } else {
-    const step = end - start > 14 ? 4 : 3;
+    const step = end - start > 15 ? 4 : 3;
     ticks = [start];
     for (let h = start + step; h < end; h += step) {
       if (end - h >= 2) ticks.push(h);

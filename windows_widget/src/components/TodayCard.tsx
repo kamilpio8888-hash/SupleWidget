@@ -4,6 +4,8 @@ import {
   Clock,
   Coffee,
   Pencil,
+  Plus,
+  RotateCcw,
   StickyNote,
 } from "lucide-react";
 import type {
@@ -20,6 +22,7 @@ import {
   getShortMonthName,
   roundHalfHour,
 } from "../utils/schedule";
+import { DualRangeSlider } from "./DualRangeSlider";
 
 interface TodayCardProps {
   meta: ScheduleMeta;
@@ -31,7 +34,9 @@ interface TodayCardProps {
   override: ShiftOverride | null;
   onPrevDay: () => void;
   onNextDay: () => void;
-  onQuickAdjust: (deltaHours: number) => void;
+  onSliderChange: (nextStart: number, nextEnd: number) => void;
+  onAddDefaultShift: () => void;
+  onRestoreDay: () => void;
   onOpenEditor: () => void;
 }
 
@@ -45,7 +50,9 @@ export function TodayCard({
   override,
   onPrevDay,
   onNextDay,
-  onQuickAdjust,
+  onSliderChange,
+  onAddDefaultShift,
+  onRestoreDay,
   onOpenEditor,
 }: TodayCardProps) {
   const style = getShiftStyle(shift.type);
@@ -57,18 +64,10 @@ export function TodayCard({
     ? roundHalfHour(shift.hours - originalShift.hours)
     : 0;
   const deltaLabel = formatHoursDelta(deltaHours);
-
-  const canMinusOne =
+  const isWorking =
+    shift.type !== "off" &&
     shift.startHour !== null &&
-    shift.endHour !== null &&
-    shift.endHour - shift.startHour > 1;
-  const canMinusHalf =
-    shift.startHour !== null &&
-    shift.endHour !== null &&
-    shift.endHour - shift.startHour > 0.5;
-  const canPlusHalf = shift.endHour === null || shift.endHour <= 23.5;
-  const canPlusOne = shift.endHour === null || shift.endHour <= 23;
-  const canPlusTwo = shift.endHour === null || shift.endHour <= 22;
+    shift.endHour !== null;
 
   return (
     <section
@@ -114,7 +113,7 @@ export function TodayCard({
         </button>
       </div>
 
-      {/* Główna linia: godziny zmiany + ołówek + badge różnicy + typ zmiany */}
+      {/* Główna linia nad suwakiem: przedział godzin + ołówek + badge różnicy + typ zmiany */}
       <div className="mt-2 flex items-center justify-between gap-1.5">
         <div className="flex min-w-0 items-center gap-1.5">
           <div
@@ -127,7 +126,7 @@ export function TodayCard({
             )}
           </div>
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-            <h1 className="whitespace-nowrap text-[15px] font-bold tracking-tight tabular-nums text-slate-900 dark:text-white">
+            <h1 className="whitespace-nowrap text-[14.5px] font-bold tracking-tight tabular-nums text-slate-900 dark:text-white">
               {formatShiftRange(shift)}
             </h1>
             {shift.hours > 0 && (
@@ -139,7 +138,7 @@ export function TodayCard({
               id="btn-edit-shift"
               type="button"
               onClick={onOpenEditor}
-              title="Edytuj godziny zmiany (co 30 min)"
+              title="Otwórz edytor zmiany (presety, notatka)"
               className={`inline-flex h-5 w-5 items-center justify-center rounded-md transition-colors ${
                 override
                   ? "bg-amber-500/15 text-amber-700 hover:bg-amber-500/25 dark:bg-amber-400/18 dark:text-amber-300 dark:hover:bg-amber-400/28"
@@ -187,77 +186,83 @@ export function TodayCard({
         </div>
       </div>
 
-      {/* Dolna linia: szybkie przyciski -1h / -0.5h / +0.5h / +1h / +2h + wolne stanowiska */}
-      <div className="mt-1.5 flex items-center justify-between gap-1.5 border-t border-slate-900/[0.06] pt-1.5 dark:border-white/[0.07]">
-        <div
-          className="flex items-center gap-1"
-          aria-label="Szybka korekta godzin"
-        >
-          <button
-            id="btn-quick-minus-one"
-            type="button"
-            disabled={!canMinusOne}
-            onClick={() => onQuickAdjust(-1)}
-            title="Skróć zmianę o 1 godzinę"
-            className="rounded-md border border-slate-900/10 bg-slate-900/[0.03] px-1.5 py-0.5 text-[9.5px] font-semibold tabular-nums text-slate-600 transition-colors hover:border-rose-500/35 hover:bg-rose-500/10 hover:text-rose-700 disabled:cursor-not-allowed disabled:opacity-35 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:border-rose-400/35 dark:hover:bg-rose-400/12 dark:hover:text-rose-300"
-          >
-            -1h
-          </button>
-          <button
-            id="btn-quick-minus-half"
-            type="button"
-            disabled={!canMinusHalf}
-            onClick={() => onQuickAdjust(-0.5)}
-            title="Skróć zmianę o 30 minut"
-            className="rounded-md border border-slate-900/10 bg-slate-900/[0.03] px-1.5 py-0.5 text-[9.5px] font-semibold tabular-nums text-slate-600 transition-colors hover:border-rose-500/35 hover:bg-rose-500/10 hover:text-rose-700 disabled:cursor-not-allowed disabled:opacity-35 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:border-rose-400/35 dark:hover:bg-rose-400/12 dark:hover:text-rose-300"
-          >
-            -0.5h
-          </button>
-          <button
-            id="btn-quick-plus-half"
-            type="button"
-            disabled={!canPlusHalf}
-            onClick={() => onQuickAdjust(0.5)}
-            title="Wydłuż zmianę o 30 minut"
-            className="rounded-md border border-slate-900/10 bg-slate-900/[0.03] px-1.5 py-0.5 text-[9.5px] font-semibold tabular-nums text-slate-600 transition-colors hover:border-sky-500/35 hover:bg-sky-500/10 hover:text-sky-700 disabled:cursor-not-allowed disabled:opacity-35 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:border-sky-400/35 dark:hover:bg-sky-400/12 dark:hover:text-sky-300"
-          >
-            +0.5h
-          </button>
-          <button
-            id="btn-quick-plus-one"
-            type="button"
-            disabled={!canPlusOne}
-            onClick={() => onQuickAdjust(1)}
-            title="Wydłuż zmianę o 1 godzinę"
-            className="rounded-md border border-slate-900/10 bg-slate-900/[0.03] px-1.5 py-0.5 text-[9.5px] font-semibold tabular-nums text-slate-600 transition-colors hover:border-amber-500/35 hover:bg-amber-500/10 hover:text-amber-700 disabled:cursor-not-allowed disabled:opacity-35 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:border-amber-400/35 dark:hover:bg-amber-400/12 dark:hover:text-amber-300"
-          >
-            +1h
-          </button>
-          <button
-            id="btn-quick-plus-two"
-            type="button"
-            disabled={!canPlusTwo}
-            onClick={() => onQuickAdjust(2)}
-            title="Wydłuż zmianę o 2 godziny"
-            className="rounded-md border border-slate-900/10 bg-slate-900/[0.03] px-1.5 py-0.5 text-[9.5px] font-semibold tabular-nums text-slate-600 transition-colors hover:border-amber-500/35 hover:bg-amber-500/10 hover:text-amber-700 disabled:cursor-not-allowed disabled:opacity-35 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:border-amber-400/35 dark:hover:bg-amber-400/12 dark:hover:text-amber-300"
-          >
-            +2h
-          </button>
-        </div>
+      {/* Sekcja dwustronnego suwaka (07:00 – 22:00) lub przycisk "Dodaj zmianę" dla dnia WOLNE */}
+      <div className="mt-2 border-t border-slate-900/[0.06] pt-1.5 dark:border-white/[0.07]">
+        {isWorking ? (
+          <>
+            <div className="mb-0.5 flex items-center justify-between gap-2 text-[10px]">
+              <span
+                title={`Wolne stanowiska: 8–16 (${dayEntry.freeStations.morning8_16}) • 15–22 (${dayEntry.freeStations.evening15_22})`}
+                className="tabular-nums text-slate-500 dark:text-slate-400"
+              >
+                Przesuń Start / Koniec{" "}
+                <span className="text-slate-300 dark:text-slate-600">•</span>{" "}
+                Stan.:{" "}
+                <strong className="font-semibold text-slate-700 dark:text-slate-200">
+                  {dayEntry.freeStations.morning8_16}/
+                  {dayEntry.freeStations.evening15_22}
+                </strong>
+              </span>
 
-        <span
-          title={`Wolne stanowiska: 8–16 (${dayEntry.freeStations.morning8_16}) • 15–22 (${dayEntry.freeStations.evening15_22})`}
-          className="whitespace-nowrap text-[10px] tabular-nums text-slate-500 dark:text-slate-400"
-        >
-          Stan.:{" "}
-          <strong className="font-semibold text-slate-700 dark:text-slate-200">
-            {dayEntry.freeStations.morning8_16}
-          </strong>
-          <span className="mx-0.5 text-slate-300 dark:text-slate-600">/</span>
-          <strong className="font-semibold text-slate-700 dark:text-slate-200">
-            {dayEntry.freeStations.evening15_22}
-          </strong>
-        </span>
+              {override && (
+                <button
+                  id="btn-restore-inline"
+                  type="button"
+                  onClick={onRestoreDay}
+                  title={`Przywróć z grafiku (${originalShift.raw})`}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-md bg-amber-500/12 px-1.5 py-0.5 text-[9.5px] font-semibold text-amber-700 transition-colors hover:bg-amber-500/22 dark:bg-amber-400/15 dark:text-amber-300 dark:hover:bg-amber-400/25"
+                >
+                  <RotateCcw className="h-2.5 w-2.5" />
+                  Przywróć z grafiku
+                </button>
+              )}
+            </div>
+
+            <DualRangeSlider
+              startHour={shift.startHour!}
+              endHour={shift.endHour!}
+              isModified={Boolean(override)}
+              onChange={onSliderChange}
+            />
+          </>
+        ) : (
+          <div className="flex items-center justify-between gap-2 py-0.5">
+            <button
+              id="btn-add-shift"
+              type="button"
+              onClick={onAddDefaultShift}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/30 bg-sky-500/12 px-2.5 py-1 text-[11px] font-semibold text-sky-700 transition-colors hover:bg-sky-500/20 dark:border-sky-400/30 dark:bg-sky-400/15 dark:text-sky-300 dark:hover:bg-sky-400/25"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Dodaj zmianę
+            </button>
+
+            <div className="flex items-center gap-2">
+              {override && (
+                <button
+                  id="btn-restore-inline"
+                  type="button"
+                  onClick={onRestoreDay}
+                  title={`Przywróć z grafiku (${originalShift.raw})`}
+                  className="inline-flex items-center gap-1 rounded-md bg-amber-500/12 px-1.5 py-1 text-[10px] font-semibold text-amber-700 transition-colors hover:bg-amber-500/22 dark:bg-amber-400/15 dark:text-amber-300 dark:hover:bg-amber-400/25"
+                >
+                  <RotateCcw className="h-2.5 w-2.5" />
+                  Przywróć z grafiku
+                </button>
+              )}
+              <span
+                title={`Wolne stanowiska: 8–16 (${dayEntry.freeStations.morning8_16}) • 15–22 (${dayEntry.freeStations.evening15_22})`}
+                className="whitespace-nowrap text-[10px] tabular-nums text-slate-500 dark:text-slate-400"
+              >
+                Stan.:{" "}
+                <strong className="font-semibold text-slate-700 dark:text-slate-200">
+                  {dayEntry.freeStations.morning8_16}/
+                  {dayEntry.freeStations.evening15_22}
+                </strong>
+              </span>
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );

@@ -76,3 +76,96 @@
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(148, 163, 184, 0.45);
 }
+
+/* Dual range slider (07:00 - 22:00, krok 0.5h) */
+.dual-range-input {
+  -webkit-appearance: none;
+  appearance: none;
+  pointer-events: none;
+  background: transparent;
+  margin: 0;
+}
+
+.dual-range-input:focus {
+  outline: none;
+}
+
+.dual-range-input::-webkit-slider-runnable-track {
+  height: 6px;
+  background: transparent;
+  border: none;
+}
+
+.dual-range-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  pointer-events: auto;
+  cursor: grab;
+  width: 15px;
+  height: 15px;
+  margin-top: -4.5px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2.5px solid #0ea5e9;
+  box-shadow: 0 1px 5px rgba(15, 23, 42, 0.32);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+}
+
+.dark .dual-range-input::-webkit-slider-thumb {
+  background: #0f172a;
+  border-color: #38bdf8;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
+}
+
+.dual-range-input.dual-range-modified::-webkit-slider-thumb {
+  border-color: #f59e0b;
+}
+
+.dark .dual-range-input.dual-range-modified::-webkit-slider-thumb {
+  border-color: #fbbf24;
+}
+
+.dual-range-input::-webkit-slider-thumb:hover {
+  transform: scale(1.14);
+  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.22);
+}
+
+.dual-range-input.dual-range-modified::-webkit-slider-thumb:hover {
+  box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.24);
+}
+
+.dual-range-input::-webkit-slider-thumb:active {
+  cursor: grabbing;
+  transform: scale(1.18);
+}
+
+.dual-range-input::-moz-range-track {
+  height: 6px;
+  background: transparent;
+  border: none;
+}
+
+.dual-range-input::-moz-range-thumb {
+  pointer-events: auto;
+  cursor: grab;
+  width: 15px;
+  height: 15px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2.5px solid #0ea5e9;
+  box-shadow: 0 1px 5px rgba(15, 23, 42, 0.32);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.dark .dual-range-input::-moz-range-thumb {
+  background: #0f172a;
+  border-color: #38bdf8;
+}
+
+.dual-range-input.dual-range-modified::-moz-range-thumb {
+  border-color: #f59e0b;
+}
+
+.dark .dual-range-input.dual-range-modified::-moz-range-thumb {
+  border-color: #fbbf24;
+}

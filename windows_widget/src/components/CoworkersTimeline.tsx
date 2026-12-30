@@ -65,13 +65,14 @@ export function CoworkersTimeline({
             </span>
           ) : (
             <span>
-              Oś {axisStart}:00–{axisEnd}:00
+              Oś {String(axisStart).padStart(2, "0")}:00–
+              {String(axisEnd).padStart(2, "0")}:00
             </span>
           )}
         </div>
       </div>
 
-      {/* Dynamiczna skala godzinowa (domyślnie 8:00 - 21:00, rozszerzana do 23:00/24:00) */}
+      {/* Dynamiczna skala godzinowa (domyślnie 07:00 - 22:00, rozszerzana do 23:00/24:00) */}
       <div className="relative mb-1 h-3 w-full">
         {ticks.map((hour, idx) => {
           const pct = toTimelinePercent(hour, axisStart, axisEnd);
@@ -87,7 +88,7 @@ export function CoworkersTimeline({
               style={{ left: `${pct}%` }}
               className={`absolute top-0 text-[9px] font-medium tabular-nums text-slate-400 dark:text-slate-500 ${alignClass}`}
             >
-              {hour}:00
+              {String(hour).padStart(2, "0")}:00
             </span>
           );
         })}

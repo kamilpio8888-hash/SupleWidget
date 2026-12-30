@@ -33,7 +33,9 @@ import {
   getOverrideForDay,
   isSameAsOriginal,
   loadOverrides,
+  removeOverrideForDay,
   saveOverrides,
+  setOverrideForDay,
 } from "./utils/overrides";
 import {
   formatHours,
@@ -417,10 +419,10 @@ export function App() {
     [schedule.trainers, activeTrainer]
   );
 
-  // Dni z nałożonymi ręcznymi poprawkami aktywnej osoby (oryginalne dane nietknięte)
+  // Nakładamy poprawki ściśle per osoba: overrides[personName]?.[date]
   const effectiveDays = useMemo(
-    () => applyOverridesToDays(schedule, overrides, activeTrainer),
-    [schedule, overrides, activeTrainer]
+    () => applyOverridesToDays(schedule, overrides),
+    [schedule, overrides]
   );
 
   const effectiveStats = useMemo(
@@ -450,8 +452,8 @@ export function App() {
   const originalShift = originalDay.shifts[activeTrainer];
   const currentOverride = getOverrideForDay(
     overrides,
-    currentDay.date,
-    activeTrainer
+    activeTrainer,
+    currentDay.date
   );
 
   const workedHours = useMemo(
@@ -470,11 +472,9 @@ export function App() {
       const cleanNote = note.trim();
 
       if (isSameAsOriginal(startHour, endHour, originalShift, cleanNote)) {
-        updateOverrides((prev) => {
-          const next = { ...prev };
-          delete next[dateKey];
-          return next;
-        });
+        updateOverrides((prev) =>
+          removeOverrideForDay(prev, activeTrainer, dateKey)
+        );
         return;
       }
 
@@ -483,45 +483,31 @@ export function App() {
       const shiftStr = isOff ? "WOLNE" : buildShiftString(startHour, endHour);
       const hours = isOff ? 0 : roundHalfHour(endHour - startHour);
 
-      updateOverrides((prev) => ({
-        ...prev,
-        [dateKey]: {
+      updateOverrides((prev) =>
+        setOverrideForDay(prev, activeTrainer, dateKey, {
           shift: shiftStr,
           hours,
           originalShift: originalShift.raw,
           originalHours: originalShift.hours,
           note: cleanNote,
-          trainer: activeTrainer,
-        },
-      }));
+        })
+      );
     },
     [currentDay.date, originalShift, activeTrainer, updateOverrides]
   );
 
-  const handleQuickAdjust = useCallback(
-    (deltaHours: number) => {
+  const handleSliderChange = useCallback(
+    (nextStart: number, nextEnd: number) => {
       const existingNote = currentOverride?.note ?? "";
-
-      if (currentShift.startHour === null || currentShift.endHour === null) {
-        if (deltaHours <= 0) return;
-        const start = 8;
-        const end = Math.min(24, roundHalfHour(start + deltaHours));
-        saveDayOverride(start, end, existingNote);
-        return;
-      }
-
-      const nextEnd = roundHalfHour(currentShift.endHour + deltaHours);
-      if (
-        nextEnd > 24 ||
-        nextEnd < roundHalfHour(currentShift.startHour + 0.5)
-      ) {
-        return;
-      }
-
-      saveDayOverride(currentShift.startHour, nextEnd, existingNote);
+      saveDayOverride(nextStart, nextEnd, existingNote);
     },
-    [currentShift, currentOverride, saveDayOverride]
+    [currentOverride, saveDayOverride]
   );
+
+  const handleAddDefaultShift = useCallback(() => {
+    const existingNote = currentOverride?.note ?? "";
+    saveDayOverride(8, 16, existingNote);
+  }, [currentOverride, saveDayOverride]);
 
   const handleSaveEditor = useCallback(
     (payload: {
@@ -549,17 +535,15 @@ export function App() {
 
   const handleRestoreDay = useCallback(() => {
     const dateKey = currentDay.date;
-    updateOverrides((prev) => {
-      const next = { ...prev };
-      delete next[dateKey];
-      return next;
-    });
+    updateOverrides((prev) =>
+      removeOverrideForDay(prev, activeTrainer, dateKey)
+    );
     setEditorOpen(false);
     showToast({
       kind: "success",
       text: `Przywrócono grafik bazowy (${originalShift.raw})`,
     });
-  }, [currentDay.date, originalShift.raw, updateOverrides, showToast]);
+  }, [activeTrainer, currentDay.date, originalShift.raw, updateOverrides, showToast]);
 
   const editorModal = editorOpen && (
     <ShiftEditorModal
@@ -666,7 +650,9 @@ export function App() {
               override={currentOverride}
               onPrevDay={handlePrevDay}
               onNextDay={handleNextDay}
-              onQuickAdjust={handleQuickAdjust}
+              onSliderChange={handleSliderChange}
+              onAddDefaultShift={handleAddDefaultShift}
+              onRestoreDay={handleRestoreDay}
               onOpenEditor={() => setEditorOpen(true)}
             />
 
@@ -779,7 +765,9 @@ export function App() {
               override={currentOverride}
               onPrevDay={handlePrevDay}
               onNextDay={handleNextDay}
-              onQuickAdjust={handleQuickAdjust}
+              onSliderChange={handleSliderChange}
+              onAddDefaultShift={handleAddDefaultShift}
+              onRestoreDay={handleRestoreDay}
               onOpenEditor={() => setEditorOpen(true)}
             />
 

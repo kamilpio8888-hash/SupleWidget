@@ -62,7 +62,11 @@ export function UpcomingStrip({
           const style = getShiftStyle(shift.type);
           const shortDay =
             WEEKDAY_SHORT[entry.weekday] ?? entry.weekday.slice(0, 3);
-          const override = getOverrideForDay(overrides, entry.date, selectedTrainer);
+          const override = getOverrideForDay(
+            overrides,
+            selectedTrainer,
+            entry.date
+          );
 
           return (
             <button
