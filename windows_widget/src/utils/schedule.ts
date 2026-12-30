@@ -212,11 +212,12 @@ export interface NextSaturdayInfo {
 export function getNextWorkingSaturday(
   days: DayEntry[],
   trainerName: string,
-  currentIndex: number
+  currentIndex: number,
+  resolveShift?: (day: DayEntry, person: string) => ShiftEntry
 ): NextSaturdayInfo {
   const currentDay = days[currentIndex];
   const workingSaturdays = days.filter((d) => {
-    const s = d.shifts[trainerName];
+    const s = resolveShift ? resolveShift(d, trainerName) : d.shifts[trainerName];
     return (
       d.weekday.toLowerCase() === "sobota" &&
       s &&

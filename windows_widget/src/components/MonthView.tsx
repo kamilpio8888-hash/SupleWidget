@@ -5,7 +5,7 @@ import type {
   ScheduleMeta,
   TrainerSummary,
 } from "../types/schedule";
-import { getOverrideForDay } from "../utils/overrides";
+import { getEffectiveShift, getOverrideForDay } from "../utils/overrides";
 import {
   formatCompactShift,
   formatHours,
@@ -164,7 +164,7 @@ export function MonthView({
         ))}
 
         {days.map((entry, idx) => {
-          const shift = entry.shifts[selectedTrainer];
+          const shift = getEffectiveShift(entry, selectedTrainer, overrides);
           const style = getShiftStyle(shift.type);
           const isSelected = idx === selectedIndex;
           const override = getOverrideForDay(

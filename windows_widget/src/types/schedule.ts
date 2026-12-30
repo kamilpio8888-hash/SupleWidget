@@ -10,15 +10,15 @@ export interface ShiftEntry {
 }
 
 export interface ShiftOverride {
-  shift: string; // np. "7:00-16:30" lub "WOLNE"
-  hours: number; // np. 9.5 lub 0
+  shift: string; // np. "7:00-18:00" lub "WOLNE"
+  hours: number; // np. 11 lub 0
   originalShift: string; // np. "8-16"
   originalHours: number; // np. 8
   note: string;
 }
 
-/** Struktura: { "Piotrak Kamil": { "2027-01-14": { shift, hours, originalShift, originalHours, note } } } */
-export type OverridesMap = Record<string, Record<string, ShiftOverride>>;
+/** Struktura w localStorage ("grafik_wwa_overrides_v2"): klucz to zawsze `${personName}__${date}` */
+export type OverridesMap = Record<string, ShiftOverride>;
 
 export interface FreeStations {
   morning8_16: number;

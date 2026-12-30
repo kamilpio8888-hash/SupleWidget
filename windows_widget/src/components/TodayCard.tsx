@@ -26,6 +26,7 @@ import { DualRangeSlider } from "./DualRangeSlider";
 
 interface TodayCardProps {
   meta: ScheduleMeta;
+  selectedTrainer: string;
   dayEntry: DayEntry;
   dayIndex: number;
   totalDays: number;
@@ -42,6 +43,7 @@ interface TodayCardProps {
 
 export function TodayCard({
   meta,
+  selectedTrainer,
   dayEntry,
   dayIndex,
   totalDays,
@@ -219,6 +221,7 @@ export function TodayCard({
             </div>
 
             <DualRangeSlider
+              key={`${selectedTrainer}__${dayEntry.date}`}
               startHour={shift.startHour!}
               endHour={shift.endHour!}
               isModified={Boolean(override)}

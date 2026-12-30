@@ -1,5 +1,5 @@
 import type { DayEntry, OverridesMap } from "../types/schedule";
-import { getOverrideForDay } from "../utils/overrides";
+import { getEffectiveShift, getOverrideForDay } from "../utils/overrides";
 import {
   WEEKDAY_SHORT,
   formatCompactShift,
@@ -58,7 +58,7 @@ export function UpcomingStrip({
           }
 
           const { idx, entry } = item;
-          const shift = entry.shifts[selectedTrainer];
+          const shift = getEffectiveShift(entry, selectedTrainer, overrides);
           const style = getShiftStyle(shift.type);
           const shortDay =
             WEEKDAY_SHORT[entry.weekday] ?? entry.weekday.slice(0, 3);

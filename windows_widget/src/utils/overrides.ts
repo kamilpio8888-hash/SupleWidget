@@ -1,16 +1,20 @@
 import type {
   DayEntry,
   OverridesMap,
-  ScheduleData,
   ShiftEntry,
   ShiftOverride,
   ShiftType,
 } from "../types/schedule";
 import { formatDecimalHour, roundHalfHour } from "./schedule";
 
-export const STORAGE_OVERRIDES_KEY = "grafik_wwa_overrides";
+export const LEGACY_STORAGE_OVERRIDES_KEY = "grafik_wwa_overrides";
+export const STORAGE_OVERRIDES_KEY = "grafik_wwa_overrides_v2";
 
-const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const COMPOSITE_KEY_RE = /^.+__\d{4}-\d{2}-\d{2}$/;
+
+export function makeOverrideKey(personName: string, date: string): string {
+  return `${personName}__${date}`;
+}
 
 export function parseTimeToken(token: string): number | null {
   const m = token.trim().match(/^(\d{1,2})(?::(\d{2}))?$/);
@@ -120,11 +124,16 @@ function parseSingleOverride(val: unknown): ShiftOverride | null {
 }
 
 /**
- * Wczytuje poprawki w formacie per-osoba:
- * { "Piotrak Kamil": { "2027-01-14": { shift, hours, originalShift, originalHours, note } } }
- * Stary płaski format ({ "2027-01-14": { ... } }) jest bezpiecznie ignorowany i czyszczony.
+ * Usuwa stary klucz `grafik_wwa_overrides` (jeśli istnieje) i wczytuje czysty format
+ * z `grafik_wwa_overrides_v2`, gdzie każdy klucz ma postać `${personName}__${date}`.
  */
 export function loadOverrides(): OverridesMap {
+  try {
+    localStorage.removeItem(LEGACY_STORAGE_OVERRIDES_KEY);
+  } catch {
+    // ignore
+  }
+
   try {
     const raw = localStorage.getItem(STORAGE_OVERRIDES_KEY);
     if (!raw) return {};
@@ -134,43 +143,15 @@ export function loadOverrides(): OverridesMap {
     }
 
     const clean: OverridesMap = {};
-    let hadLegacyEntries = false;
-
-    for (const [personKey, personVal] of Object.entries(
+    for (const [compositeKey, val] of Object.entries(
       parsed as Record<string, unknown>
     )) {
-      // Stary płaski format miał datę YYYY-MM-DD jako klucz główny lub obiekt z polem "shift"
-      if (
-        DATE_KEY_RE.test(personKey) ||
-        !personVal ||
-        typeof personVal !== "object" ||
-        Array.isArray(personVal) ||
-        "shift" in (personVal as Record<string, unknown>)
-      ) {
-        hadLegacyEntries = true;
-        continue;
-      }
-
-      const personDates: Record<string, ShiftOverride> = {};
-      for (const [dateKey, overrideVal] of Object.entries(
-        personVal as Record<string, unknown>
-      )) {
-        if (!DATE_KEY_RE.test(dateKey)) continue;
-        const normalized = parseSingleOverride(overrideVal);
-        if (normalized) {
-          personDates[dateKey] = normalized;
-        }
-      }
-
-      if (Object.keys(personDates).length > 0) {
-        clean[personKey] = personDates;
+      if (!COMPOSITE_KEY_RE.test(compositeKey)) continue;
+      const normalized = parseSingleOverride(val);
+      if (normalized) {
+        clean[compositeKey] = normalized;
       }
     }
-
-    if (hadLegacyEntries) {
-      saveOverrides(clean);
-    }
-
     return clean;
   } catch {
     return {};
@@ -179,16 +160,11 @@ export function loadOverrides(): OverridesMap {
 
 export function saveOverrides(overrides: OverridesMap): void {
   try {
-    const pruned: OverridesMap = {};
-    for (const [person, dates] of Object.entries(overrides)) {
-      if (dates && Object.keys(dates).length > 0) {
-        pruned[person] = dates;
-      }
-    }
-    if (Object.keys(pruned).length === 0) {
+    localStorage.removeItem(LEGACY_STORAGE_OVERRIDES_KEY);
+    if (Object.keys(overrides).length === 0) {
       localStorage.removeItem(STORAGE_OVERRIDES_KEY);
     } else {
-      localStorage.setItem(STORAGE_OVERRIDES_KEY, JSON.stringify(pruned));
+      localStorage.setItem(STORAGE_OVERRIDES_KEY, JSON.stringify(overrides));
     }
   } catch (err) {
     console.warn("Nie udało się zapisać poprawek grafiku w localStorage:", err);
@@ -200,7 +176,24 @@ export function getOverrideForDay(
   personName: string,
   date: string
 ): ShiftOverride | null {
-  return overrides[personName]?.[date] ?? null;
+  return overrides[makeOverrideKey(personName, date)] ?? null;
+}
+
+/**
+ * Jedyna czysta funkcja odczytu efektywnej zmiany danej osoby dla danego dnia.
+ * ZAWSZE szuka wyłącznie pod kluczem `${personName}__${day.date}`, nigdy nie mutuje `day`.
+ */
+export function getEffectiveShift(
+  day: DayEntry,
+  personName: string,
+  overrides: OverridesMap
+): ShiftEntry {
+  const baseShift = day.shifts[personName];
+  const ov = overrides[makeOverrideKey(personName, day.date)];
+  if (!ov) {
+    return baseShift;
+  }
+  return parseOverrideShiftString(ov.shift, day.weekday, ov.hours);
 }
 
 export function setOverrideForDay(
@@ -211,10 +204,7 @@ export function setOverrideForDay(
 ): OverridesMap {
   return {
     ...overrides,
-    [personName]: {
-      ...(overrides[personName] ?? {}),
-      [date]: entry,
-    },
+    [makeOverrideKey(personName, date)]: entry,
   };
 }
 
@@ -223,19 +213,11 @@ export function removeOverrideForDay(
   personName: string,
   date: string
 ): OverridesMap {
-  const existingPerson = overrides[personName];
-  if (!existingPerson || !(date in existingPerson)) return overrides;
-
-  const nextPerson = { ...existingPerson };
-  delete nextPerson[date];
-
-  const nextAll = { ...overrides };
-  if (Object.keys(nextPerson).length === 0) {
-    delete nextAll[personName];
-  } else {
-    nextAll[personName] = nextPerson;
-  }
-  return nextAll;
+  const key = makeOverrideKey(personName, date);
+  if (!(key in overrides)) return overrides;
+  const next = { ...overrides };
+  delete next[key];
+  return next;
 }
 
 export function isSameAsOriginal(
@@ -256,40 +238,10 @@ export function isSameAsOriginal(
   );
 }
 
-/**
- * Nakłada poprawki WYŁĄCZNIE dla konkretnej osoby (`overrides[personName]?.[date]`),
- * dzięki czemu zmiana godzin jednej osoby nigdy nie wpływa na zmiany współpracowników.
- */
-export function applyOverridesToDays(
-  schedule: ScheduleData,
-  overrides: OverridesMap
-): DayEntry[] {
-  if (Object.keys(overrides).length === 0) {
-    return schedule.days;
-  }
-
-  return schedule.days.map((day) => {
-    let changed = false;
-    const nextShifts: Record<string, ShiftEntry> = { ...day.shifts };
-
-    for (const personName of Object.keys(day.shifts)) {
-      const ov = overrides[personName]?.[day.date];
-      if (!ov) continue;
-      nextShifts[personName] = parseOverrideShiftString(
-        ov.shift,
-        day.weekday,
-        ov.hours
-      );
-      changed = true;
-    }
-
-    return changed ? { ...day, shifts: nextShifts } : day;
-  });
-}
-
 export function computeEffectiveTrainerStats(
   days: DayEntry[],
   trainerName: string,
+  overrides: OverridesMap,
   baseTotalHours: number
 ): {
   totalHours: number;
@@ -302,7 +254,7 @@ export function computeEffectiveTrainerStats(
   let workingDays = 0;
 
   for (const day of days) {
-    const shift = day.shifts[trainerName];
+    const shift = getEffectiveShift(day, trainerName, overrides);
     if (!shift) continue;
     totalHours += shift.hours;
     if (shift.type === "off" || shift.hours <= 0) {
@@ -319,6 +271,19 @@ export function computeEffectiveTrainerStats(
     daysOff,
     workingDays,
   };
+}
+
+export function getEffectiveHoursWorkedUpTo(
+  days: DayEntry[],
+  trainerName: string,
+  overrides: OverridesMap,
+  dayIndex: number
+): number {
+  let sum = 0;
+  for (let i = 0; i <= dayIndex && i < days.length; i++) {
+    sum += getEffectiveShift(days[i], trainerName, overrides)?.hours ?? 0;
+  }
+  return roundHalfHour(sum);
 }
 
 /** Generuje listę godzin co 30 min od startH do endH włącznie (np. 06:00 .. 24:00) */

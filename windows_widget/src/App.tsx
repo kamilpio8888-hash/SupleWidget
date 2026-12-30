@@ -27,9 +27,10 @@ import {
   saveCustomSchedule,
 } from "./utils/excelParser";
 import {
-  applyOverridesToDays,
   buildShiftString,
   computeEffectiveTrainerStats,
+  getEffectiveHoursWorkedUpTo,
+  getEffectiveShift,
   getOverrideForDay,
   isSameAsOriginal,
   loadOverrides,
@@ -40,7 +41,6 @@ import {
 import {
   formatHours,
   getDefaultDayIndex,
-  getHoursWorkedUpTo,
   getNextWorkingSaturday,
   roundHalfHour,
 } from "./utils/schedule";
@@ -419,20 +419,15 @@ export function App() {
     [schedule.trainers, activeTrainer]
   );
 
-  // Nakładamy poprawki ściśle per osoba: overrides[personName]?.[date]
-  const effectiveDays = useMemo(
-    () => applyOverridesToDays(schedule, overrides),
-    [schedule, overrides]
-  );
-
   const effectiveStats = useMemo(
     () =>
       computeEffectiveTrainerStats(
-        effectiveDays,
+        schedule.days,
         activeTrainer,
+        overrides,
         baseTrainerSummary.totalHours
       ),
-    [effectiveDays, activeTrainer, baseTrainerSummary.totalHours]
+    [schedule.days, activeTrainer, overrides, baseTrainerSummary.totalHours]
   );
 
   const effectiveTrainerSummary: TrainerSummary = useMemo(
@@ -445,11 +440,11 @@ export function App() {
     [baseTrainerSummary, effectiveStats]
   );
 
-  const safeDayIndex = Math.min(dayIndex, effectiveDays.length - 1);
-  const currentDay = effectiveDays[safeDayIndex];
-  const originalDay = schedule.days[safeDayIndex];
-  const currentShift = currentDay.shifts[activeTrainer];
-  const originalShift = originalDay.shifts[activeTrainer];
+  const safeDayIndex = Math.min(dayIndex, schedule.days.length - 1);
+  // Oryginalny, niemutowany obiekt dnia z grafiku
+  const currentDay = schedule.days[safeDayIndex];
+  const originalShift = currentDay.shifts[activeTrainer];
+  const currentShift = getEffectiveShift(currentDay, activeTrainer, overrides);
   const currentOverride = getOverrideForDay(
     overrides,
     activeTrainer,
@@ -457,13 +452,25 @@ export function App() {
   );
 
   const workedHours = useMemo(
-    () => getHoursWorkedUpTo(effectiveDays, activeTrainer, safeDayIndex),
-    [effectiveDays, activeTrainer, safeDayIndex]
+    () =>
+      getEffectiveHoursWorkedUpTo(
+        schedule.days,
+        activeTrainer,
+        overrides,
+        safeDayIndex
+      ),
+    [schedule.days, activeTrainer, overrides, safeDayIndex]
   );
 
   const nextSaturday = useMemo(
-    () => getNextWorkingSaturday(effectiveDays, activeTrainer, safeDayIndex),
-    [effectiveDays, activeTrainer, safeDayIndex]
+    () =>
+      getNextWorkingSaturday(
+        schedule.days,
+        activeTrainer,
+        safeDayIndex,
+        (d, person) => getEffectiveShift(d, person, overrides)
+      ),
+    [schedule.days, activeTrainer, overrides, safeDayIndex]
   );
 
   const saveDayOverride = useCallback(
@@ -642,9 +649,10 @@ export function App() {
           >
             <TodayCard
               meta={schedule.meta}
+              selectedTrainer={activeTrainer}
               dayEntry={currentDay}
               dayIndex={safeDayIndex}
-              totalDays={effectiveDays.length}
+              totalDays={schedule.days.length}
               shift={currentShift}
               originalShift={originalShift}
               override={currentOverride}
@@ -660,12 +668,12 @@ export function App() {
               dayEntry={currentDay}
               selectedTrainer={activeTrainer}
               trainerNames={trainerNames}
-              primaryShift={currentShift}
+              overrides={overrides}
             />
 
             <UpcomingStrip
               monthNumber={schedule.meta.monthNumber}
-              days={effectiveDays}
+              days={schedule.days}
               currentIndex={safeDayIndex}
               selectedTrainer={activeTrainer}
               overrides={overrides}
@@ -689,7 +697,7 @@ export function App() {
             <MonthView
               inTauri
               meta={schedule.meta}
-              days={effectiveDays}
+              days={schedule.days}
               selectedIndex={safeDayIndex}
               selectedTrainer={activeTrainer}
               trainerSummary={effectiveTrainerSummary}
@@ -757,9 +765,10 @@ export function App() {
           >
             <TodayCard
               meta={schedule.meta}
+              selectedTrainer={activeTrainer}
               dayEntry={currentDay}
               dayIndex={safeDayIndex}
-              totalDays={effectiveDays.length}
+              totalDays={schedule.days.length}
               shift={currentShift}
               originalShift={originalShift}
               override={currentOverride}
@@ -775,12 +784,12 @@ export function App() {
               dayEntry={currentDay}
               selectedTrainer={activeTrainer}
               trainerNames={trainerNames}
-              primaryShift={currentShift}
+              overrides={overrides}
             />
 
             <UpcomingStrip
               monthNumber={schedule.meta.monthNumber}
-              days={effectiveDays}
+              days={schedule.days}
               currentIndex={safeDayIndex}
               selectedTrainer={activeTrainer}
               overrides={overrides}
@@ -805,7 +814,7 @@ export function App() {
             <MonthView
               inTauri={false}
               meta={schedule.meta}
-              days={effectiveDays}
+              days={schedule.days}
               selectedIndex={safeDayIndex}
               selectedTrainer={activeTrainer}
               trainerSummary={effectiveTrainerSummary}

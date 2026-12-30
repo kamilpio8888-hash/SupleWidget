@@ -1,9 +1,9 @@
 import { Users } from "lucide-react";
-import type { DayEntry, ShiftEntry } from "../types/schedule";
+import type { DayEntry, OverridesMap } from "../types/schedule";
+import { getEffectiveShift } from "../utils/overrides";
 import {
   computeOverlap,
   computeTimelineBounds,
-  formatCompactHour,
   formatDecimalHour,
   formatHours,
   formatShortName,
@@ -12,34 +12,49 @@ import {
 } from "../utils/schedule";
 
 interface CoworkersTimelineProps {
+  /** Oryginalny, niemutowany obiekt dnia z grafiku */
   dayEntry: DayEntry;
   selectedTrainer: string;
   trainerNames: string[];
-  primaryShift: ShiftEntry;
+  overrides: OverridesMap;
 }
 
 export function CoworkersTimeline({
   dayEntry,
   selectedTrainer,
   trainerNames,
-  primaryShift,
+  overrides,
 }: CoworkersTimelineProps) {
   const coworkers = trainerNames.filter((name) => name !== selectedTrainer);
+
+  // Zmiana aktywnego użytkownika pobierana WYŁĄCZNIE przez getEffectiveShift do obliczenia wspólnych godzin
+  const activeUserShift = getEffectiveShift(
+    dayEntry,
+    selectedTrainer,
+    overrides
+  );
+
+  // Każdy współpracownik ma własny, w pełni odizolowany odczyt: overrides[`${colleague}__${dayEntry.date}`]
+  const coworkerEntries = coworkers.map((colleague) => ({
+    colleague,
+    shift: getEffectiveShift(dayEntry, colleague, overrides),
+  }));
+
   const allShifts = [
-    primaryShift,
-    ...coworkers.map((name) => dayEntry.shifts[name]).filter(Boolean),
-  ];
+    activeUserShift,
+    ...coworkerEntries.map((item) => item.shift),
+  ].filter(Boolean);
 
   const { start: axisStart, end: axisEnd, ticks } =
     computeTimelineBounds(allShifts);
 
-  const primaryRange =
-    primaryShift.startHour !== null && primaryShift.endHour !== null
+  const activeUserRange =
+    activeUserShift.startHour !== null && activeUserShift.endHour !== null
       ? {
-          left: toTimelinePercent(primaryShift.startHour, axisStart, axisEnd),
+          left: toTimelinePercent(activeUserShift.startHour, axisStart, axisEnd),
           width:
-            toTimelinePercent(primaryShift.endHour, axisStart, axisEnd) -
-            toTimelinePercent(primaryShift.startHour, axisStart, axisEnd),
+            toTimelinePercent(activeUserShift.endHour, axisStart, axisEnd) -
+            toTimelinePercent(activeUserShift.startHour, axisStart, axisEnd),
         }
       : null;
 
@@ -58,7 +73,7 @@ export function CoworkersTimeline({
         </div>
 
         <div className="flex items-center gap-2 text-[10px] text-slate-500 dark:text-slate-400">
-          {primaryRange ? (
+          {activeUserRange ? (
             <span className="flex items-center gap-1">
               <span className="h-2 w-2 rounded-xs bg-emerald-500 dark:bg-emerald-400" />
               wspólne
@@ -94,12 +109,11 @@ export function CoworkersTimeline({
         })}
       </div>
 
-      {/* Lista 3 współpracowników z paskiem osi czasu */}
+      {/* Lista 3 współpracowników z niezależnymi paskami osi czasu */}
       <div className="space-y-2">
-        {coworkers.map((name) => {
-          const shift = dayEntry.shifts[name];
+        {coworkerEntries.map(({ colleague, shift }) => {
           const style = getShiftStyle(shift.type);
-          const overlap = computeOverlap(primaryShift, shift);
+          const overlap = computeOverlap(activeUserShift, shift);
 
           const workLeft =
             shift.startHour !== null
@@ -118,8 +132,20 @@ export function CoworkersTimeline({
               overlapLeft
             : 0;
 
+          const shiftHoursText =
+            shift.type === "off" ||
+            shift.startHour === null ||
+            shift.endHour === null
+              ? "WOLNE"
+              : `${formatDecimalHour(shift.startHour)}–${formatDecimalHour(shift.endHour)}`;
+
           return (
-            <div key={name} className="space-y-1">
+            <div
+              key={colleague}
+              data-colleague={colleague}
+              data-colleague-shift={shiftHoursText}
+              className="space-y-1"
+            >
               <div className="flex items-center justify-between gap-2 text-[11px]">
                 <div className="flex min-w-0 items-center gap-1.5">
                   <span
@@ -127,35 +153,29 @@ export function CoworkersTimeline({
                   />
                   <span
                     className="truncate font-medium text-slate-800 dark:text-slate-200"
-                    title={name}
+                    title={colleague}
                   >
-                    {formatShortName(name)}
+                    {formatShortName(colleague)}
                   </span>
                 </div>
 
                 <div className="flex shrink-0 items-center gap-1.5">
                   {overlap && (
                     <span
-                      title={`Wspólne godziny: ${formatDecimalHour(overlap.startHour)}–${formatDecimalHour(overlap.endHour)} (${formatHours(overlap.hours)}h)`}
+                      title={`Wspólne godziny z ${colleague}: ${formatDecimalHour(overlap.startHour)}–${formatDecimalHour(overlap.endHour)} (${formatHours(overlap.hours)}h)`}
                       className="rounded-md bg-emerald-500/15 px-1.5 py-0.2 text-[9.5px] font-semibold tabular-nums text-emerald-700 ring-1 ring-emerald-500/25 dark:bg-emerald-400/15 dark:text-emerald-300 dark:ring-emerald-400/30"
                     >
-                      {formatCompactHour(overlap.startHour)}–
-                      {formatCompactHour(overlap.endHour)} (
-                      {formatHours(overlap.hours)}h)
+                      wsp. {formatHours(overlap.hours)}h
                     </span>
                   )}
                   <span
-                    className={`text-[10.5px] font-medium tabular-nums ${
+                    className={`text-[10.5px] font-semibold tabular-nums ${
                       shift.type === "off"
                         ? "text-slate-400 dark:text-slate-500"
-                        : "text-slate-600 dark:text-slate-300"
+                        : "text-slate-700 dark:text-slate-200"
                     }`}
                   >
-                    {shift.type === "off" ||
-                    shift.startHour === null ||
-                    shift.endHour === null
-                      ? "WOLNE"
-                      : `${formatDecimalHour(shift.startHour)}–${formatDecimalHour(shift.endHour)}`}
+                    {shiftHoursText}
                   </span>
                 </div>
               </div>
@@ -172,37 +192,37 @@ export function CoworkersTimeline({
                   />
                 ))}
 
-                {/* Delikatny cień zmiany wybranej osoby (kontekst) */}
-                {primaryRange && (
+                {/* Delikatny cień zmiany aktywnej osoby (kontekst) */}
+                {activeUserRange && (
                   <div
                     style={{
-                      left: `${primaryRange.left}%`,
-                      width: `${primaryRange.width}%`,
+                      left: `${activeUserRange.left}%`,
+                      width: `${activeUserRange.width}%`,
                     }}
                     className="pointer-events-none absolute inset-y-0 border-x border-sky-500/25 bg-sky-500/[0.08] dark:border-sky-400/25 dark:bg-sky-400/[0.08]"
                   />
                 )}
 
-                {/* Godziny pracy współpracownika */}
+                {/* Godziny pracy współpracownika (wyłącznie z getEffectiveShift(dayEntry, colleague, overrides)) */}
                 {workWidth > 0 && (
                   <div
                     style={{
                       left: `${workLeft}%`,
                       width: `${workWidth}%`,
                     }}
-                    title={`${name}: ${formatDecimalHour(shift.startHour!)}–${formatDecimalHour(shift.endHour!)} (${formatHours(shift.hours)}h)`}
+                    title={`${colleague}: ${shiftHoursText} (${formatHours(shift.hours)}h)`}
                     className={`absolute inset-y-0.5 rounded-full transition-all duration-200 ${style.barFill}`}
                   />
                 )}
 
-                {/* Wyraźnie wyróżnione wspólne godziny z wybraną osobą */}
+                {/* Wyraźnie wyróżnione wspólne godziny */}
                 {overlap && overlapWidth > 0 && (
                   <div
                     style={{
                       left: `${overlapLeft}%`,
                       width: `${overlapWidth}%`,
                     }}
-                    title={`Wspólne godziny z ${name}: ${formatDecimalHour(overlap.startHour)}–${formatDecimalHour(overlap.endHour)} (${formatHours(overlap.hours)}h)`}
+                    title={`Wspólne godziny z ${colleague}: ${formatDecimalHour(overlap.startHour)}–${formatDecimalHour(overlap.endHour)} (${formatHours(overlap.hours)}h)`}
                     className="absolute inset-y-0 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.55)] ring-1 ring-white/40 transition-all duration-200 dark:bg-emerald-400 dark:shadow-[0_0_10px_rgba(52,211,153,0.5)] dark:ring-slate-950/30"
                   />
                 )}
