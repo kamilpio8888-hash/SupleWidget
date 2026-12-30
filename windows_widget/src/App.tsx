@@ -71,7 +71,6 @@ import { SalaryCard } from "./components/SalaryCard";
 import { SalaryModal } from "./components/SalaryModal";
 import { MonthView } from "./components/MonthView";
 import { ShiftEditorModal } from "./components/ShiftEditorModal";
-import { useViewportScale } from "./hooks/useViewportScale";
 
 const defaultSchedule = rawSchedule as ScheduleData;
 
@@ -144,18 +143,9 @@ export function App() {
 
   const dragDepthRef = useRef(0);
   const toastTimerRef = useRef<number | null>(null);
-  const browserContentRef = useRef<HTMLDivElement>(null);
 
   const inTauri = useMemo(() => isTauriRuntime(), []);
   const isPinned = inTauri ? alwaysOnTop : pipWindow !== null;
-  const activeBrowserWindow = pipWindow && !pipWindow.closed ? pipWindow : window;
-
-  const viewportScale = useViewportScale({
-    enabled: !inTauri,
-    expanded,
-    targetWindow: activeBrowserWindow,
-    contentRef: browserContentRef,
-  });
 
   const showToast = useCallback((nextToast: ToastMessage) => {
     setToast(nextToast);
@@ -614,8 +604,6 @@ export function App() {
     });
   }, []);
 
-  const activeModalScale = inTauri ? 1 : viewportScale.scale;
-
   const editorModal = editorOpen && (
     <ShiftEditorModal
       meta={schedule.meta}
@@ -623,7 +611,6 @@ export function App() {
       currentShift={currentShift}
       originalShift={originalShift}
       existingOverride={currentOverride}
-      scale={activeModalScale}
       onSave={handleSaveEditor}
       onRestore={handleRestoreDay}
       onClose={() => setEditorOpen(false)}
@@ -636,7 +623,6 @@ export function App() {
       selectedTrainer={activeTrainer}
       totalHours={effectiveStats.totalHours}
       config={activeSalaryConfig}
-      scale={activeModalScale}
       onSave={handleSaveSalaryConfig}
       onClose={() => setSalaryModalOpen(false)}
     />
@@ -647,14 +633,14 @@ export function App() {
       id="dropzone-overlay"
       className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-md transition-opacity"
     >
-      <div className="flex max-w-xs flex-col items-center rounded-2xl border-2 border-dashed border-sky-400/80 bg-slate-900/90 px-6 py-6 text-center shadow-2xl">
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/35">
+      <div className="flex max-w-[min(320px,90vw)] flex-col items-center rounded-2xl border-2 border-dashed border-sky-400/80 bg-slate-900/90 px-5 py-5 text-center shadow-2xl">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/35">
           <FileSpreadsheet className="h-5 w-5" />
         </div>
-        <p className="mt-3 text-sm font-semibold text-white">
+        <p className="mt-2.5 text-[length:var(--text-sm)] font-semibold text-white">
           Upuść plik .xlsx z grafikiem, aby zaktualizować
         </p>
-        <p className="mt-1 text-[11px] text-slate-400">
+        <p className="mt-1 text-[length:var(--text-2xs)] text-slate-400">
           Arkusz „Trenerzy” • Zapis lokalny w przeglądarce
         </p>
       </div>
@@ -665,7 +651,7 @@ export function App() {
     <div
       role="status"
       aria-live="polite"
-      className={`fixed bottom-3 left-1/2 z-40 flex max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium shadow-xl backdrop-blur-xl ${
+      className={`fixed bottom-2.5 left-1/2 z-40 flex max-w-[calc(100%-20px)] -translate-x-1/2 items-center gap-2 rounded-xl border px-3 py-1.5 text-[length:var(--text-xs)] font-medium shadow-xl backdrop-blur-xl ${
         toast.kind === "success"
           ? "border-emerald-500/35 bg-emerald-950/90 text-emerald-200"
           : "border-rose-500/35 bg-rose-950/90 text-rose-200"
@@ -688,6 +674,98 @@ export function App() {
     </div>
   );
 
+  const mainPanels = (
+    <main
+      className={`widget-scroll-safe flex min-h-0 min-w-0 flex-1 w-full ${
+        expanded ? "flex-col min-[620px]:flex-row max-[619px]:overflow-y-auto" : "flex-col"
+      }`}
+    >
+      {/* Lewy / główny panel dzienny — zawsze wypełnia 100% dostępnej przestrzeni */}
+      <div
+        style={{
+          padding: "var(--pad-shell)",
+          gap: "var(--gap-main)",
+        }}
+        className={`flex min-h-0 min-w-0 flex-col ${
+          expanded
+            ? "w-full shrink-0 min-[620px]:h-full min-[620px]:w-[clamp(300px,41vw,430px)]"
+            : "h-full w-full flex-1"
+        }`}
+      >
+        <TodayCard
+          meta={schedule.meta}
+          selectedTrainer={activeTrainer}
+          dayEntry={currentDay}
+          dayIndex={safeDayIndex}
+          totalDays={schedule.days.length}
+          shift={currentShift}
+          originalShift={originalShift}
+          override={currentOverride}
+          onPrevDay={handlePrevDay}
+          onNextDay={handleNextDay}
+          onSliderChange={handleSliderChange}
+          onAddDefaultShift={handleAddDefaultShift}
+          onRestoreDay={handleRestoreDay}
+          onOpenEditor={() => setEditorOpen(true)}
+        />
+
+        <CoworkersTimeline
+          dayEntry={currentDay}
+          selectedTrainer={activeTrainer}
+          trainerNames={trainerNames}
+          overrides={overrides}
+        />
+
+        <UpcomingStrip
+          monthNumber={schedule.meta.monthNumber}
+          days={schedule.days}
+          currentIndex={safeDayIndex}
+          selectedTrainer={activeTrainer}
+          overrides={overrides}
+          onSelectDayIndex={setDayIndex}
+        />
+
+        <FooterStats
+          meta={schedule.meta}
+          isCustomData={isCustomData}
+          workedHours={workedHours}
+          baseHours={baseTrainerSummary.totalHours}
+          totalHours={effectiveStats.totalHours}
+          monthDeltaHours={effectiveStats.deltaHours}
+          daysOff={effectiveStats.daysOff}
+          nextSaturday={nextSaturday}
+          onJumpToDay={handleJumpToDayNumber}
+          onResetSchedule={handleResetSchedule}
+        />
+
+        <SalaryCard
+          meta={schedule.meta}
+          baseHours={baseTrainerSummary.totalHours}
+          totalHours={effectiveStats.totalHours}
+          config={activeSalaryConfig}
+          hidden={salaryHidden}
+          onToggleHidden={handleToggleSalaryHidden}
+          onOpenSettings={() => setSalaryModalOpen(true)}
+        />
+      </div>
+
+      {/* Prawy panel: płynny widok miesiąca wypełniający resztę okna */}
+      {expanded && (
+        <MonthView
+          inTauri={inTauri}
+          meta={schedule.meta}
+          days={schedule.days}
+          selectedIndex={safeDayIndex}
+          selectedTrainer={activeTrainer}
+          trainerSummary={effectiveTrainerSummary}
+          monthDeltaHours={effectiveStats.deltaHours}
+          overrides={overrides}
+          onSelectDayIndex={setDayIndex}
+        />
+      )}
+    </main>
+  );
+
   if (inTauri) {
     return (
       <div
@@ -695,7 +773,7 @@ export function App() {
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        className={`relative flex h-screen w-screen flex-col overflow-hidden rounded-[16px] text-slate-900 transition-all duration-200 dark:text-slate-100 ${
+        className={`relative flex h-screen w-full flex-col overflow-hidden rounded-[16px] text-slate-900 transition-all duration-200 dark:text-slate-100 ${
           theme === "dark" ? "win11-glass-dark" : "win11-glass-light"
         }`}
       >
@@ -718,83 +796,7 @@ export function App() {
           onClose={() => void closeWidgetWindow()}
         />
 
-        <main className="flex min-h-0 flex-1">
-          <div
-            className={`flex min-h-0 flex-col gap-2 overflow-y-auto p-2.5 ${
-              expanded ? "w-[348px] shrink-0" : "w-full"
-            }`}
-          >
-            <TodayCard
-              meta={schedule.meta}
-              selectedTrainer={activeTrainer}
-              dayEntry={currentDay}
-              dayIndex={safeDayIndex}
-              totalDays={schedule.days.length}
-              shift={currentShift}
-              originalShift={originalShift}
-              override={currentOverride}
-              onPrevDay={handlePrevDay}
-              onNextDay={handleNextDay}
-              onSliderChange={handleSliderChange}
-              onAddDefaultShift={handleAddDefaultShift}
-              onRestoreDay={handleRestoreDay}
-              onOpenEditor={() => setEditorOpen(true)}
-            />
-
-            <CoworkersTimeline
-              dayEntry={currentDay}
-              selectedTrainer={activeTrainer}
-              trainerNames={trainerNames}
-              overrides={overrides}
-            />
-
-            <UpcomingStrip
-              monthNumber={schedule.meta.monthNumber}
-              days={schedule.days}
-              currentIndex={safeDayIndex}
-              selectedTrainer={activeTrainer}
-              overrides={overrides}
-              onSelectDayIndex={setDayIndex}
-            />
-
-            <FooterStats
-              meta={schedule.meta}
-              isCustomData={isCustomData}
-              workedHours={workedHours}
-              baseHours={baseTrainerSummary.totalHours}
-              totalHours={effectiveStats.totalHours}
-              monthDeltaHours={effectiveStats.deltaHours}
-              daysOff={effectiveStats.daysOff}
-              nextSaturday={nextSaturday}
-              onJumpToDay={handleJumpToDayNumber}
-              onResetSchedule={handleResetSchedule}
-            />
-
-            <SalaryCard
-              meta={schedule.meta}
-              baseHours={baseTrainerSummary.totalHours}
-              totalHours={effectiveStats.totalHours}
-              config={activeSalaryConfig}
-              hidden={salaryHidden}
-              onToggleHidden={handleToggleSalaryHidden}
-              onOpenSettings={() => setSalaryModalOpen(true)}
-            />
-          </div>
-
-          {expanded && (
-            <MonthView
-              inTauri
-              meta={schedule.meta}
-              days={schedule.days}
-              selectedIndex={safeDayIndex}
-              selectedTrainer={activeTrainer}
-              trainerSummary={effectiveTrainerSummary}
-              monthDeltaHours={effectiveStats.deltaHours}
-              overrides={overrides}
-              onSelectDayIndex={setDayIndex}
-            />
-          )}
-        </main>
+        {mainPanels}
 
         {editorModal}
         {salaryModal}
@@ -805,12 +807,18 @@ export function App() {
   }
 
   // Tryb przeglądarkowy offline (GrafikWWA.html / Edge --app / Document PiP)
-  // Zawartość naturalnej wielkości mierzona przez ResizeObserver i proporcjonalnie skalowana w obu osiach.
-  const browserContent = (
+  // Płynny layout zawsze wypełniający 100% szerokości i wysokości okna.
+  const browserWidget = (
     <div
-      ref={browserContentRef}
-      style={{ width: `${viewportScale.baseWidth}px` }}
-      className="flex flex-col"
+      onDragEnter={handleDragEnter}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+      className={`relative flex h-screen w-full flex-col overflow-hidden text-slate-900 transition-colors duration-200 dark:text-slate-100 ${
+        theme === "dark"
+          ? "bg-[linear-gradient(160deg,_#151923_0%,_#0d111a_100%)]"
+          : "bg-[linear-gradient(160deg,_#f8fafc_0%,_#edf2f7_100%)]"
+      }`}
     >
       <TitleBar
         inTauri={false}
@@ -831,147 +839,7 @@ export function App() {
         onClose={() => void closeWidgetWindow()}
       />
 
-      <main className="w-full">
-        <div
-          className={
-            expanded
-              ? "flex w-full flex-row items-stretch"
-              : "flex w-full flex-col"
-          }
-        >
-          {/* Lewy / główny panel dzienny */}
-          <div
-            className={`flex flex-col gap-2.5 p-3 ${
-              expanded ? "w-[356px] shrink-0" : "w-full"
-            }`}
-          >
-            <TodayCard
-              meta={schedule.meta}
-              selectedTrainer={activeTrainer}
-              dayEntry={currentDay}
-              dayIndex={safeDayIndex}
-              totalDays={schedule.days.length}
-              shift={currentShift}
-              originalShift={originalShift}
-              override={currentOverride}
-              onPrevDay={handlePrevDay}
-              onNextDay={handleNextDay}
-              onSliderChange={handleSliderChange}
-              onAddDefaultShift={handleAddDefaultShift}
-              onRestoreDay={handleRestoreDay}
-              onOpenEditor={() => setEditorOpen(true)}
-            />
-
-            <CoworkersTimeline
-              dayEntry={currentDay}
-              selectedTrainer={activeTrainer}
-              trainerNames={trainerNames}
-              overrides={overrides}
-            />
-
-            <UpcomingStrip
-              monthNumber={schedule.meta.monthNumber}
-              days={schedule.days}
-              currentIndex={safeDayIndex}
-              selectedTrainer={activeTrainer}
-              overrides={overrides}
-              onSelectDayIndex={setDayIndex}
-            />
-
-            <FooterStats
-              meta={schedule.meta}
-              isCustomData={isCustomData}
-              workedHours={workedHours}
-              baseHours={baseTrainerSummary.totalHours}
-              totalHours={effectiveStats.totalHours}
-              monthDeltaHours={effectiveStats.deltaHours}
-              daysOff={effectiveStats.daysOff}
-              nextSaturday={nextSaturday}
-              onJumpToDay={handleJumpToDayNumber}
-              onResetSchedule={handleResetSchedule}
-            />
-
-            <SalaryCard
-              meta={schedule.meta}
-              baseHours={baseTrainerSummary.totalHours}
-              totalHours={effectiveStats.totalHours}
-              config={activeSalaryConfig}
-              hidden={salaryHidden}
-              onToggleHidden={handleToggleSalaryHidden}
-              onOpenSettings={() => setSalaryModalOpen(true)}
-            />
-          </div>
-
-          {/* Prawy panel: widok miesiąca skalowany razem z widgetem */}
-          {expanded && (
-            <MonthView
-              inTauri={false}
-              meta={schedule.meta}
-              days={schedule.days}
-              selectedIndex={safeDayIndex}
-              selectedTrainer={activeTrainer}
-              trainerSummary={effectiveTrainerSummary}
-              monthDeltaHours={effectiveStats.deltaHours}
-              overrides={overrides}
-              onSelectDayIndex={setDayIndex}
-            />
-          )}
-        </div>
-      </main>
-    </div>
-  );
-
-  const browserWidget = (
-    <div
-      onDragEnter={handleDragEnter}
-      onDragOver={handleDragOver}
-      onDragLeave={handleDragLeave}
-      onDrop={handleDrop}
-      className={`relative flex h-screen w-screen flex-col items-center justify-start text-slate-900 transition-colors duration-200 dark:text-slate-100 ${
-        viewportScale.needsScroll ? "overflow-auto" : "overflow-hidden"
-      } ${
-        theme === "dark"
-          ? "bg-[linear-gradient(160deg,_#151923_0%,_#0d111a_100%)]"
-          : "bg-[linear-gradient(160deg,_#f8fafc_0%,_#edf2f7_100%)]"
-      }`}
-    >
-      {viewportScale.supportsZoom ? (
-        <div
-          id="widget-scale-stage"
-          data-viewport-scale={viewportScale.scale}
-          style={
-            viewportScale.scale < 0.999
-              ? { zoom: viewportScale.scale }
-              : undefined
-          }
-          className="shrink-0"
-        >
-          {browserContent}
-        </div>
-      ) : (
-        <div
-          id="widget-scale-stage"
-          data-viewport-scale={viewportScale.scale}
-          style={{
-            width: `${viewportScale.baseWidth * viewportScale.scale}px`,
-            height:
-              viewportScale.naturalHeight > 0
-                ? `${viewportScale.naturalHeight * viewportScale.scale}px`
-                : undefined,
-          }}
-          className="relative shrink-0"
-        >
-          <div
-            style={{
-              width: `${viewportScale.baseWidth}px`,
-              transform: `scale(${viewportScale.scale})`,
-              transformOrigin: "top left",
-            }}
-          >
-            {browserContent}
-          </div>
-        </div>
-      )}
+      {mainPanels}
 
       {editorModal}
       {salaryModal}

@@ -14,7 +14,6 @@ interface SalaryModalProps {
   selectedTrainer: string;
   totalHours: number;
   config: PersonSalaryConfig;
-  scale?: number;
   onSave: (next: PersonSalaryConfig) => void;
   onClose: () => void;
 }
@@ -29,7 +28,6 @@ export function SalaryModal({
   selectedTrainer,
   totalHours,
   config,
-  scale = 1,
   onSave,
   onClose,
 }: SalaryModalProps) {
@@ -77,8 +75,6 @@ export function SalaryModal({
     });
   };
 
-  const modalZoom = Math.max(0.55, Math.min(1, scale));
-
   return (
     <div
       ref={backdropRef}
@@ -94,18 +90,20 @@ export function SalaryModal({
       <form
         id="salary-modal-form"
         onSubmit={handleSubmit}
-        style={modalZoom < 0.999 ? { zoom: modalZoom } : undefined}
-        className="w-full max-w-[332px] max-h-full overflow-y-auto rounded-2xl border border-slate-900/12 bg-white/95 shadow-2xl backdrop-blur-2xl dark:border-white/12 dark:bg-slate-900/95"
+        className="w-full max-w-[min(340px,92vw)] max-h-[92vh] overflow-y-auto rounded-2xl border border-slate-900/12 bg-white/95 shadow-2xl backdrop-blur-2xl dark:border-white/12 dark:bg-slate-900/95"
       >
         {/* Nagłówek */}
-        <div className="flex items-center justify-between border-b border-slate-900/[0.08] px-3.5 py-2.5 dark:border-white/[0.08]">
+        <div
+          style={{ padding: "var(--pad-card)" }}
+          className="flex items-center justify-between gap-2 border-b border-slate-900/[0.08] dark:border-white/[0.08]"
+        >
           <div className="flex min-w-0 items-center gap-2">
-            <Wallet className="h-4 w-4 shrink-0 text-emerald-500 dark:text-emerald-400" />
+            <Wallet className="h-[var(--icon-sz)] w-[var(--icon-sz)] shrink-0 text-emerald-500 dark:text-emerald-400" />
             <div className="min-w-0">
-              <h2 className="truncate text-xs font-bold text-slate-900 dark:text-white">
+              <h2 className="truncate text-[length:var(--text-sm)] font-bold text-slate-900 dark:text-white">
                 Stawka i premia
               </h2>
-              <p className="truncate text-[10px] text-slate-500 dark:text-slate-400">
+              <p className="truncate text-[length:var(--text-2xs)] text-slate-500 dark:text-slate-400">
                 {selectedTrainer} • {meta.month} {meta.year}
               </p>
             </div>
@@ -115,16 +113,19 @@ export function SalaryModal({
             type="button"
             onClick={onClose}
             title="Zamknij"
-            className="flex h-6 w-6 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-900/[0.06] hover:text-slate-700 dark:hover:bg-white/[0.08] dark:hover:text-slate-100"
+            className="flex h-[var(--btn-sz)] w-[var(--btn-sz)] shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-900/[0.06] hover:text-slate-700 dark:hover:bg-white/[0.08] dark:hover:text-slate-100"
           >
-            <X className="h-3.5 w-3.5" />
+            <X className="h-[var(--icon-sz)] w-[var(--icon-sz)]" />
           </button>
         </div>
 
         {/* Pola formularza */}
-        <div className="space-y-3 px-3.5 py-3">
+        <div
+          style={{ padding: "var(--pad-card)", gap: "var(--gap-main)" }}
+          className="flex flex-col"
+        >
           <label className="block">
-            <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <span className="mb-1 block text-[length:var(--text-2xs)] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Stawka za godzinę (zł)
             </span>
             <input
@@ -135,12 +136,12 @@ export function SalaryModal({
               value={hourlyDraft}
               onChange={(e) => setHourlyDraft(e.target.value)}
               placeholder="np. 40"
-              className="w-full rounded-lg border border-slate-900/12 bg-white px-2.5 py-1.5 text-xs font-semibold tabular-nums text-slate-900 placeholder:text-slate-400 outline-none focus:border-sky-500 dark:border-white/12 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-sky-400"
+              className="w-full rounded-lg border border-slate-900/12 bg-white px-2.5 py-1.5 text-[length:var(--text-sm)] font-semibold tabular-nums text-slate-900 placeholder:text-slate-400 outline-none focus:border-sky-500 dark:border-white/12 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-sky-400"
             />
           </label>
 
           <label className="block">
-            <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <span className="mb-1 block text-[length:var(--text-2xs)] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Premia w tym miesiącu (zł)
             </span>
             <input
@@ -150,18 +151,18 @@ export function SalaryModal({
               value={bonusDraft}
               onChange={(e) => setBonusDraft(e.target.value)}
               placeholder="0"
-              className="w-full rounded-lg border border-slate-900/12 bg-white px-2.5 py-1.5 text-xs font-semibold tabular-nums text-slate-900 placeholder:text-slate-400 outline-none focus:border-sky-500 dark:border-white/12 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-sky-400"
+              className="w-full rounded-lg border border-slate-900/12 bg-white px-2.5 py-1.5 text-[length:var(--text-sm)] font-semibold tabular-nums text-slate-900 placeholder:text-slate-400 outline-none focus:border-sky-500 dark:border-white/12 dark:bg-slate-800 dark:text-white dark:placeholder:text-slate-500 dark:focus:border-sky-400"
             />
           </label>
 
           {/* Podgląd wyliczenia */}
-          <div className="flex items-center justify-between rounded-xl border border-slate-900/[0.07] bg-slate-900/[0.03] px-3 py-2 text-[11px] dark:border-white/[0.07] dark:bg-white/[0.04]">
-            <span className="text-slate-500 dark:text-slate-400">
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-900/[0.07] bg-slate-900/[0.03] px-3 py-1.5 text-[length:var(--text-xs)] dark:border-white/[0.07] dark:bg-white/[0.04]">
+            <span className="truncate text-slate-500 dark:text-slate-400">
               Podgląd ({formatHours(totalHours)} h)
             </span>
             <strong
               id="salary-modal-preview"
-              className="font-bold tabular-nums text-slate-900 dark:text-white"
+              className="shrink-0 font-bold tabular-nums text-slate-900 dark:text-white"
             >
               {formatPLN(previewTotal)}
             </strong>
@@ -169,19 +170,22 @@ export function SalaryModal({
         </div>
 
         {/* Przyciski akcji */}
-        <div className="flex items-center justify-end gap-2 border-t border-slate-900/[0.08] px-3.5 py-2.5 dark:border-white/[0.08]">
+        <div
+          style={{ padding: "var(--pad-card)" }}
+          className="flex items-center justify-end gap-2 border-t border-slate-900/[0.08] dark:border-white/[0.08]"
+        >
           <button
             id="btn-cancel-salary-modal"
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-slate-900/10 bg-slate-900/[0.03] px-3 py-1.5 text-[11px] font-semibold text-slate-600 transition-colors hover:bg-slate-900/[0.07] dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-300 dark:hover:bg-white/[0.1]"
+            className="rounded-lg border border-slate-900/10 bg-slate-900/[0.03] px-3 py-1.5 text-[length:var(--text-xs)] font-semibold text-slate-600 transition-colors hover:bg-slate-900/[0.07] dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-300 dark:hover:bg-white/[0.1]"
           >
             Anuluj
           </button>
           <button
             id="btn-save-salary-modal"
             type="submit"
-            className="rounded-lg bg-sky-500 px-3.5 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-sky-600 dark:bg-sky-400 dark:text-slate-950 dark:hover:bg-sky-300"
+            className="rounded-lg bg-sky-500 px-3.5 py-1.5 text-[length:var(--text-xs)] font-semibold text-white transition-colors hover:bg-sky-600 dark:bg-sky-400 dark:text-slate-950 dark:hover:bg-sky-300"
           >
             Zapisz
           </button>

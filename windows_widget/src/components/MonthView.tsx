@@ -32,7 +32,6 @@ const WEEKDAY_HEADERS = ["Pn", "Wt", "Śr", "Cz", "Pt", "So", "Nd"];
 const MAX_STATIONS = 6;
 
 export function MonthView({
-  inTauri = false,
   meta,
   days,
   selectedIndex,
@@ -84,29 +83,26 @@ export function MonthView({
   return (
     <aside
       aria-label="Widok miesiąca"
-      className={
-        inTauri
-          ? "flex h-full flex-1 flex-col border-l border-slate-900/[0.07] p-3.5 dark:border-white/[0.07]"
-          : "flex min-w-0 flex-1 flex-col border-l border-slate-900/[0.07] p-3.5 dark:border-white/[0.07]"
-      }
+      style={{ padding: "var(--pad-shell)" }}
+      className="flex h-full min-h-0 min-w-0 flex-1 flex-col gap-[var(--gap-sm)] border-t border-slate-900/[0.07] min-[620px]:border-t-0 min-[620px]:border-l dark:border-white/[0.07]"
     >
       {/* Nagłówek widoku miesiąca */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Calendar className="h-4 w-4 text-sky-500 dark:text-sky-400" />
-          <h2 className="text-[13px] font-bold tracking-tight text-slate-900 sm:text-[14px] dark:text-white">
+      <div className="flex shrink-0 items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <Calendar className="h-[var(--icon-sz)] w-[var(--icon-sz)] shrink-0 text-sky-500 dark:text-sky-400" />
+          <h2 className="truncate whitespace-nowrap text-[length:var(--text-base)] font-bold tracking-tight text-slate-900 dark:text-white">
             {meta.month} {meta.year}
           </h2>
         </div>
 
-        <div className="flex items-center gap-1.5 text-[10px] font-medium tabular-nums text-slate-500 dark:text-slate-400">
-          <span className="rounded-md bg-slate-900/[0.05] px-1.5 py-0.5 dark:bg-white/[0.06]">
+        <div className="flex shrink-0 items-center gap-1 text-[length:var(--text-2xs)] font-medium tabular-nums text-slate-500 dark:text-slate-400">
+          <span className="whitespace-nowrap rounded-md bg-slate-900/[0.05] px-1.5 py-0.5 dark:bg-white/[0.06]">
             {trainerSummary.workingDays} pracy
           </span>
-          <span className="rounded-md bg-slate-900/[0.05] px-1.5 py-0.5 dark:bg-white/[0.06]">
+          <span className="whitespace-nowrap rounded-md bg-slate-900/[0.05] px-1.5 py-0.5 dark:bg-white/[0.06]">
             {trainerSummary.daysOff} wolnych
           </span>
-          <span className="rounded-md bg-sky-500/12 px-1.5 py-0.5 font-semibold text-sky-700 dark:bg-sky-400/15 dark:text-sky-300">
+          <span className="whitespace-nowrap rounded-md bg-sky-500/12 px-1.5 py-0.5 font-semibold text-sky-700 dark:bg-sky-400/15 dark:text-sky-300">
             {formatHours(trainerSummary.totalHours)}h
             {deltaLabel ? ` (${deltaLabel})` : ""}
           </span>
@@ -114,35 +110,35 @@ export function MonthView({
       </div>
 
       {/* Legenda zmian */}
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1 text-[9.5px] text-slate-500 sm:text-[10.5px] dark:text-slate-400">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[length:var(--text-2xs)] text-slate-500 dark:text-slate-400">
         <span className="flex items-center gap-1 whitespace-nowrap">
-          <span className="h-2 w-2 rounded-full bg-sky-500 dark:bg-sky-400" />
+          <span className="h-1.5 w-1.5 rounded-full bg-sky-500 dark:bg-sky-400" />
           I zm. (8-16)
         </span>
         <span className="flex items-center gap-1 whitespace-nowrap">
-          <span className="h-2 w-2 rounded-full bg-amber-500 dark:bg-amber-400" />
+          <span className="h-1.5 w-1.5 rounded-full bg-amber-500 dark:bg-amber-400" />
           II zm. (15-21)
         </span>
         <span className="flex items-center gap-1 whitespace-nowrap">
-          <span className="h-2 w-2 rounded-full bg-cyan-500 dark:bg-cyan-400" />
+          <span className="h-1.5 w-1.5 rounded-full bg-cyan-500 dark:bg-cyan-400" />
           I+II (8-21)
         </span>
         <span className="flex items-center gap-1 whitespace-nowrap">
-          <span className="h-2 w-2 rounded-full bg-emerald-500 dark:bg-emerald-400" />
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400" />
           Sob. (8-20)
         </span>
         <span className="flex items-center gap-1 whitespace-nowrap">
-          <span className="h-2 w-2 rounded-full bg-slate-400 dark:bg-slate-600" />
+          <span className="h-1.5 w-1.5 rounded-full bg-slate-400 dark:bg-slate-600" />
           Wolne
         </span>
       </div>
 
       {/* Nagłówki dni tygodnia */}
-      <div className="mt-2.5 grid grid-cols-7 gap-1 sm:gap-1.5 text-center">
+      <div className="grid shrink-0 grid-cols-7 gap-[var(--gap-sm)] text-center">
         {WEEKDAY_HEADERS.map((wd, idx) => (
           <div
             key={wd}
-            className={`text-[10px] font-semibold uppercase tracking-wider ${
+            className={`text-[length:var(--text-2xs)] font-semibold uppercase tracking-wider ${
               idx >= 5
                 ? "text-slate-400 dark:text-slate-500"
                 : "text-slate-500 dark:text-slate-400"
@@ -153,14 +149,12 @@ export function MonthView({
         ))}
       </div>
 
-      {/* Siatka dni wybranego miesiąca */}
+      {/* Siatka dni wybranego miesiąca — 100% elastyczna wysokość bez sztywnego min-h */}
       <div
-        className={`mt-1.5 grid flex-1 grid-cols-7 ${rowGridClass} ${
-          inTauri ? "gap-1.5" : "gap-1 sm:gap-1.5 lg:gap-2"
-        }`}
+        className={`grid min-h-0 min-w-0 flex-1 grid-cols-7 ${rowGridClass} gap-[var(--gap-sm)]`}
       >
         {Array.from({ length: leadingEmpty }).map((_, idx) => (
-          <div key={`pad-${idx}`} className="rounded-lg" />
+          <div key={`pad-${idx}`} className="min-h-0 min-w-0 rounded-lg" />
         ))}
 
         {days.map((entry, idx) => {
@@ -195,11 +189,10 @@ export function MonthView({
               data-overridden={override ? "true" : undefined}
               onClick={() => onSelectDayIndex(idx)}
               title={tooltipParts.join(" | ")}
-              className={`group relative flex flex-col items-center justify-between rounded-lg border transition-all ${
-                inTauri
-                  ? "px-1 py-1.5"
-                  : "min-h-[46px] px-1 py-1.5 sm:min-h-[54px] sm:px-2 sm:py-2"
-              } ${
+              style={{
+                padding: "clamp(2px, 0.55vh, 7px) clamp(2px, 0.5vw, 7px)",
+              }}
+              className={`group relative flex min-h-0 min-w-0 flex-col items-center justify-between overflow-hidden rounded-lg border transition-colors ${
                 isSelected
                   ? "border-sky-500 bg-sky-500/15 ring-2 ring-sky-500/35 dark:border-sky-400 dark:bg-sky-400/20 dark:ring-sky-400/30"
                   : override
@@ -207,9 +200,9 @@ export function MonthView({
                   : `border-slate-900/[0.06] hover:border-slate-900/20 dark:border-white/[0.07] dark:hover:border-white/20 ${style.cellBg}`
               }`}
             >
-              <div className="flex w-full items-center justify-between px-0.5">
+              <div className="flex w-full min-w-0 items-center justify-between px-0.5">
                 <span
-                  className={`text-[11px] font-bold leading-none tabular-nums sm:text-[12px] ${
+                  className={`text-[length:var(--text-xs)] font-bold leading-none tabular-nums ${
                     isSelected
                       ? "text-sky-700 dark:text-sky-200"
                       : entry.isWeekend
@@ -219,7 +212,7 @@ export function MonthView({
                 >
                   {entry.day}
                 </span>
-                <span className="flex items-center gap-0.5">
+                <span className="flex shrink-0 items-center gap-0.5">
                   {override && (
                     <span
                       className="h-1.5 w-1.5 rounded-full bg-amber-500 ring-1 ring-white/50 dark:bg-amber-400 dark:ring-slate-900"
@@ -231,7 +224,7 @@ export function MonthView({
               </div>
 
               <span
-                className={`mt-1 max-w-full truncate text-[9px] font-semibold leading-none tabular-nums sm:text-[10px] ${
+                className={`max-w-full truncate whitespace-nowrap text-[length:var(--text-2xs)] font-semibold leading-none tabular-nums ${
                   isSelected
                     ? "text-sky-800 dark:text-white"
                     : style.cellText
@@ -245,25 +238,30 @@ export function MonthView({
       </div>
 
       {/* Podsumowanie wolnych stanowisk */}
-      <div className="glass-card mt-2.5 rounded-xl px-3 py-2.5">
+      <div
+        style={{ padding: "var(--pad-card)" }}
+        className="glass-card shrink-0 min-w-0 rounded-xl"
+      >
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200">
-            <Building2 className="h-3.5 w-3.5 text-sky-500 dark:text-sky-400" />
-            <span>
+          <div className="flex min-w-0 items-center gap-1.5 text-[length:var(--text-xs)] font-semibold text-slate-700 dark:text-slate-200">
+            <Building2 className="h-[var(--icon-sz)] w-[var(--icon-sz)] shrink-0 text-sky-500 dark:text-sky-400" />
+            <span className="truncate whitespace-nowrap">
               Wolne stanowiska • {selectedDay.day} {shortMonth}
             </span>
           </div>
-          <span className="text-[10px] tabular-nums text-slate-400 dark:text-slate-500">
+          <span className="shrink-0 whitespace-nowrap text-[length:var(--text-2xs)] tabular-nums text-slate-400 dark:text-slate-500">
             śr. rob.: {avgMorning} / {avgEvening}
           </span>
         </div>
 
-        <div className="mt-2 grid grid-cols-2 gap-2.5">
+        <div className="mt-[var(--gap-sm)] grid grid-cols-2 gap-2.5">
           {/* Blok 8-16 */}
-          <div>
-            <div className="flex items-center justify-between text-[10.5px]">
-              <span className="text-slate-500 dark:text-slate-400">Blok 8–16</span>
-              <span className="font-bold tabular-nums text-slate-800 dark:text-slate-100">
+          <div className="min-w-0">
+            <div className="flex items-center justify-between text-[length:var(--text-2xs)]">
+              <span className="truncate whitespace-nowrap text-slate-500 dark:text-slate-400">
+                Blok 8–16
+              </span>
+              <span className="shrink-0 whitespace-nowrap font-bold tabular-nums text-slate-800 dark:text-slate-100">
                 {selectedDay.freeStations.morning8_16} / {MAX_STATIONS}
               </span>
             </div>
@@ -279,16 +277,18 @@ export function MonthView({
                 />
               ))}
             </div>
-            <div className="mt-1 text-[9.5px] tabular-nums text-slate-400 dark:text-slate-500">
+            <div className="compact-hide-sub mt-1 truncate whitespace-nowrap text-[length:var(--text-2xs)] tabular-nums text-slate-400 dark:text-slate-500">
               Min. w mies.: {minMorning} wolnych
             </div>
           </div>
 
           {/* Blok 15-22 */}
-          <div>
-            <div className="flex items-center justify-between text-[10.5px]">
-              <span className="text-slate-500 dark:text-slate-400">Blok 15–22</span>
-              <span className="font-bold tabular-nums text-slate-800 dark:text-slate-100">
+          <div className="min-w-0">
+            <div className="flex items-center justify-between text-[length:var(--text-2xs)]">
+              <span className="truncate whitespace-nowrap text-slate-500 dark:text-slate-400">
+                Blok 15–22
+              </span>
+              <span className="shrink-0 whitespace-nowrap font-bold tabular-nums text-slate-800 dark:text-slate-100">
                 {selectedDay.freeStations.evening15_22} / {MAX_STATIONS}
               </span>
             </div>
@@ -304,7 +304,7 @@ export function MonthView({
                 />
               ))}
             </div>
-            <div className="mt-1 text-[9.5px] tabular-nums text-slate-400 dark:text-slate-500">
+            <div className="compact-hide-sub mt-1 truncate whitespace-nowrap text-[length:var(--text-2xs)] tabular-nums text-slate-400 dark:text-slate-500">
               Min. w mies.: {minEvening} wolnych
             </div>
           </div>

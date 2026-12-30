@@ -43,46 +43,49 @@ export function CoworkersTimeline({
   return (
     <section
       aria-label="Współpracownicy tego dnia"
-      className="glass-card flex flex-col rounded-xl px-3 py-2"
+      style={{ padding: "var(--pad-card)" }}
+      className="glass-card flex min-h-0 min-w-0 flex-1 flex-col justify-between rounded-xl"
     >
       {/* Nagłówek + stały zakres osi */}
-      <div className="mb-1 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
-          <Users className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
-          <h2 className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-            Współpracownicy
-          </h2>
+      <div className="shrink-0">
+        <div className="mb-0.5 flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <Users className="h-[var(--icon-sz)] w-[var(--icon-sz)] shrink-0 text-slate-500 dark:text-slate-400" />
+            <h2 className="truncate whitespace-nowrap text-[length:var(--text-xs)] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              Współpracownicy
+            </h2>
+          </div>
+
+          <span className="shrink-0 whitespace-nowrap text-[length:var(--text-2xs)] font-medium tabular-nums text-slate-400 dark:text-slate-500">
+            Oś 07:00–22:00
+          </span>
         </div>
 
-        <span className="text-[9.5px] font-medium tabular-nums text-slate-400 dark:text-slate-500">
-          Oś 07:00–22:00
-        </span>
+        {/* Sztywna skala godzinowa 07:00 – 22:00 (15h = 100%) */}
+        <div className="relative mb-[var(--gap-sm)] h-[clamp(10px,1.5vh,13px)] w-full">
+          {AXIS_TICKS.map((hour, idx) => {
+            const pct = toFixedAxisPercent(hour);
+            const alignClass =
+              idx === 0
+                ? "translate-x-0"
+                : idx === AXIS_TICKS.length - 1
+                ? "-translate-x-full"
+                : "-translate-x-1/2";
+            return (
+              <span
+                key={hour}
+                style={{ left: `${pct}%` }}
+                className={`absolute top-0 whitespace-nowrap text-[length:var(--text-2xs)] font-medium leading-none tabular-nums text-slate-400 dark:text-slate-500 ${alignClass}`}
+              >
+                {String(hour).padStart(2, "0")}:00
+              </span>
+            );
+          })}
+        </div>
       </div>
 
-      {/* Sztywna skala godzinowa 07:00 – 22:00 (15h = 100%) */}
-      <div className="relative mb-1 h-3 w-full">
-        {AXIS_TICKS.map((hour, idx) => {
-          const pct = toFixedAxisPercent(hour);
-          const alignClass =
-            idx === 0
-              ? "translate-x-0"
-              : idx === AXIS_TICKS.length - 1
-              ? "-translate-x-full"
-              : "-translate-x-1/2";
-          return (
-            <span
-              key={hour}
-              style={{ left: `${pct}%` }}
-              className={`absolute top-0 text-[9px] font-medium tabular-nums text-slate-400 dark:text-slate-500 ${alignClass}`}
-            >
-              {String(hour).padStart(2, "0")}:00
-            </span>
-          );
-        })}
-      </div>
-
-      {/* Lista 3 współpracowników — każdy pasek liczony WYŁĄCZNIE z jego własnych godzin */}
-      <div className="space-y-2">
+      {/* Lista 3 współpracowników — elastyczne wiersze, każdy pasek liczony WYŁĄCZNIE z jego własnych godzin */}
+      <div className="flex min-h-0 flex-1 flex-col justify-evenly gap-[var(--gap-sm)]">
         {coworkerEntries.map(({ colleague, shift }) => {
           const style = getShiftStyle(shift.type);
 
@@ -111,15 +114,15 @@ export function CoworkersTimeline({
               key={colleague}
               data-colleague={colleague}
               data-colleague-shift={shiftHoursText}
-              className="space-y-1"
+              className="flex min-h-0 min-w-0 flex-col justify-center gap-0.5"
             >
-              <div className="flex items-center justify-between gap-2 text-[11px]">
+              <div className="flex items-center justify-between gap-2 text-[length:var(--text-xs)] leading-tight">
                 <div className="flex min-w-0 items-center gap-1.5">
                   <span
                     className={`h-1.5 w-1.5 shrink-0 rounded-full ${style.dot}`}
                   />
                   <span
-                    className="truncate font-medium text-slate-800 dark:text-slate-200"
+                    className="truncate whitespace-nowrap font-medium text-slate-800 dark:text-slate-200"
                     title={colleague}
                   >
                     {formatShortName(colleague)}
@@ -127,7 +130,7 @@ export function CoworkersTimeline({
                 </div>
 
                 <span
-                  className={`shrink-0 text-[10.5px] font-semibold tabular-nums ${
+                  className={`shrink-0 whitespace-nowrap text-[length:var(--text-xs)] font-semibold tabular-nums ${
                     shift.type === "off"
                       ? "text-slate-400 dark:text-slate-500"
                       : "text-slate-700 dark:text-slate-200"
@@ -138,7 +141,7 @@ export function CoworkersTimeline({
               </div>
 
               {/* Sztywny tor osi czasu 07:00 – 22:00 */}
-              <div className="relative h-2 w-full overflow-hidden rounded-full bg-slate-900/[0.07] dark:bg-white/[0.08]">
+              <div className="relative h-[var(--bar-h)] w-full shrink-0 overflow-hidden rounded-full bg-slate-900/[0.07] dark:bg-white/[0.08]">
                 {AXIS_TICKS.slice(1, -1).map((tick) => (
                   <span
                     key={tick}

@@ -14,7 +14,7 @@ import {
   X,
 } from "lucide-react";
 import type { ScheduleMeta, TrainerSummary } from "../types/schedule";
-import { getInitials } from "../utils/schedule";
+import { formatHours } from "../utils/schedule";
 import { startWindowDrag } from "../utils/window";
 
 interface TitleBarProps {
@@ -34,6 +34,15 @@ interface TitleBarProps {
   onToggleExpanded: () => void;
   onMinimize: () => void;
   onClose: () => void;
+}
+
+function getInitials(name: string): string {
+  return name
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? "")
+    .join("");
 }
 
 export function TitleBar({
@@ -108,7 +117,7 @@ export function TitleBar({
     <header
       data-tauri-drag-region={inTauri ? "" : undefined}
       onMouseDown={inTauri ? handleDragMouseDown : undefined}
-      className="relative z-30 flex h-10 shrink-0 items-center justify-between gap-1 border-b border-slate-900/[0.07] px-2.5 dark:border-white/[0.07]"
+      className="relative z-30 flex h-[var(--header-h)] w-full shrink-0 items-center justify-between gap-[var(--gap-sm)] border-b border-slate-900/[0.07] px-[var(--pad-card-x)] dark:border-white/[0.07]"
     >
       {/* Ukryty input dla wyboru pliku .xlsx */}
       <input
@@ -124,23 +133,23 @@ export function TitleBar({
       <div
         ref={dropdownRef}
         data-no-drag="true"
-        className="relative flex items-center"
+        className="relative flex min-w-0 items-center"
       >
         <button
           id="trainer-selector-btn"
           type="button"
           onClick={() => setMenuOpen((prev) => !prev)}
-          className="group flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-left transition-colors hover:bg-slate-900/[0.06] dark:hover:bg-white/[0.08]"
+          className="group flex min-w-0 items-center gap-1.5 rounded-lg px-1 py-0.5 text-left transition-colors hover:bg-slate-900/[0.06] dark:hover:bg-white/[0.08]"
           title="Wybierz trenera"
         >
-          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-sky-500/15 text-[10px] font-semibold text-sky-700 ring-1 ring-sky-500/25 dark:bg-sky-400/15 dark:text-sky-300 dark:ring-sky-400/25">
+          <span className="flex h-[clamp(18px,2.8vmin,22px)] w-[clamp(18px,2.8vmin,22px)] shrink-0 items-center justify-center rounded-md bg-sky-500/15 text-[length:var(--text-2xs)] font-semibold text-sky-700 ring-1 ring-sky-500/25 dark:bg-sky-400/15 dark:text-sky-300 dark:ring-sky-400/25">
             {getInitials(selectedTrainer)}
           </span>
-          <span className="max-w-[126px] truncate text-[12px] font-semibold tracking-tight text-slate-800 dark:text-slate-100">
+          <span className="truncate whitespace-nowrap text-[length:var(--text-sm)] font-semibold tracking-tight text-slate-800 dark:text-slate-100">
             {selectedTrainer}
           </span>
           <ChevronDown
-            className={`h-3.5 w-3.5 text-slate-500 transition-transform duration-150 dark:text-slate-400 ${
+            className={`h-[var(--icon-sz)] w-[var(--icon-sz)] shrink-0 text-slate-500 transition-transform duration-150 dark:text-slate-400 ${
               menuOpen ? "rotate-180" : ""
             }`}
           />
@@ -150,9 +159,9 @@ export function TitleBar({
           <div
             role="listbox"
             aria-label="Wybór trenera"
-            className="absolute left-0 top-full mt-1.5 w-56 overflow-hidden rounded-xl border border-slate-900/10 bg-white/95 p-1 shadow-xl backdrop-blur-2xl dark:border-white/10 dark:bg-slate-900/95"
+            className="absolute left-0 top-full mt-1.5 w-56 max-w-[85vw] overflow-hidden rounded-xl border border-slate-900/10 bg-white/95 p-1 shadow-xl backdrop-blur-2xl dark:border-white/10 dark:bg-slate-900/95"
           >
-            <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            <div className="px-2 py-1 text-[length:var(--text-2xs)] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
               Trenerzy • {meta.month} {meta.year}
             </div>
             {trainers.map((t) => {
@@ -167,29 +176,27 @@ export function TitleBar({
                     onSelectTrainer(t.name);
                     setMenuOpen(false);
                   }}
-                  className={`flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs transition-colors ${
+                  className={`flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-[length:var(--text-sm)] transition-colors ${
                     active
                       ? "bg-sky-500/12 font-semibold text-sky-700 dark:bg-sky-400/15 dark:text-sky-300"
                       : "text-slate-700 hover:bg-slate-900/[0.05] dark:text-slate-200 dark:hover:bg-white/[0.06]"
                   }`}
                 >
-                  <span className="flex items-center gap-2 truncate">
+                  <span className="flex min-w-0 items-center gap-2">
                     <span
                       className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[10px] font-semibold ${
                         active
                           ? "bg-sky-500 text-white dark:bg-sky-400 dark:text-slate-950"
-                          : "bg-slate-200/80 text-slate-600 dark:bg-white/10 dark:text-slate-300"
+                          : "bg-slate-900/[0.06] text-slate-600 dark:bg-white/[0.08] dark:text-slate-300"
                       }`}
                     >
                       {getInitials(t.name)}
                     </span>
                     <span className="truncate">{t.name}</span>
                   </span>
-                  <span className="ml-2 flex items-center gap-1.5 text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
-                    {t.totalHours}h
-                    {active && (
-                      <Check className="h-3.5 w-3.5 text-sky-500 dark:text-sky-400" />
-                    )}
+                  <span className="ml-2 flex shrink-0 items-center gap-1.5 text-[length:var(--text-2xs)] text-slate-400 dark:text-slate-500">
+                    <span>{formatHours(t.totalHours)}h</span>
+                    {active && <Check className="h-3.5 w-3.5 text-sky-500" />}
                   </span>
                 </button>
               );
@@ -198,21 +205,16 @@ export function TitleBar({
         )}
       </div>
 
-      {/* Środek: uchwyt przeciągania (Tauri) lub wskaźnik miesiąca (przeglądarka) */}
-      {inTauri ? (
-        <div
-          data-tauri-drag-region
-          className="flex flex-1 cursor-grab items-center justify-center self-stretch active:cursor-grabbing"
-          title="Przeciągnij okno"
-        >
-          <span className="h-1 w-7 rounded-full bg-slate-900/10 dark:bg-white/10" />
-        </div>
-      ) : (
-        <div className="flex min-w-0 flex-1 items-center justify-center gap-1">
+      {/* Środek: wskaźnik aktualnego miesiąca */}
+      {!inTauri && (
+        <div className="hidden min-w-0 items-center justify-center min-[360px]:flex">
           <span
-            id="active-month-badge"
-            title={`Źródło: ${meta.sourceFile}`}
-            className="inline-flex items-center gap-1.5 truncate rounded-md px-1.5 py-0.5 text-[10.5px] font-medium tracking-tight text-slate-500 dark:text-slate-400"
+            title={
+              isCustomData
+                ? `Wczytany własny plik: ${meta.sourceFile}`
+                : `Domyślny grafik: ${meta.month} ${meta.year}`
+            }
+            className="inline-flex max-w-full items-center gap-1.5 truncate whitespace-nowrap text-[length:var(--text-xs)] font-medium text-slate-500 dark:text-slate-400"
           >
             {isCustomData && (
               <span
@@ -234,9 +236,9 @@ export function TitleBar({
           type="button"
           onClick={() => fileInputRef.current?.click()}
           title="Wczytaj grafik z pliku Excel (.xlsx) lub upuść plik na okno"
-          className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-900/[0.06] hover:text-sky-600 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-sky-300"
+          className="flex h-[var(--btn-sz)] w-[var(--btn-sz)] items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-900/[0.06] hover:text-sky-600 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-sky-300"
         >
-          <Upload className="h-3.5 w-3.5" />
+          <Upload className="h-[var(--icon-sz)] w-[var(--icon-sz)]" />
         </button>
 
         {isCustomData && (
@@ -245,9 +247,9 @@ export function TitleBar({
             type="button"
             onClick={onResetSchedule}
             title="Przywróć domyślny grafik wbudowany w plik"
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-amber-600 transition-colors hover:bg-amber-500/12 dark:text-amber-400 dark:hover:bg-amber-400/15"
+            className="flex h-[var(--btn-sz)] w-[var(--btn-sz)] items-center justify-center rounded-lg text-amber-600 transition-colors hover:bg-amber-500/12 dark:text-amber-400 dark:hover:bg-amber-400/15"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
+            <RotateCcw className="h-[var(--icon-sz)] w-[var(--icon-sz)]" />
           </button>
         )}
 
@@ -257,16 +259,16 @@ export function TitleBar({
           onClick={onToggleAlwaysOnTop}
           title={pinTitle}
           aria-pressed={alwaysOnTop}
-          className={`flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${
+          className={`flex h-[var(--btn-sz)] w-[var(--btn-sz)] items-center justify-center rounded-lg transition-colors ${
             alwaysOnTop
               ? "bg-sky-500/15 text-sky-600 ring-1 ring-sky-500/30 dark:bg-sky-400/20 dark:text-sky-300 dark:ring-sky-400/30"
               : "text-slate-500 hover:bg-slate-900/[0.06] hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-slate-100"
           }`}
         >
           {alwaysOnTop ? (
-            <PinOff className="h-3.5 w-3.5" />
+            <PinOff className="h-[var(--icon-sz)] w-[var(--icon-sz)]" />
           ) : (
-            <Pin className="h-3.5 w-3.5" />
+            <Pin className="h-[var(--icon-sz)] w-[var(--icon-sz)]" />
           )}
         </button>
 
@@ -279,12 +281,12 @@ export function TitleBar({
               ? "Przełącz na motyw jasny"
               : "Przełącz na motyw ciemny"
           }
-          className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-900/[0.06] hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-slate-100"
+          className="flex h-[var(--btn-sz)] w-[var(--btn-sz)] items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-900/[0.06] hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-slate-100"
         >
           {theme === "dark" ? (
-            <Sun className="h-3.5 w-3.5" />
+            <Sun className="h-[var(--icon-sz)] w-[var(--icon-sz)]" />
           ) : (
-            <Moon className="h-3.5 w-3.5" />
+            <Moon className="h-[var(--icon-sz)] w-[var(--icon-sz)]" />
           )}
         </button>
 
@@ -294,16 +296,16 @@ export function TitleBar({
           onClick={onToggleExpanded}
           title={expanded ? "Zwiń widok miesiąca" : "Rozwiń pełny widok miesiąca"}
           aria-pressed={expanded}
-          className={`flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${
+          className={`flex h-[var(--btn-sz)] w-[var(--btn-sz)] items-center justify-center rounded-lg transition-colors ${
             expanded
               ? "bg-sky-500/15 text-sky-600 ring-1 ring-sky-500/30 dark:bg-sky-400/20 dark:text-sky-300 dark:ring-sky-400/30"
               : "text-slate-500 hover:bg-slate-900/[0.06] hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-slate-100"
           }`}
         >
           {expanded ? (
-            <PanelRightClose className="h-3.5 w-3.5" />
+            <PanelRightClose className="h-[var(--icon-sz)] w-[var(--icon-sz)]" />
           ) : (
-            <CalendarDays className="h-3.5 w-3.5" />
+            <CalendarDays className="h-[var(--icon-sz)] w-[var(--icon-sz)]" />
           )}
         </button>
 
@@ -316,9 +318,9 @@ export function TitleBar({
               type="button"
               onClick={onMinimize}
               title="Minimalizuj"
-              className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-900/[0.06] hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-slate-100"
+              className="flex h-[var(--btn-sz)] w-[var(--btn-sz)] items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-900/[0.06] hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-slate-100"
             >
-              <Minus className="h-3.5 w-3.5" />
+              <Minus className="h-[var(--icon-sz)] w-[var(--icon-sz)]" />
             </button>
 
             <button
@@ -326,9 +328,9 @@ export function TitleBar({
               type="button"
               onClick={onClose}
               title="Zamknij"
-              className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-rose-500 hover:text-white dark:text-slate-400 dark:hover:bg-rose-500 dark:hover:text-white"
+              className="flex h-[var(--btn-sz)] w-[var(--btn-sz)] items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-rose-500 hover:text-white dark:text-slate-400 dark:hover:bg-rose-500 dark:hover:text-white"
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="h-[var(--icon-sz)] w-[var(--icon-sz)]" />
             </button>
           </>
         )}
