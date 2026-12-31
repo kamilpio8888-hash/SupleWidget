@@ -924,7 +924,8 @@ data class WidgetSettings(
     val waterDailyGoalMl: Int = 2500,
     val waterStepMl: Int = 250,
     val visualDueHighlightEnabled: Boolean = true,
-    val visualDueOnlyKnownTimeEnabled: Boolean = true
+    val visualDueOnlyKnownTimeEnabled: Boolean = true,
+    val experimentalLiquidGlassEnabled: Boolean = false
 ) {
     val reminderDeliveryMode: ReminderDeliveryMode
         get() = when {

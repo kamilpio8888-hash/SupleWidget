@@ -7,6 +7,7 @@ import android.graphics.Typeface
 import android.os.Build
 import android.text.Editable
 import android.text.InputType
+import android.text.Layout
 import android.text.TextUtils
 import android.text.TextWatcher
 import android.view.DragEvent
@@ -142,6 +143,7 @@ internal class DashboardCardsRenderer(
     // =========================================================================
 
     fun renderBentoSupplements(bentoGridContainer: LinearLayout, today: LocalDate) {
+        val previousPositions = UiMotionHelper.captureCardPositions(bentoGridContainer, CARD_TAG_PREFIX)
         bentoGridContainer.removeAllViews()
         val supplements = repo.getSupplements()
         val totalCount = supplements.size
@@ -206,6 +208,7 @@ internal class DashboardCardsRenderer(
             pair.forEachIndexed { colIdx, item ->
                 val globalIdx = rowIdx * 2 + colIdx
                 val card = buildBentoCard(bentoGridContainer, item, globalIdx, totalCount, today, pair.size == 1, colIdx == 0)
+                card.tag = "$CARD_TAG_PREFIX${item.id}"
                 row.addView(card)
             }
             bentoGridContainer.addView(row)
@@ -223,6 +226,13 @@ internal class DashboardCardsRenderer(
                 setTextColor(themedColor("#64748B"))
             })
         }
+
+        UiMotionHelper.animateCardsFromCapturedPositions(
+            container = bentoGridContainer,
+            previousPositions = previousPositions,
+            tagPrefix = CARD_TAG_PREFIX,
+            durationMs = UiMotionHelper.BENTO_REORDER_DURATION_MS
+        )
     }
 
     private fun renderOnboardingWelcomeCard(bentoGridContainer: LinearLayout) {
@@ -644,11 +654,13 @@ internal class DashboardCardsRenderer(
                             LinearLayout.LayoutParams.MATCH_PARENT,
                             LinearLayout.LayoutParams.WRAP_CONTENT
                         ).apply { topMargin = (4 * d).toInt() }
-                        text = linesText
+                        text = formatCardSubtitleClean(linesText)
                         textSize = 11f
                         setTextColor(if (isDone) themedColor("#A7F3D0") else themedColor("#CBD5E1"))
                         maxLines = 4
                         ellipsize = TextUtils.TruncateAt.END
+                        breakStrategy = Layout.BREAK_STRATEGY_SIMPLE
+                        hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_NONE
                     })
                 } else {
                     val expandBox = LinearLayout(activity).apply {
@@ -822,7 +834,8 @@ internal class DashboardCardsRenderer(
                         } else {
                             expandedBundleIds.add(item.id)
                         }
-                        HapticHelper.triggerClick(activity)
+                        AppHaptics.perform(it, HapticEvent.SUBTLE_TICK)
+                        UiMotionHelper.beginBoundsTransition(bentoGridContainer)
                         renderBentoSupplements(bentoGridContainer, today)
                     }
                 })
@@ -847,11 +860,13 @@ internal class DashboardCardsRenderer(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { topMargin = (4 * d).toInt() }
-                text = subLine1
+                text = formatCardSubtitleClean(subLine1)
                 textSize = 11.5f
                 setTextColor(if (isDone) themedColor("#A7F3D0") else themedColor("#CBD5E1"))
-                maxLines = 4
+                maxLines = 3
                 ellipsize = TextUtils.TruncateAt.END
+                breakStrategy = Layout.BREAK_STRATEGY_SIMPLE
+                hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_NONE
             })
             val productName = singleSub?.name?.trim().orEmpty()
             if (activeToday && productName.isNotBlank() && !productName.equals(item.name.trim(), ignoreCase = true)) {
@@ -860,11 +875,13 @@ internal class DashboardCardsRenderer(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
                     ).apply { topMargin = (3 * d).toInt() }
-                    text = productName
+                    text = formatCardSubtitleClean(productName)
                     textSize = 10.5f
                     setTextColor(themedColor("#94A3B8"))
-                    maxLines = 3
+                    maxLines = 2
                     ellipsize = TextUtils.TruncateAt.END
+                    breakStrategy = Layout.BREAK_STRATEGY_SIMPLE
+                    hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_NONE
                 })
             }
         }
@@ -1277,5 +1294,21 @@ internal class DashboardCardsRenderer(
         }
     }
 
+    companion object {
+        const val CARD_TAG_PREFIX = "sup_card_"
 
+        private val TRAILING_SINGLE_TOKEN_REGEX = Regex("(?<=\\S) (\\p{L})(?=\\s|$)")
+        private val NUMBER_UNIT_REGEX = Regex("(\\d) ([a-zA-Zµμ]{1,3})(?=\\s|\\)|$)")
+
+        /**
+         * Zapobiega spadaniu pojedynczych liter/cyfr (np. samotne „K” na końcu „WK DZIK Kreatyna Truskawka K”)
+         * lub krótkich jednostek („5 g”) jako wiszących znaków do nowej linii w wąskich kartach 2-kolumnowych.
+         */
+        fun formatCardSubtitleClean(raw: String): String {
+            val trimmed = raw.trim()
+            if (trimmed.isEmpty()) return trimmed
+            val withUnits = NUMBER_UNIT_REGEX.replace(trimmed, "$1\u00A0$2")
+            return TRAILING_SINGLE_TOKEN_REGEX.replace(withUnits, "\u00A0$1")
+        }
+    }
 }

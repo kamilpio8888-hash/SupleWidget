@@ -1598,7 +1598,8 @@ class SupplementRepository(context: Context) {
             waterDailyGoalMl = prefs.getInt(KEY_WATER_DAILY_GOAL_ML, 2500).coerceIn(1000, 5000),
             waterStepMl = prefs.getInt(KEY_WATER_STEP_ML, 250).coerceIn(100, 500),
             visualDueHighlightEnabled = prefs.getBoolean(KEY_VISUAL_DUE_HIGHLIGHT_ENABLED, true),
-            visualDueOnlyKnownTimeEnabled = prefs.getBoolean(KEY_VISUAL_DUE_ONLY_KNOWN_TIME, true)
+            visualDueOnlyKnownTimeEnabled = prefs.getBoolean(KEY_VISUAL_DUE_ONLY_KNOWN_TIME, true),
+            experimentalLiquidGlassEnabled = prefs.getBoolean(KEY_EXPERIMENTAL_LIQUID_GLASS, false)
         )
     }
 
@@ -1622,6 +1623,7 @@ class SupplementRepository(context: Context) {
             .putInt(KEY_WATER_STEP_ML, settings.waterStepMl.coerceIn(100, 500))
             .putBoolean(KEY_VISUAL_DUE_HIGHLIGHT_ENABLED, settings.visualDueHighlightEnabled)
             .putBoolean(KEY_VISUAL_DUE_ONLY_KNOWN_TIME, settings.visualDueOnlyKnownTimeEnabled)
+            .putBoolean(KEY_EXPERIMENTAL_LIQUID_GLASS, settings.experimentalLiquidGlassEnabled)
             .apply()
     }
 
@@ -1665,6 +1667,7 @@ class SupplementRepository(context: Context) {
             put("waterStepMl", settings.waterStepMl)
             put("visualDueHighlightEnabled", settings.visualDueHighlightEnabled)
             put("visualDueOnlyKnownTimeEnabled", settings.visualDueOnlyKnownTimeEnabled)
+            put("experimentalLiquidGlassEnabled", settings.experimentalLiquidGlassEnabled)
             put("bestStreak", getBestStreak())
         }
         root.put("settings", settingsObj)
@@ -1752,6 +1755,7 @@ class SupplementRepository(context: Context) {
                 editor.putInt(KEY_WATER_STEP_ML, s.optInt("waterStepMl", 250).coerceIn(100, 500))
                 editor.putBoolean(KEY_VISUAL_DUE_HIGHLIGHT_ENABLED, s.optBoolean("visualDueHighlightEnabled", true))
                 editor.putBoolean(KEY_VISUAL_DUE_ONLY_KNOWN_TIME, s.optBoolean("visualDueOnlyKnownTimeEnabled", true))
+                editor.putBoolean(KEY_EXPERIMENTAL_LIQUID_GLASS, s.optBoolean("experimentalLiquidGlassEnabled", false))
                 editor.putInt(KEY_BEST_STREAK, s.optInt("bestStreak", 0))
             }
 
@@ -2320,6 +2324,7 @@ class SupplementRepository(context: Context) {
         private const val KEY_WATER_STEP_ML = "water_step_ml"
         private const val KEY_VISUAL_DUE_HIGHLIGHT_ENABLED = "visual_due_highlight_enabled"
         private const val KEY_VISUAL_DUE_ONLY_KNOWN_TIME = "visual_due_only_known_time_enabled"
+        private const val KEY_EXPERIMENTAL_LIQUID_GLASS = "experimental_liquid_glass_enabled"
         private const val KEY_WIDGET_PENDING_RESET = "widget_pending_reset_v1"
         private const val KEY_WIDGET_UNDO_SNAPSHOT = "widget_undo_snapshot_v1"
         private const val KEY_BARCODE_CACHE = "barcode_local_cache_v1"

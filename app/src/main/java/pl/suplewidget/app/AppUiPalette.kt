@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.view.View
 import kotlin.math.max
 import kotlin.math.min
@@ -404,6 +405,45 @@ data class AppUiPalette(
             }
         }
 
+        private fun makeLightGlassSurface(
+            context: Context,
+            fillColor: Int,
+            strokeColor: Int,
+            sheenTopColor: Int,
+            radiusDimen: Int,
+            topOnly: Boolean
+        ): Drawable {
+            val d = context.resources.displayMetrics.density
+            val insetPx = (1 * d).toInt().coerceAtLeast(1)
+            val outerRadius = context.resources.getDimension(radiusDimen)
+            val innerRadius = (outerRadius - insetPx).coerceAtLeast(0f)
+
+            val base = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                setColor(fillColor)
+                setStroke(insetPx, strokeColor)
+                if (topOnly) {
+                    cornerRadii = floatArrayOf(outerRadius, outerRadius, outerRadius, outerRadius, 0f, 0f, 0f, 0f)
+                } else {
+                    cornerRadius = outerRadius
+                }
+            }
+            val topRimSheen = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(sheenTopColor, 0x18FFFFFF, 0x00FFFFFF)
+            ).apply {
+                shape = GradientDrawable.RECTANGLE
+                if (topOnly) {
+                    cornerRadii = floatArrayOf(innerRadius, innerRadius, innerRadius, innerRadius, 0f, 0f, 0f, 0f)
+                } else {
+                    cornerRadius = innerRadius
+                }
+            }
+            return LayerDrawable(arrayOf(base, topRimSheen)).apply {
+                setLayerInset(1, insetPx, insetPx, insetPx, insetPx)
+            }
+        }
+
         fun buildLightDrawable(context: Context, darkDrawableRes: Int, p: AppUiPalette = LIGHT): Drawable {
             return when (darkDrawableRes) {
                 R.drawable.bg_obsidian_panel,
@@ -463,20 +503,30 @@ data class AppUiPalette(
                     context, p.cardAccentBg, p.accentEmerald, strokeDp = 2f, radiusDimen = R.dimen.radius_card
                 )
 
-                R.drawable.bg_obsidian_dock -> makeRounded(
-                    context, p.dockBg, p.dockStroke, strokeDp = 1f, radiusDimen = R.dimen.radius_panel
+                R.drawable.bg_obsidian_dock -> makeLightGlassSurface(
+                    context = context,
+                    fillColor = 0xEEFFFFFF.toInt(),
+                    strokeColor = p.dockStroke,
+                    sheenTopColor = 0xCCFFFFFF.toInt(),
+                    radiusDimen = R.dimen.radius_panel,
+                    topOnly = false
                 )
 
                 R.drawable.bg_obsidian_dock_tab_active -> makeRounded(
-                    context, p.dockTabActiveBg, p.dockTabActiveStroke, strokeDp = 1f, radiusDimen = R.dimen.radius_control
+                    context, p.dockTabActiveBg, p.dockTabActiveStroke, strokeDp = 1f, radiusDimen = R.dimen.radius_card
                 )
 
                 R.drawable.bg_obsidian_dock_add -> makeGradientRounded(
                     context, p.primaryButtonEndBg, p.primaryButtonBg, strokeColor = p.cardDoneStroke, strokeDp = 1.2f, isOval = true
                 )
 
-                R.drawable.bg_sheet_container -> makeRounded(
-                    context, p.sheetBg, p.sheetStroke, strokeDp = 1f, radiusDimen = R.dimen.radius_panel, topOnly = true
+                R.drawable.bg_sheet_container -> makeLightGlassSurface(
+                    context = context,
+                    fillColor = 0xF5FFFFFF.toInt(),
+                    strokeColor = p.sheetStroke,
+                    sheenTopColor = 0xD9FFFFFF.toInt(),
+                    radiusDimen = R.dimen.radius_panel,
+                    topOnly = true
                 )
 
                 R.drawable.bg_sheet_handle -> makeRounded(

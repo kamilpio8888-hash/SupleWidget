@@ -91,7 +91,9 @@ class MainActivity : AppCompatActivity(), MainUiHost {
     private lateinit var tvBrandSuple: TextView
     private lateinit var tvBrandWidget: TextView
     private lateinit var heroSummaryRow: LinearLayout
+    private lateinit var heroProgressCardFrame: FrameLayout
     private lateinit var heroProgressCard: LinearLayout
+    private lateinit var liquidGlassHeroOverlay: LiquidGlassShaderOverlayView
     private lateinit var heroStreakBlock: LinearLayout
     private lateinit var panelWidgetOnboarding: LinearLayout
     private lateinit var flWidgetOnboardingIconWrap: FrameLayout
@@ -114,8 +116,14 @@ class MainActivity : AppCompatActivity(), MainUiHost {
     private lateinit var festiveSnowOverlay: FestiveSnowOverlayView
     private lateinit var tvVersionBadge: TextView
     private lateinit var ringDailyProgress: DailyProgressRingView
-    private var lastKnownFullDay: Boolean? = null
+    private lateinit var odometerDailyPercent: OdometerPercentView
+    private lateinit var ringCelebrationBurst: RingCelebrationBurstView
+    private var lastKnownDailyPercent: Int? = null
     private var lastKnownCompletedDoses: Int? = null
+    private var lastAppliedOverlayTheme: AppThemeMode? = null
+    private var lastAppliedOverlayAnimEnabled: Boolean? = null
+    private var navColorAnimator: android.animation.ValueAnimator? = null
+    private var lastActiveNavTab: AppTab = AppTab.HOME
     private lateinit var tvHeroStreak: TextView
     private lateinit var tvHeroBest: TextView
     private lateinit var tvHeroRegularity: TextView
@@ -150,6 +158,7 @@ class MainActivity : AppCompatActivity(), MainUiHost {
     private lateinit var btnBottomAdd: AppCompatButton
 
     private var activeBarcodeCallback: ((String) -> Unit)? = null
+    private var pendingExportSuccessCallback: (() -> Unit)? = null
 
     private val barcodeScannerLauncher = registerForActivityResult(ScanContract()) { result ->
         val code = result.contents?.trim()
@@ -187,12 +196,15 @@ class MainActivity : AppCompatActivity(), MainUiHost {
     private val exportBackupLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
+        val onSuccess = pendingExportSuccessCallback
+        pendingExportSuccessCallback = null
         if (uri == null) return@registerForActivityResult
         try {
             val json = repo.exportToJson()
             contentResolver.openOutputStream(uri)?.use { out ->
                 out.write(json.toByteArray(Charsets.UTF_8))
             }
+            onSuccess?.invoke()
             Toast.makeText(this, "Zapisano kopię zapasową JSON ✓", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
             Toast.makeText(this, "Błąd eksportu: ${e.message}", Toast.LENGTH_LONG).show()
@@ -268,18 +280,21 @@ class MainActivity : AppCompatActivity(), MainUiHost {
         super.onResume()
         newYearFireworksBg.setPaused(false)
         festiveSnowOverlay.setPaused(false)
+        liquidGlassHeroOverlay.setPaused(false)
         refreshAll()
     }
 
     override fun onPause() {
         newYearFireworksBg.setPaused(true)
         festiveSnowOverlay.setPaused(true)
+        liquidGlassHeroOverlay.setPaused(true)
         super.onPause()
     }
 
     override fun onStop() {
         newYearFireworksBg.setPaused(true)
         festiveSnowOverlay.setPaused(true)
+        liquidGlassHeroOverlay.setPaused(true)
         super.onStop()
     }
 
@@ -374,7 +389,9 @@ class MainActivity : AppCompatActivity(), MainUiHost {
         tvBrandSuple = findViewById(R.id.tv_brand_suple)
         tvBrandWidget = findViewById(R.id.tv_brand_widget)
         heroSummaryRow = findViewById(R.id.hero_summary_row)
+        heroProgressCardFrame = findViewById(R.id.hero_progress_card_frame)
         heroProgressCard = findViewById(R.id.hero_progress_card)
+        liquidGlassHeroOverlay = findViewById(R.id.liquid_glass_hero_overlay)
         heroStreakBlock = findViewById(R.id.hero_streak_block)
         panelWidgetOnboarding = findViewById(R.id.panel_widget_onboarding)
         flWidgetOnboardingIconWrap = findViewById(R.id.fl_widget_onboarding_icon_wrap)
@@ -397,6 +414,10 @@ class MainActivity : AppCompatActivity(), MainUiHost {
         festiveSnowOverlay = findViewById(R.id.festive_snow_overlay)
         tvVersionBadge = findViewById(R.id.tv_version_badge)
         ringDailyProgress = findViewById(R.id.ring_daily_progress)
+        odometerDailyPercent = findViewById(R.id.odometer_daily_percent)
+        ringCelebrationBurst = findViewById(R.id.ring_celebration_burst)
+        ringDailyProgress.setDrawCenterPercentText(false)
+        odometerDailyPercent.setPreferredTextSizePx(104f * resources.displayMetrics.density * 0.255f)
         tvHeroStreak = findViewById(R.id.tv_hero_streak)
         tvHeroBest = findViewById(R.id.tv_hero_best)
         tvHeroRegularity = findViewById(R.id.tv_hero_regularity)
@@ -495,20 +516,57 @@ class MainActivity : AppCompatActivity(), MainUiHost {
         val p = AppUiPalette.current
         val activeColor = p.accentEmerald
         val inactiveColor = p.iconNeutral
+        val prevTab = lastActiveNavTab
+        lastActiveNavTab = activeTab
+
         val entries = listOf(
             Triple(AppTab.HOME, btnBottomHome, Pair(ivNavHome, tvNavHome)),
             Triple(AppTab.TOOLS, btnBottomTools, Pair(ivNavTools, tvNavTools)),
             Triple(AppTab.HISTORY, btnBottomCalendar, Pair(ivNavCalendar, tvNavCalendar)),
             Triple(AppTab.SETTINGS, btnBottomSettings, Pair(ivNavSettings, tvNavSettings))
         )
-        entries.forEach { (tab, container, views) ->
-            val isSelected = tab == activeTab
-            val color = if (isSelected) activeColor else inactiveColor
-            container.background = null
-            ImageViewCompat.setImageTintList(views.first, ColorStateList.valueOf(color))
-            views.second.setTextColor(color)
-            if (isSelected && bounceActiveIcon) {
-                UiMotionHelper.animateIconBounce(views.first)
+
+        navColorAnimator?.cancel()
+        navColorAnimator = null
+
+        val shouldAnimateColor = animatePill && prevTab != activeTab && UiMotionHelper.areAnimationsEnabled(this)
+        if (!shouldAnimateColor) {
+            entries.forEach { (tab, container, views) ->
+                val isSelected = tab == activeTab
+                val color = if (isSelected) activeColor else inactiveColor
+                container.background = null
+                ImageViewCompat.setImageTintList(views.first, ColorStateList.valueOf(color))
+                views.second.setTextColor(color)
+                if (isSelected && bounceActiveIcon) {
+                    UiMotionHelper.animateIconBounce(views.first)
+                }
+            }
+        } else {
+            val prevViews = entries.first { it.first == prevTab }.third
+            val nextViews = entries.first { it.first == activeTab }.third
+            entries.forEach { (tab, container, views) ->
+                container.background = null
+                if (tab != prevTab && tab != activeTab) {
+                    ImageViewCompat.setImageTintList(views.first, ColorStateList.valueOf(inactiveColor))
+                    views.second.setTextColor(inactiveColor)
+                }
+            }
+            if (bounceActiveIcon) {
+                UiMotionHelper.animateIconBounce(nextViews.first)
+            }
+            navColorAnimator = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = UiMotionHelper.DOCK_PILL_DURATION_MS
+                interpolator = UiMotionHelper.EASE_OUT_EXPO
+                addUpdateListener { anim ->
+                    val t = anim.animatedValue as Float
+                    val outgoingCol = UiMotionHelper.blendArgb(activeColor, inactiveColor, t)
+                    val incomingCol = UiMotionHelper.blendArgb(inactiveColor, activeColor, t)
+                    ImageViewCompat.setImageTintList(prevViews.first, ColorStateList.valueOf(outgoingCol))
+                    prevViews.second.setTextColor(outgoingCol)
+                    ImageViewCompat.setImageTintList(nextViews.first, ColorStateList.valueOf(incomingCol))
+                    nextViews.second.setTextColor(incomingCol)
+                }
+                start()
             }
         }
         positionDockPill(animate = animatePill)
@@ -873,6 +931,7 @@ class MainActivity : AppCompatActivity(), MainUiHost {
 
         updateWaterCardPlacement(placeWaterBelowWelcome, d)
         heroSummaryRow.visibility = if (hasAnySupps) View.VISIBLE else View.GONE
+        heroProgressCardFrame.visibility = if (hasAnySupps) View.VISIBLE else View.GONE
         heroProgressCard.visibility = if (hasAnySupps) View.VISIBLE else View.GONE
         panelWidgetOnboarding.visibility = if (showWidgetOnboarding) View.VISIBLE else View.GONE
         panelNotifOnboarding.visibility = if (showNotifOnboarding) View.VISIBLE else View.GONE
@@ -884,12 +943,21 @@ class MainActivity : AppCompatActivity(), MainUiHost {
             todaySummary.isFull -> "${todaySummary.completedDoses}/${todaySummary.requiredDoses} ✓"
             else -> "${todaySummary.completedDoses}/${todaySummary.requiredDoses} porcji"
         }
+        val todayFraction = when {
+            !hasAnySupps -> 0f
+            todaySummary.requiredDoses <= 0 -> 1f
+            else -> (todaySummary.completedDoses.toFloat() / todaySummary.requiredDoses.toFloat()).coerceIn(0f, 1f)
+        }
+        val todayPercent = (todayFraction * 100f).toInt().coerceIn(0, 100)
+
         ringDailyProgress.setProgressData(
             completedDoses = todaySummary.completedDoses,
             totalDoses = todaySummary.requiredDoses,
             subtitleText = ringSub,
             hasAnySupplements = hasAnySupps
         )
+        odometerDailyPercent.setTextColor(p.textPrimary)
+        odometerDailyPercent.setPercent(todayPercent)
 
         val freezesLeft = repo.getRemainingFreezesThisMonth(today)
         val travelOn = repo.isTravelModeEnabled()
@@ -908,7 +976,7 @@ class MainActivity : AppCompatActivity(), MainUiHost {
             heroStreakBlock.layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = (8 * d).toInt() }
+            ).apply { topMargin = (4 * d).toInt() }
             heroStreakBlock.gravity = Gravity.CENTER
             tvHeroStreak.text = PolishDateLabels.formatDays(streak)
             tvHeroBest.text = "Rekord: ${PolishDateLabels.formatDays(best)}"
@@ -922,7 +990,7 @@ class MainActivity : AppCompatActivity(), MainUiHost {
                 0,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 1f
-            ).apply { marginStart = (16 * d).toInt() }
+            ).apply { marginStart = (14 * d).toInt() }
             heroStreakBlock.gravity = Gravity.CENTER
             tvHeroStreak.text = "${PolishDateLabels.formatDays(streak).uppercase()} PASSA"
             tvHeroBest.text = "Rekord: ${PolishDateLabels.formatDays(best)} • Miesiąc: $monthlyPct%"
@@ -955,9 +1023,9 @@ class MainActivity : AppCompatActivity(), MainUiHost {
             }
         }
 
-        val wasFullBefore = lastKnownFullDay
+        val prevPct = lastKnownDailyPercent
         val prevCompleted = lastKnownCompletedDoses
-        lastKnownFullDay = todaySummary.isFull
+        lastKnownDailyPercent = todayPercent
         lastKnownCompletedDoses = todaySummary.completedDoses
         val activeThemeNow = settings.effectiveThemeMode()
         if (prevCompleted != null && todaySummary.completedDoses > prevCompleted && hasAnySupps) {
@@ -965,10 +1033,15 @@ class MainActivity : AppCompatActivity(), MainUiHost {
                 newYearFireworksBg.triggerCelebrationBurst(isFullDay = todaySummary.isFull)
             }
         }
-        if (wasFullBefore == false && todaySummary.isFull && hasAnySupps) {
+        if (RingCelebrationBurstView.shouldTriggerFullDayBurst(prevPct, todayPercent, hasAnySupps)) {
             AppHaptics.perform(this, HapticEvent.FULL_DAY_CELEBRATION)
+            ringCelebrationBurst.triggerBurst()
             if (activeThemeNow.isFestive && settings.festiveAnimationsEnabled) {
-                festiveSnowOverlay.triggerCelebrationBurst()
+                if (activeThemeNow == AppThemeMode.NEW_YEAR) {
+                    newYearFireworksBg.triggerCelebrationBurst(isFullDay = true)
+                } else {
+                    festiveSnowOverlay.triggerCelebrationBurst()
+                }
             }
         }
 
@@ -1004,7 +1077,7 @@ class MainActivity : AppCompatActivity(), MainUiHost {
         val p = AppUiPalette.forTheme(activeTheme)
         AppUiPalette.current = p
 
-        // Paski systemowe (jasne z ciemnymi ikonami w trybie LIGHT, ciemne z jasnymi ikonami w pozostalych)
+        // Paski systemowe (jasne z ciemnymi ikonami w trybie LIGHT, ciemne z jasnymi ikonami w pozostałych)
         @Suppress("DEPRECATION")
         window.statusBarColor = Color.TRANSPARENT
         @Suppress("DEPRECATION")
@@ -1038,7 +1111,7 @@ class MainActivity : AppCompatActivity(), MainUiHost {
         AppUiPalette.applySurface(panelStockCard, secondaryPanelRes, p)
         AppUiPalette.applySurface(panelWaterTracker, R.drawable.bg_obsidian_water_card, p)
 
-        // Naglowek marki i teksty statyczne Pulpitu
+        // Nagłówek marki i teksty statyczne Pulpitu
         tvBrandSuple.setTextColor(p.textPrimary)
         tvBrandWidget.setTextColor(p.accentEmerald)
 
@@ -1085,7 +1158,7 @@ class MainActivity : AppCompatActivity(), MainUiHost {
         tvStockTitle.setTextColor(p.textPrimary)
         tvStockEmptyHint.setTextColor(p.textSecondary)
 
-        // Dolny pasek nawigacji, przesuwna pigulka i okragly przycisk +
+        // Dolny pasek nawigacji, przesuwna pigułka i okrągły przycisk +
         AppUiPalette.applySurface(bottomNavDock, R.drawable.bg_obsidian_dock, p)
         AppUiPalette.applySurface(bottomNavActivePill, R.drawable.bg_obsidian_dock_tab_active, p)
         AppUiPalette.applySurface(btnBottomAdd, R.drawable.bg_obsidian_dock_add, p)
@@ -1107,26 +1180,45 @@ class MainActivity : AppCompatActivity(), MainUiHost {
         bottomNavScrimSolid.setBackgroundColor(bottomSolidColor)
 
         ringDailyProgress.setLightTheme(p.isLight)
+        odometerDailyPercent.setTextColor(p.textPrimary)
+        ringCelebrationBurst.setLightTheme(p.isLight)
         festiveSnowOverlay.setLightBackgroundMode(p.isLight)
+        liquidGlassHeroOverlay.configure(
+            enabled = s.experimentalLiquidGlassEnabled,
+            isLight = p.isLight
+        )
 
-        val isNewYear = activeTheme == AppThemeMode.NEW_YEAR
         val animEnabled = s.festiveAnimationsEnabled
-        newYearFireworksBg.setActive(isNewYear && animEnabled)
-
-        val enableForegroundSnow = (activeTheme == AppThemeMode.WINTER || activeTheme == AppThemeMode.CHRISTMAS) && animEnabled
-        val overlayStyle = when (activeTheme) {
-            AppThemeMode.NEW_YEAR -> FestiveSnowOverlayView.OverlayStyle.NEW_YEAR_SPARKLES
-            AppThemeMode.CHRISTMAS -> FestiveSnowOverlayView.OverlayStyle.CHRISTMAS_LIGHTS
-            else -> FestiveSnowOverlayView.OverlayStyle.WINTER_SNOW
+        if (FestiveSnowOverlayView.shouldResetPreviousOverlays(
+                previousTheme = lastAppliedOverlayTheme,
+                previousAnimationsEnabled = lastAppliedOverlayAnimEnabled,
+                newTheme = activeTheme,
+                newAnimationsEnabled = animEnabled
+            )
+        ) {
+            festiveSnowOverlay.stopAndClearImmediately()
+            newYearFireworksBg.stopAndClearImmediately()
         }
+        lastAppliedOverlayTheme = activeTheme
+        lastAppliedOverlayAnimEnabled = animEnabled
+
+        val overlayState = FestiveSnowOverlayView.resolveOverlayState(activeTheme, animEnabled)
+        newYearFireworksBg.setActive(overlayState.showNewYearFireworks)
         festiveSnowOverlay.configureFestiveMode(
-            enabled = enableForegroundSnow,
-            style = overlayStyle
+            enabled = overlayState.showSnowOverlay,
+            style = overlayState.snowStyle
         )
     }
 
     override fun triggerFestiveCelebrationBurst() {
-        festiveSnowOverlay.triggerCelebrationBurst()
+        val s = repo.getSettings()
+        if (!s.festiveAnimationsEnabled) return
+        val activeTheme = s.effectiveThemeMode()
+        if (activeTheme == AppThemeMode.NEW_YEAR) {
+            newYearFireworksBg.triggerCelebrationBurst(isFullDay = false)
+        } else if (activeTheme.isFestive) {
+            festiveSnowOverlay.triggerCelebrationBurst()
+        }
     }
 
     override fun obsidianPanelBgRes(theme: AppThemeMode): Int {
@@ -1145,7 +1237,7 @@ class MainActivity : AppCompatActivity(), MainUiHost {
         if (before < s.waterDailyGoalMl && after >= s.waterDailyGoalMl) {
             AppHaptics.perform(this, HapticEvent.FULL_DAY_CELEBRATION)
             if (s.effectiveThemeMode().isFestive && s.festiveAnimationsEnabled) {
-                festiveSnowOverlay.triggerCelebrationBurst()
+                triggerFestiveCelebrationBurst()
             }
             Toast.makeText(this, "💧 Cel nawodnienia (${s.waterDailyGoalMl} ml) osiągnięty! ✓", Toast.LENGTH_SHORT).show()
         } else {
@@ -1201,7 +1293,8 @@ class MainActivity : AppCompatActivity(), MainUiHost {
     override fun populateLast7RingRow(container: LinearLayout, today: LocalDate) =
         historyTabController.populateLast7RingRow(container, today)
 
-    override fun launchExportBackup(suggestedFilename: String) {
+    override fun launchExportBackup(suggestedFilename: String, onSuccess: (() -> Unit)?) {
+        pendingExportSuccessCallback = onSuccess
         exportBackupLauncher.launch(suggestedFilename)
     }
 

@@ -82,13 +82,35 @@ class FestiveSnowOverlayView @JvmOverloads constructor(
         lightBackground = isLight
     }
 
+    /**
+     * Natychmiast zatrzymuje warstwę sezonową, czyści wszystkie listy cząsteczek i unieważnia widok,
+     * aby przy zmianie motywu nigdy nie dochodziło do chwilowego nałożenia dwóch efektów.
+     */
+    fun stopAndClearImmediately() {
+        snowEnabled = false
+        flakes.clear()
+        confetti.clear()
+        lastFrameMs = 0L
+        visibility = GONE
+        invalidate()
+    }
+
     fun configureFestiveMode(enabled: Boolean, style: OverlayStyle) {
-        val changed = (snowEnabled != enabled) || (overlayStyle != style)
+        val styleChanged = overlayStyle != style
+        val changed = (snowEnabled != enabled) || styleChanged
         snowEnabled = enabled
         overlayStyle = style
-        if (!snowEnabled && confetti.isEmpty()) {
-            visibility = GONE
-            return
+        if (!snowEnabled) {
+            flakes.clear()
+            if (styleChanged) {
+                confetti.clear()
+            }
+            if (confetti.isEmpty()) {
+                lastFrameMs = 0L
+                visibility = GONE
+                invalidate()
+                return
+            }
         }
         visibility = VISIBLE
         if (snowEnabled && (flakes.isEmpty() || changed) && width > 0 && height > 0) {
@@ -370,5 +392,67 @@ class FestiveSnowOverlayView @JvmOverloads constructor(
         }
         starPath.close()
         canvas.drawPath(starPath, paint)
+    }
+
+    data class SeasonalOverlayState(
+        val showNewYearFireworks: Boolean,
+        val showSnowOverlay: Boolean,
+        val snowStyle: OverlayStyle
+    )
+
+    companion object {
+        /**
+         * Czysta funkcja wyznaczająca dokładnie JEDNĄ aktywną warstwę efektu sezonowego
+         * (nigdy jednocześnie fajerwerki i śnieg/gwiazdki).
+         */
+        fun resolveOverlayState(
+            theme: AppThemeMode,
+            animationsEnabled: Boolean
+        ): SeasonalOverlayState {
+            if (!animationsEnabled) {
+                return SeasonalOverlayState(
+                    showNewYearFireworks = false,
+                    showSnowOverlay = false,
+                    snowStyle = OverlayStyle.WINTER_SNOW
+                )
+            }
+            return when (theme) {
+                AppThemeMode.NEW_YEAR -> SeasonalOverlayState(
+                    showNewYearFireworks = true,
+                    showSnowOverlay = false,
+                    snowStyle = OverlayStyle.NEW_YEAR_SPARKLES
+                )
+                AppThemeMode.WINTER -> SeasonalOverlayState(
+                    showNewYearFireworks = false,
+                    showSnowOverlay = true,
+                    snowStyle = OverlayStyle.WINTER_SNOW
+                )
+                AppThemeMode.CHRISTMAS -> SeasonalOverlayState(
+                    showNewYearFireworks = false,
+                    showSnowOverlay = true,
+                    snowStyle = OverlayStyle.CHRISTMAS_LIGHTS
+                )
+                else -> SeasonalOverlayState(
+                    showNewYearFireworks = false,
+                    showSnowOverlay = false,
+                    snowStyle = OverlayStyle.WINTER_SNOW
+                )
+            }
+        }
+
+        /**
+         * Zwraca true, gdy przed uruchomieniem nowego efektu sezonowego należy natychmiast
+         * zatrzymać i wyczyścić bufory poprzednich nakładek (zmiana motywu lub wyłączenie animacji).
+         */
+        fun shouldResetPreviousOverlays(
+            previousTheme: AppThemeMode?,
+            previousAnimationsEnabled: Boolean?,
+            newTheme: AppThemeMode,
+            newAnimationsEnabled: Boolean
+        ): Boolean {
+            if (previousTheme == null || previousAnimationsEnabled == null) return false
+            if (!newAnimationsEnabled) return true
+            return previousTheme != newTheme || previousAnimationsEnabled != newAnimationsEnabled
+        }
     }
 }

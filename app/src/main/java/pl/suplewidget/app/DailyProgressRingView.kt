@@ -1,5 +1,8 @@
 package pl.suplewidget.app
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -9,6 +12,7 @@ import android.graphics.SweepGradient
 import android.graphics.Typeface
 import android.util.AttributeSet
 import android.view.View
+import kotlin.math.abs
 
 class DailyProgressRingView @JvmOverloads constructor(
     context: Context,
@@ -21,6 +25,12 @@ class DailyProgressRingView @JvmOverloads constructor(
     private var subtitle = "0/0 porcji"
     private var hasSupplements = true
     private var isLightTheme = false
+    private var drawCenterPercentText = true
+
+    private var hasInitialFraction = false
+    private var targetFraction = 0f
+    private var displayedFraction = 0f
+    private var progressAnimator: ValueAnimator? = null
 
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -55,6 +65,12 @@ class DailyProgressRingView @JvmOverloads constructor(
     private var cachedShaderSize = -1
     private var cachedShaderLight = false
 
+    fun setDrawCenterPercentText(draw: Boolean) {
+        if (drawCenterPercentText == draw) return
+        drawCenterPercentText = draw
+        invalidate()
+    }
+
     fun setLightTheme(light: Boolean) {
         if (isLightTheme == light) return
         isLightTheme = light
@@ -66,13 +82,65 @@ class DailyProgressRingView @JvmOverloads constructor(
         completedDoses: Int,
         totalDoses: Int,
         subtitleText: String,
-        hasAnySupplements: Boolean = true
+        hasAnySupplements: Boolean = true,
+        animate: Boolean = true
     ) {
         completed = completedDoses.coerceAtLeast(0)
         total = totalDoses.coerceAtLeast(0)
         subtitle = subtitleText
         hasSupplements = hasAnySupplements
-        invalidate()
+
+        val newFraction = when {
+            !hasSupplements -> 0f
+            total == 0 -> 1f
+            else -> (completed.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+        }
+        targetFraction = newFraction
+
+        if (!hasInitialFraction || !animate || !UiMotionHelper.areAnimationsEnabled(context)) {
+            hasInitialFraction = true
+            progressAnimator?.cancel()
+            progressAnimator = null
+            displayedFraction = newFraction
+            invalidate()
+            return
+        }
+
+        if (abs(displayedFraction - newFraction) < 0.002f) {
+            displayedFraction = newFraction
+            invalidate()
+            return
+        }
+
+        progressAnimator?.cancel()
+        val startFraction = displayedFraction
+        progressAnimator = ValueAnimator.ofFloat(startFraction, newFraction).apply {
+            duration = UiMotionHelper.RING_PROGRESS_DURATION_MS
+            interpolator = UiMotionHelper.EASE_OUT_EXPO
+            addUpdateListener { anim ->
+                displayedFraction = anim.animatedValue as Float
+                invalidate()
+            }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    displayedFraction = newFraction
+                    if (progressAnimator === animation) progressAnimator = null
+                    invalidate()
+                }
+
+                override fun onAnimationCancel(animation: Animator) {
+                    if (progressAnimator === animation) progressAnimator = null
+                }
+            })
+            start()
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        progressAnimator?.cancel()
+        progressAnimator = null
+        displayedFraction = targetFraction
+        super.onDetachedFromWindow()
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -122,16 +190,11 @@ class DailyProgressRingView @JvmOverloads constructor(
             )
         }
 
-        // Tlo pierscienia
+        // Tło pierścienia
         canvas.drawOval(arcRect, trackPaint)
 
-        // Postep
-        val fraction = when {
-            !hasSupplements -> 0f
-            total == 0 -> 1f
-            else -> (completed.toFloat() / total.toFloat()).coerceIn(0f, 1f)
-        }
-        val sweep = fraction * 360f
+        // Płynnie animowany łuk postępu
+        val sweep = displayedFraction.coerceIn(0f, 1f) * 360f
         if (sweep > 0f) {
             canvas.save()
             canvas.rotate(-90f, cx, cy)
@@ -140,14 +203,14 @@ class DailyProgressRingView @JvmOverloads constructor(
             canvas.restore()
         }
 
-        // Duzy procent w centrum + liczba porcji ponizej
-        val pct = (fraction * 100f).toInt().coerceIn(0, 100)
-        valuePaint.textSize = size * 0.255f
+        if (drawCenterPercentText) {
+            val pct = (displayedFraction.coerceIn(0f, 1f) * 100f).toInt().coerceIn(0, 100)
+            valuePaint.textSize = size * 0.255f
+            val mainText = if (!hasSupplements) "0%" else "$pct%"
+            canvas.drawText(mainText, cx, cy + size * 0.05f, valuePaint)
+        }
+
         subPaint.textSize = size * 0.098f
-
-        val mainText = if (!hasSupplements) "0%" else "$pct%"
-        canvas.drawText(mainText, cx, cy + size * 0.05f, valuePaint)
-
         subPaint.color = when {
             !hasSupplements -> palette.textMuted
             total == 0 || completed >= total -> palette.accentEmerald

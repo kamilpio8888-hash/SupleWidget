@@ -1,23 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Polprzezroczysta tafla ciemnego szkla Liquid Glass (ikony pozostaja w 100% ostre) -->
     <item>
         <shape android:shape="rectangle">
             <gradient
                 android:angle="135"
-                android:startColor="#F20B131E"
-                android:centerColor="#F509101B"
-                android:endColor="#F7060B14"
+                android:startColor="#EB0E1826"
+                android:centerColor="#EE0A121F"
+                android:endColor="#F2070D17"
                 android:type="linear" />
             <corners android:radius="@dimen/radius_panel" />
-            <stroke android:width="1dp" android:color="#5994A3B8" />
+            <stroke android:width="1dp" android:color="#66CBD5E1" />
         </shape>
     </item>
+    <!-- Subtelny 1dp jasny rant / odblask swietlny na gornej krawedzi -->
     <item android:top="1dp" android:left="1dp" android:right="1dp">
         <shape android:shape="rectangle">
             <gradient
                 android:angle="270"
-                android:startColor="#1EFFFFFF"
-                android:centerColor="#04FFFFFF"
+                android:startColor="#30FFFFFF"
+                android:centerColor="#08FFFFFF"
                 android:endColor="#00FFFFFF"
                 android:type="linear" />
             <corners android:radius="@dimen/radius_panel_inner" />

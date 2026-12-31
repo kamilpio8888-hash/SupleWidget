@@ -471,21 +471,36 @@ internal class SupplementEditorSheet(
             })
             subRoot.addView(unitsRow)
 
-            val swSubStock = SwitchCompat(activity).apply {
-                SupleSheetUi.styleSwitch(this)
-                text = "Śledź zapas tego opakowania"
-                isChecked = when {
+            val swSubStock = TactileToggleSwitch(activity).apply {
+                contentDescription = "Śledź zapas tego opakowania"
+                val initialChecked = when {
                     scannedDraft != null -> scannedDraft.stockCapacity != null
                     existingSub != null -> existingSub.stockEnabled
                     else -> true
                 }
-                setTextColor(themedColor("#F8FAFC"))
+                setChecked(initialChecked, animate = false, notifyListener = false)
+            }
+            val subStockToggleRow = LinearLayout(activity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = (44 * d).toInt()
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { topMargin = (10 * d).toInt() }
+                addView(TextView(activity).apply {
+                    text = "Śledź zapas tego opakowania"
+                    textSize = 13f
+                    setTypeface(null, Typeface.BOLD)
+                    setTextColor(themedColor("#F8FAFC"))
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                        marginEnd = (10 * d).toInt()
+                    }
+                })
+                addView(swSubStock)
+                setOnClickListener { swSubStock.toggleFromUser() }
             }
-            subRoot.addView(swSubStock)
+            subRoot.addView(subStockToggleRow)
 
             val initCap = scannedDraft?.stockCapacity ?: existingSub?.stockCapacity ?: 60
             val initRem = scannedDraft?.stockCapacity ?: existingSub?.stockRemaining ?: 60
@@ -1100,17 +1115,31 @@ internal class SupplementEditorSheet(
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
         }
-        val swStock = SwitchCompat(activity).apply {
-            SupleSheetUi.styleSwitch(this)
-            text = "Śledź zapas w opakowaniu"
-            isChecked = existing?.stockEnabled ?: true
-            setTextColor(themedColor("#F8FAFC"))
+        val swStock = TactileToggleSwitch(activity).apply {
+            contentDescription = "Śledź zapas w opakowaniu"
+            setChecked(existing?.stockEnabled ?: true, animate = false, notifyListener = false)
+        }
+        val stockToggleRow = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = (44 * d).toInt()
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = (14 * d).toInt() }
+            addView(TextView(activity).apply {
+                text = "Śledź zapas w opakowaniu"
+                textSize = 13.5f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(themedColor("#F8FAFC"))
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginEnd = (10 * d).toInt()
+                }
+            })
+            addView(swStock)
+            setOnClickListener { swStock.toggleFromUser() }
         }
-        singleStockContainer.addView(swStock)
+        singleStockContainer.addView(stockToggleRow)
 
         addLabel("Zostało w opakowaniu (liczba porcji)", singleStockContainer)
         val etStockRem = makeEditText(

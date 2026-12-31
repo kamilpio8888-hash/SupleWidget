@@ -9,15 +9,17 @@ import android.graphics.Canvas
 import android.os.Build
 import android.provider.Settings
 import android.transition.AutoTransition
+import android.transition.ChangeBounds
 import android.transition.TransitionManager
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.animation.DecelerateInterpolator
-import android.view.animation.OvershootInterpolator
+import android.view.ViewTreeObserver
+import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import java.time.YearMonth
+import kotlin.math.abs
 
 /**
  * Lekki zestaw pomocników animacji i mikrointerakcji UI oparty wyłącznie o natywne API Androida
@@ -37,28 +39,36 @@ object UiMotionHelper {
 
     const val MONTH_SLIDE_DISTANCE_DP = 36f
     const val MONTH_TITLE_SLIDE_DISTANCE_DP = 20f
-    const val MONTH_SLIDE_DURATION_MS = 250L
+    const val MONTH_SLIDE_DURATION_MS = 260L
 
-    const val DOCK_PILL_DURATION_MS = 260L
-    const val LAYOUT_TRANSITION_DURATION_MS = 220L
-    const val THEME_CROSSFADE_DURATION_MS = 320L
+    const val DOCK_PILL_DURATION_MS = 240L
+    const val LAYOUT_TRANSITION_DURATION_MS = 260L
+    const val BENTO_REORDER_DURATION_MS = 260L
+    const val THEME_CROSSFADE_DURATION_MS = 260L
 
-    const val SPRING_DOWN_DURATION_MS = 75L
+    const val RING_PROGRESS_DURATION_MS = 380L
+    const val ODOMETER_DURATION_MS = 340L
+    const val FULL_DAY_BURST_DURATION_MS = 420L
+    const val TOGGLE_SPRING_DURATION_MS = 220L
+
+    const val SPRING_DOWN_DURATION_MS = 85L
     const val SPRING_QUICK_TAP_DIP_MS = 55L
-    const val SPRING_UP_DURATION_MS = 260L
-    const val SPRING_CANCEL_DURATION_MS = 120L
+    const val SPRING_UP_DURATION_MS = 250L
+    const val SPRING_CANCEL_DURATION_MS = 130L
 
     const val SPRING_SCALE_CARD = 0.94f
     const val SPRING_SCALE_ADD_FAB = 0.89f
 
     private const val THEME_CROSSFADE_TAG = "suple_theme_crossfade_overlay"
 
-    private val tabEnterInterpolator by lazy { DecelerateInterpolator(1.8f) }
-    private val tabExitInterpolator by lazy { DecelerateInterpolator(1.4f) }
-    private val pillSlideInterpolator by lazy { OvershootInterpolator(0.8f) }
-    private val pressDownInterpolator by lazy { DecelerateInterpolator(1.5f) }
-    private val springUpInterpolator by lazy { OvershootInterpolator(1.65f) }
-    private val crossFadeInterpolator by lazy { DecelerateInterpolator(1.4f) }
+    /** Główna krzywa wejścia, zakładek, przesuwania kart, zmiany miesięcy, licznika % i pierścienia. */
+    val EASE_OUT_EXPO: PathInterpolator by lazy { PathInterpolator(0.22f, 1f, 0.36f, 1f) }
+
+    /** Delikatny sprężysty powrót dla pigułki dolnego paska, kółka przełącznika O/| i morfujących przycisków. */
+    val EASE_SPRING_SOFT: PathInterpolator by lazy { PathInterpolator(0.34f, 1.32f, 0.64f, 1f) }
+
+    /** Szybkie, zdecydowane wciśnięcie (Spring Press / zwijanie przycisku). */
+    val EASE_PRESS: PathInterpolator by lazy { PathInterpolator(0.4f, 0f, 1f, 1f) }
 
     /**
      * Czysta funkcja decyzyjna kierunku przejścia Shared Axis X między zakładkami (0..3).
@@ -95,6 +105,21 @@ object UiMotionHelper {
     }
 
     /**
+     * Czysta funkcja koloru ARGB (liniowa interpolacja kanałów bez alokacji obiektów).
+     */
+    fun blendArgb(fromColor: Int, toColor: Int, fraction: Float): Int {
+        val t = fraction.coerceIn(0f, 1f)
+        val a = ((fromColor ushr 24) and 0xFF) + (((toColor ushr 24) and 0xFF) - ((fromColor ushr 24) and 0xFF)) * t
+        val r = ((fromColor ushr 16) and 0xFF) + (((toColor ushr 16) and 0xFF) - ((fromColor ushr 16) and 0xFF)) * t
+        val g = ((fromColor ushr 8) and 0xFF) + (((toColor ushr 8) and 0xFF) - ((fromColor ushr 8) and 0xFF)) * t
+        val b = (fromColor and 0xFF) + ((toColor and 0xFF) - (fromColor and 0xFF)) * t
+        return ((a.toInt() and 0xFF) shl 24) or
+            ((r.toInt() and 0xFF) shl 16) or
+            ((g.toInt() and 0xFF) shl 8) or
+            (b.toInt() and 0xFF)
+    }
+
+    /**
      * Sprawdza systemowe ustawienie animacji: na API 26+ używa bezpośrednio ValueAnimator.areAnimatorsEnabled(),
      * a na starszych API fallbacku Settings.Global.ANIMATOR_DURATION_SCALE != 0f.
      */
@@ -126,7 +151,7 @@ object UiMotionHelper {
     }
 
     /**
-     * Dwukierunkowe przejście Material Shared Axis X dla zakładek:
+     * Dwukierunkowe przejście Material Shared Axis X dla zakładek na krzywej EASE_OUT_EXPO:
      * wychodzący ekran ucieka krótko w przeciwną stronę i zanika, a wchodzący wjeżdża płynnie
      * z przesunięciem 38 dp w 270 ms.
      */
@@ -157,7 +182,7 @@ object UiMotionHelper {
                 .alpha(0f)
                 .translationX(exitTargetX)
                 .setDuration(TAB_EXIT_DURATION_MS)
-                .setInterpolator(tabExitInterpolator)
+                .setInterpolator(EASE_OUT_EXPO)
                 .withLayer()
                 .withEndAction {
                     outgoing.visibility = View.GONE
@@ -175,7 +200,7 @@ object UiMotionHelper {
             .alpha(1f)
             .translationX(0f)
             .setDuration(TAB_SLIDE_DURATION_MS)
-            .setInterpolator(tabEnterInterpolator)
+            .setInterpolator(EASE_OUT_EXPO)
             .withLayer()
             .withEndAction {
                 incoming.alpha = 1f
@@ -208,7 +233,7 @@ object UiMotionHelper {
             .alpha(1f)
             .translationX(0f)
             .setDuration(durationMs)
-            .setInterpolator(tabEnterInterpolator)
+            .setInterpolator(EASE_OUT_EXPO)
             .withLayer()
             .withEndAction {
                 view.alpha = 1f
@@ -218,7 +243,7 @@ object UiMotionHelper {
     }
 
     /**
-     * Wyraźny, żywy podskok ikony wybranej zakładki (scale 0.86 -> 1.08 -> 1.00).
+     * Sprężysty podskok ikony wybranej zakładki (scale 0.86 -> 1.00 na EASE_SPRING_SOFT).
      */
     fun animateIconBounce(icon: View) {
         icon.animate().cancel()
@@ -227,24 +252,16 @@ object UiMotionHelper {
             icon.scaleY = 1f
             return
         }
-        icon.scaleX = 0.86f
-        icon.scaleY = 0.86f
+        icon.scaleX = 0.84f
+        icon.scaleY = 0.84f
         icon.animate()
-            .scaleX(1.08f)
-            .scaleY(1.08f)
-            .setDuration(115L)
-            .setInterpolator(tabEnterInterpolator)
+            .scaleX(1f)
+            .scaleY(1f)
+            .setDuration(240L)
+            .setInterpolator(EASE_SPRING_SOFT)
             .withEndAction {
-                icon.animate()
-                    .scaleX(1f)
-                    .scaleY(1f)
-                    .setDuration(145L)
-                    .setInterpolator(tabEnterInterpolator)
-                    .withEndAction {
-                        icon.scaleX = 1f
-                        icon.scaleY = 1f
-                    }
-                    .start()
+                icon.scaleX = 1f
+                icon.scaleY = 1f
             }
             .start()
     }
@@ -256,7 +273,7 @@ object UiMotionHelper {
 
     /**
      * Płynnie przesuwa pigułkę aktywnej zakładki w dolnym pasku nawigacji przez translationX
-     * bez wywoływania requestLayout() w trakcie animacji (260 ms, OvershootInterpolator(0.8f)).
+     * bez wywoływania requestLayout() w trakcie animacji (240 ms, EASE_SPRING_SOFT).
      */
     fun moveDockPillTo(pill: View, targetTab: View, animate: Boolean) {
         val targetW = targetTab.width
@@ -271,7 +288,6 @@ object UiMotionHelper {
         val lp = pill.layoutParams
         val wasPositioned = pill.visibility == View.VISIBLE && lp.width > 0
 
-        // Ustaw szerokość/wysokość raz (wszystkie 4 zakładki mają tę samą wagę -> brak requestLayout w trakcie ruchu)
         if (lp.width != targetW || lp.height != targetH) {
             lp.width = targetW
             lp.height = targetH
@@ -281,7 +297,7 @@ object UiMotionHelper {
 
         val shouldAnimate = animate &&
             wasPositioned &&
-            kotlin.math.abs(targetX - pill.translationX) > 1f &&
+            abs(targetX - pill.translationX) > 1f &&
             areAnimationsEnabled(pill.context)
 
         if (!shouldAnimate) {
@@ -293,7 +309,7 @@ object UiMotionHelper {
         val startX = pill.translationX
         val animator = ValueAnimator.ofFloat(startX, targetX).apply {
             duration = DOCK_PILL_DURATION_MS
-            interpolator = pillSlideInterpolator
+            interpolator = EASE_SPRING_SOFT
             addUpdateListener { anim ->
                 pill.translationX = anim.animatedValue as Float
             }
@@ -319,7 +335,7 @@ object UiMotionHelper {
     /**
      * Miękkie, wyraźne wciśnięcie sprężyste (Spring Press) bez przechwytywania gestów.
      * ZAWSZE zwraca false, aby nie blokować onClick, onLongClick, drag&drop, Ripple ani przewijania.
-     * Przy szybkim tapnięciu gwarantuje pełny krótki dip przed sprężystym odbiciem.
+     * Wciśnięcie: EASE_PRESS (~85 ms), sprężysty powrót: EASE_SPRING_SOFT (~250 ms).
      */
     fun attachSpringPress(view: View, pressedScale: Float = SPRING_SCALE_CARD) {
         view.setOnTouchListener { v, event ->
@@ -331,7 +347,7 @@ object UiMotionHelper {
                             .scaleX(pressedScale)
                             .scaleY(pressedScale)
                             .setDuration(SPRING_DOWN_DURATION_MS)
-                            .setInterpolator(pressDownInterpolator)
+                            .setInterpolator(EASE_PRESS)
                             .start()
                     }
                 }
@@ -343,13 +359,13 @@ object UiMotionHelper {
                                 .scaleX(pressedScale)
                                 .scaleY(pressedScale)
                                 .setDuration(SPRING_QUICK_TAP_DIP_MS)
-                                .setInterpolator(pressDownInterpolator)
+                                .setInterpolator(EASE_PRESS)
                                 .withEndAction {
                                     v.animate()
                                         .scaleX(1f)
                                         .scaleY(1f)
                                         .setDuration(SPRING_UP_DURATION_MS)
-                                        .setInterpolator(springUpInterpolator)
+                                        .setInterpolator(EASE_SPRING_SOFT)
                                         .withEndAction {
                                             v.scaleX = 1f
                                             v.scaleY = 1f
@@ -362,7 +378,7 @@ object UiMotionHelper {
                                 .scaleX(1f)
                                 .scaleY(1f)
                                 .setDuration(SPRING_UP_DURATION_MS)
-                                .setInterpolator(springUpInterpolator)
+                                .setInterpolator(EASE_SPRING_SOFT)
                                 .withEndAction {
                                     v.scaleX = 1f
                                     v.scaleY = 1f
@@ -381,7 +397,7 @@ object UiMotionHelper {
                             .scaleX(1f)
                             .scaleY(1f)
                             .setDuration(SPRING_CANCEL_DURATION_MS)
-                            .setInterpolator(pressDownInterpolator)
+                            .setInterpolator(EASE_OUT_EXPO)
                             .withEndAction {
                                 v.scaleX = 1f
                                 v.scaleY = 1f
@@ -407,7 +423,7 @@ object UiMotionHelper {
             if (!sceneRoot.isLaidOut || !areAnimationsEnabled(sceneRoot.context)) return
             val transition = AutoTransition().apply {
                 duration = durationMs
-                interpolator = tabEnterInterpolator
+                interpolator = EASE_OUT_EXPO
             }
             TransitionManager.beginDelayedTransition(sceneRoot, transition)
         } catch (_: Exception) {
@@ -415,11 +431,113 @@ object UiMotionHelper {
     }
 
     /**
+     * Płynna animacja zmiany granic/wysokości kontenera kart (ChangeBounds na EASE_OUT_EXPO).
+     * Przed uruchomieniem zawsze kończy poprzednie przejście, aby zapobiec nakładaniu.
+     */
+    fun beginBoundsTransition(sceneRoot: ViewGroup, durationMs: Long = BENTO_REORDER_DURATION_MS) {
+        try {
+            TransitionManager.endTransitions(sceneRoot)
+            if (!sceneRoot.isLaidOut || !areAnimationsEnabled(sceneRoot.context)) return
+            val transition = ChangeBounds().apply {
+                duration = durationMs
+                interpolator = EASE_OUT_EXPO
+            }
+            TransitionManager.beginDelayedTransition(sceneRoot, transition)
+        } catch (_: Exception) {
+        }
+    }
+
+    /**
+     * Zapamiętuje aktualne pozycje (X, Y) wszystkich otagowanych kart wewnątrz kontenera siatki
+     * przed przebudową — do płynnego przejścia FLIP przy zmianie kolejności lub układu kart.
+     */
+    fun captureCardPositions(container: ViewGroup, tagPrefix: String): Map<String, Pair<Float, Float>> {
+        val result = HashMap<String, Pair<Float, Float>>()
+        if (!container.isLaidOut) return result
+
+        fun walk(group: ViewGroup, offsetX: Float, offsetY: Float) {
+            for (i in 0 until group.childCount) {
+                val child = group.getChildAt(i)
+                val cx = offsetX + child.left + child.translationX
+                val cy = offsetY + child.top + child.translationY
+                val tag = child.tag as? String
+                if (tag != null && tag.startsWith(tagPrefix)) {
+                    result[tag] = Pair(cx, cy)
+                } else if (child is ViewGroup) {
+                    walk(child, cx, cy)
+                }
+            }
+        }
+        walk(container, 0f, 0f)
+        return result
+    }
+
+    /**
+     * Po przebudowaniu kontenera kart animuje płynnie pozycje kart, które zmieniły położenie (FLIP),
+     * z użyciem krzywej EASE_OUT_EXPO (~260 ms). Gdy animacje są wyłączone — nie robi nic.
+     */
+    fun animateCardsFromCapturedPositions(
+        container: ViewGroup,
+        previousPositions: Map<String, Pair<Float, Float>>,
+        tagPrefix: String,
+        durationMs: Long = BENTO_REORDER_DURATION_MS
+    ) {
+        if (previousPositions.isEmpty() || !areAnimationsEnabled(container.context)) return
+        val vto = container.viewTreeObserver
+        if (!vto.isAlive) return
+        vto.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                if (container.viewTreeObserver.isAlive) {
+                    container.viewTreeObserver.removeOnPreDrawListener(this)
+                }
+                fun walkAndAnimate(group: ViewGroup, offsetX: Float, offsetY: Float) {
+                    for (i in 0 until group.childCount) {
+                        val child = group.getChildAt(i)
+                        val cx = offsetX + child.left
+                        val cy = offsetY + child.top
+                        val tag = child.tag as? String
+                        if (tag != null && tag.startsWith(tagPrefix)) {
+                            val prev = previousPositions[tag]
+                            if (prev != null) {
+                                val dx = prev.first - cx
+                                val dy = prev.second - cy
+                                if (abs(dx) > 1f || abs(dy) > 1f) {
+                                    child.animate().cancel()
+                                    child.translationX = dx
+                                    child.translationY = dy
+                                    child.animate()
+                                        .translationX(0f)
+                                        .translationY(0f)
+                                        .setDuration(durationMs)
+                                        .setInterpolator(EASE_OUT_EXPO)
+                                        .withLayer()
+                                        .withEndAction {
+                                            child.translationX = 0f
+                                            child.translationY = 0f
+                                        }
+                                        .start()
+                                }
+                            }
+                        } else if (child is ViewGroup) {
+                            walkAndAnimate(child, cx, cy)
+                        }
+                    }
+                }
+                walkAndAnimate(container, 0f, 0f)
+                return true
+            }
+        })
+    }
+
+    /**
      * Płynny Cross-Fade przy zmianie motywu (Jasny <-> Ciemny / Sezonowy) za pomocą
-     * zrzutu poprzedniego stanu (Bitmap) robionego PRZED zmianą kolorów AppUiPalette,
-     * umieszczanego na wierzchu głównego kontenera na 320 ms (alpha 1 -> 0).
+     * nieprzezroczystego zrzutu poprzedniego stanu (Bitmap) robionego PRZED zmianą kolorów AppUiPalette,
+     * umieszczanego na wierzchu głównego kontenera (EASE_OUT_EXPO, 260 ms).
+     * Natychmiast usuwa wcześniejszą nakładkę przed zrobieniem zrzutu, aby stara jasna klatka
+     * nigdy nie prześwitywała półprzezroczyście pod nową ciemną wersją.
      */
     fun runThemeCrossFade(rootContainer: FrameLayout, applyThemeChange: () -> Unit) {
+        removeExistingCrossFadeOverlay(rootContainer)
         if (!areAnimationsEnabled(rootContainer.context) ||
             rootContainer.width <= 0 ||
             rootContainer.height <= 0
@@ -428,11 +546,11 @@ object UiMotionHelper {
             return
         }
 
-        removeExistingCrossFadeOverlay(rootContainer)
-
+        val prevOpaqueBase = AppUiPalette.current.screenBgTop or (0xFF shl 24)
         val snapshot: Bitmap? = try {
             val bmp = Bitmap.createBitmap(rootContainer.width, rootContainer.height, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bmp)
+            canvas.drawColor(prevOpaqueBase)
             rootContainer.draw(canvas)
             bmp
         } catch (_: Throwable) {
@@ -441,18 +559,6 @@ object UiMotionHelper {
 
         if (snapshot == null) {
             applyThemeChange()
-            // Awaryjny łagodny fade na zawartości, gdyby alokacja bitmapy się nie powiodła
-            val content = rootContainer.getChildAt(0)
-            if (content != null) {
-                content.animate().cancel()
-                content.alpha = 0.25f
-                content.animate()
-                    .alpha(1f)
-                    .setDuration(260L)
-                    .setInterpolator(crossFadeInterpolator)
-                    .withEndAction { content.alpha = 1f }
-                    .start()
-            }
             return
         }
 
@@ -496,7 +602,7 @@ object UiMotionHelper {
             overlay.animate()
                 .alpha(0f)
                 .setDuration(THEME_CROSSFADE_DURATION_MS)
-                .setInterpolator(crossFadeInterpolator)
+                .setInterpolator(EASE_OUT_EXPO)
                 .withLayer()
                 .withEndAction { cleanupOverlay() }
                 .start()

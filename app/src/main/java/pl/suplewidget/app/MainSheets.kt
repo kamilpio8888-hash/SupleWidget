@@ -773,8 +773,16 @@ internal class MainSheets(
         }
 
         val swatchCards = mutableMapOf<AppThemeMode, Pair<LinearLayout, TextView>>()
-        var autoSwitchRef: SwitchCompat? = null
+        val swatchTitleViews = mutableListOf<TextView>()
+        val swatchSubViews = mutableListOf<TextView>()
+        val sectionLabelViews = mutableListOf<TextView>()
+        val groupCards = mutableListOf<LinearLayout>()
+        val groupTitles = mutableListOf<TextView>()
+        val toggleRowRefs = mutableListOf<Triple<LinearLayout, TactileToggleSwitch, String>>()
+        val dividers = mutableListOf<View>()
+        var autoSwitchRef: TactileToggleSwitch? = null
         var isSyncingAutoSwitch = false
+        var dialogRef: BottomSheetDialog? = null
 
         fun swatchBgRes(mode: AppThemeMode): Int = when (mode) {
             AppThemeMode.DARK -> R.drawable.bg_theme_swatch_dark
@@ -793,7 +801,7 @@ internal class MainSheets(
             autoSwitchRef?.let { sw ->
                 if (sw.isChecked != isAuto) {
                     isSyncingAutoSwitch = true
-                    sw.isChecked = isAuto
+                    sw.setChecked(isAuto, animate = true, notifyListener = false)
                     isSyncingAutoSwitch = false
                 }
             }
@@ -831,15 +839,56 @@ internal class MainSheets(
             }
         }
 
-        var dialogRef: BottomSheetDialog? = null
+        fun rethemeSheetInPlace() {
+            val p = AppUiPalette.current
+            dialogRef?.let { SupleSheetUi.rethemeSheet(it) }
+            groupCards.forEach { AppUiPalette.applySurface(it, R.drawable.bg_bento_group, p) }
+            groupTitles.forEach { it.setTextColor(p.textMuted) }
+            sectionLabelViews.forEach { it.setTextColor(p.textSecondary) }
+            swatchTitleViews.forEach { it.setTextColor(p.textPrimary) }
+            swatchSubViews.forEach { it.setTextColor(p.textSecondary) }
+            dividers.forEach { it.setBackgroundColor(p.divider) }
+            toggleRowRefs.forEach { (row, sw, iconTintHex) ->
+                val iconWrap = row.getChildAt(0) as? FrameLayout
+                if (iconWrap != null) {
+                    AppUiPalette.applySurface(iconWrap, R.drawable.bg_obsidian_icon_circle, p)
+                    val iv = iconWrap.getChildAt(0) as? ImageView
+                    if (iv != null) {
+                        ImageViewCompat.setImageTintList(iv, ColorStateList.valueOf(p.adaptIconTint(iconTintHex)))
+                    }
+                }
+                val txtCol = row.getChildAt(1) as? LinearLayout
+                (txtCol?.getChildAt(0) as? TextView)?.setTextColor(p.textPrimary)
+                (txtCol?.getChildAt(1) as? TextView)?.setTextColor(p.textSecondary)
+                sw.refreshTheme()
+            }
+            refreshSwatches()
+        }
 
-        // 1. Gorna sekcja: Przelacznik „Auto sezonowy” z zywym statusem dat
+        fun applyThemeSelection(newSettings: WidgetSettings) {
+            currentSettings = newSettings
+            repo.saveSettings(currentSettings)
+            host.runThemeTransition {
+                host.refreshAll(rebuildSettingsTab = true)
+            }
+            val activeNow = currentSettings.effectiveThemeMode()
+            if (activeNow.isFestive && currentSettings.festiveAnimationsEnabled) {
+                host.triggerFestiveCelebrationBurst()
+            }
+            rethemeSheetInPlace()
+            onChanged()
+        }
+
+        // 1. Górna sekcja: Przełącznik „Auto sezonowy” z żywym statusem dat
         val autoCard = SupleSheetUi.createGroupCard(activity, "Tryb sezonowy").apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
         }
+        groupCards.add(autoCard)
+        (autoCard.getChildAt(0) as? TextView)?.let { groupTitles.add(it) }
+
         val (rowAuto, swAuto) = SupleSheetUi.createToggleRow(
             context = activity,
             title = "Auto sezonowy",
@@ -849,33 +898,10 @@ internal class MainSheets(
             iconTintHex = "#F5D07A"
         ) { checked ->
             if (isSyncingAutoSwitch) return@createToggleRow
-            val wasLight = AppUiPalette.current.isLight
-            currentSettings = repo.getSettings().withAutoSeasonalEnabled(checked)
-            repo.saveSettings(currentSettings)
-            AppHaptics.perform(activity, HapticEvent.SUBTLE_TICK)
-            val willChangePolarity = (currentSettings.effectiveThemeMode() == AppThemeMode.LIGHT) != wasLight
-            if (willChangePolarity) {
-                dialogRef?.dismiss()
-            }
-            host.runThemeTransition {
-                host.refreshAll(rebuildSettingsTab = true)
-            }
-            val activeNow = currentSettings.effectiveThemeMode()
-            if (activeNow.isFestive && currentSettings.festiveAnimationsEnabled) {
-                host.triggerFestiveCelebrationBurst()
-            }
-            onChanged()
-            if (willChangePolarity) {
-                activity.window?.decorView?.postDelayed({
-                    if (!activity.isFinishing && !activity.isDestroyed) {
-                        showThemePickerSheet(onChanged)
-                    }
-                }, 170L)
-            } else {
-                refreshSwatches()
-            }
+            applyThemeSelection(repo.getSettings().withAutoSeasonalEnabled(checked))
         }
         autoSwitchRef = swAuto
+        toggleRowRefs.add(Triple(rowAuto, swAuto, "#F5D07A"))
         autoCard.addView(rowAuto)
         root.addView(autoCard)
 
@@ -954,7 +980,7 @@ internal class MainSheets(
                 preview.addView(checkBadge)
                 card.addView(preview)
 
-                card.addView(TextView(activity).apply {
+                val tvTitle = TextView(activity).apply {
                     text = mode.label
                     textSize = 11.5f
                     gravity = Gravity.CENTER
@@ -966,10 +992,12 @@ internal class MainSheets(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
                     ).apply { topMargin = (6 * d).toInt() }
-                })
+                }
+                swatchTitleViews.add(tvTitle)
+                card.addView(tvTitle)
 
                 if (mode == AppThemeMode.MATERIAL_YOU) {
-                    card.addView(TextView(activity).apply {
+                    val tvSub = TextView(activity).apply {
                         text = "Widget"
                         textSize = 9.5f
                         gravity = Gravity.CENTER
@@ -980,34 +1008,14 @@ internal class MainSheets(
                             LinearLayout.LayoutParams.MATCH_PARENT,
                             LinearLayout.LayoutParams.WRAP_CONTENT
                         ).apply { topMargin = (1 * d).toInt() }
-                    })
+                    }
+                    swatchSubViews.add(tvSub)
+                    card.addView(tvSub)
                 }
 
                 card.setOnClickListener {
-                    val wasLight = AppUiPalette.current.isLight
-                    currentSettings = repo.getSettings().withManualThemeSelection(mode)
-                    repo.saveSettings(currentSettings)
                     AppHaptics.perform(it, HapticEvent.SUBTLE_TICK)
-                    val willChangePolarity = (currentSettings.effectiveThemeMode() == AppThemeMode.LIGHT) != wasLight
-                    if (willChangePolarity) {
-                        dialogRef?.dismiss()
-                    }
-                    host.runThemeTransition {
-                        host.refreshAll(rebuildSettingsTab = true)
-                    }
-                    if (mode.isFestive && currentSettings.festiveAnimationsEnabled) {
-                        host.triggerFestiveCelebrationBurst()
-                    }
-                    onChanged()
-                    if (willChangePolarity) {
-                        activity.window?.decorView?.postDelayed({
-                            if (!activity.isFinishing && !activity.isDestroyed) {
-                                showThemePickerSheet(onChanged)
-                            }
-                        }, 170L)
-                    } else {
-                        refreshSwatches()
-                    }
+                    applyThemeSelection(repo.getSettings().withManualThemeSelection(mode))
                 }
                 swatchCards[mode] = Pair(card, checkBadge)
                 row.addView(card)
@@ -1016,7 +1024,7 @@ internal class MainSheets(
         }
 
         fun makeThemeSectionLabel(title: String, topDp: Int): TextView {
-            return TextView(activity).apply {
+            val tv = TextView(activity).apply {
                 text = title
                 textSize = 11.5f
                 setTypeface(null, Typeface.BOLD)
@@ -1029,22 +1037,27 @@ internal class MainSheets(
                     bottomMargin = (6 * d).toInt()
                 }
             }
+            sectionLabelViews.add(tv)
+            return tv
         }
 
-        // 2. Wszystkie motywy reczne w jednej spojnej siatce bez zagniezdzonych okien
+        // 2. Wszystkie motywy ręczne w jednej spójnej siatce bez zagnieżdżonych okien
         root.addView(makeThemeSectionLabel("Sezonowe", 14))
         root.addView(makeSwatchRow(listOf(AppThemeMode.NEW_YEAR, AppThemeMode.WINTER, AppThemeMode.CHRISTMAS), 0))
         root.addView(makeThemeSectionLabel("Codzienne", 12))
         root.addView(makeSwatchRow(listOf(AppThemeMode.DARK, AppThemeMode.LIGHT, AppThemeMode.MATERIAL_YOU), 0))
 
-        // 3. Efekty
+        // 3. Efekty (+ opcjonalne eksperymentalne Płynne szkło AGSL wyłącznie na Androidzie 13+)
         val optGroup = SupleSheetUi.createGroupCard(activity, "Efekty").apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = (14 * d).toInt() }
         }
-        val (rowAnim, _) = SupleSheetUi.createToggleRow(
+        groupCards.add(optGroup)
+        (optGroup.getChildAt(0) as? TextView)?.let { groupTitles.add(it) }
+
+        val (rowAnim, swAnim) = SupleSheetUi.createToggleRow(
             context = activity,
             title = "Animacje sezonowe i konfetti",
             subtitle = "Płynny śnieg, fajerwerki i konfetti przy 100%",
@@ -1054,12 +1067,34 @@ internal class MainSheets(
         ) { checked ->
             currentSettings = repo.getSettings().copy(festiveAnimationsEnabled = checked)
             repo.saveSettings(currentSettings)
-            AppHaptics.perform(activity, HapticEvent.SUBTLE_TICK)
             host.applyAppFestiveAtmosphere()
             WidgetUpdater.updateAll(activity)
             onChanged()
         }
+        toggleRowRefs.add(Triple(rowAnim, swAnim, "#38BDF8"))
         optGroup.addView(rowAnim)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val div = SupleSheetUi.createDivider(activity)
+            dividers.add(div)
+            optGroup.addView(div)
+
+            val (rowAgsl, swAgsl) = SupleSheetUi.createToggleRow(
+                context = activity,
+                title = "Płynne szkło (eksperymentalne)",
+                subtitle = "Delikatny połysk i refrakcja AGSL na karcie postępu (Android 13+)",
+                checked = currentSettings.experimentalLiquidGlassEnabled,
+                iconRes = R.drawable.ic_ui_sparkles,
+                iconTintHex = "#2DD4BF"
+            ) { checked ->
+                currentSettings = repo.getSettings().copy(experimentalLiquidGlassEnabled = checked)
+                repo.saveSettings(currentSettings)
+                host.applyAppFestiveAtmosphere()
+                onChanged()
+            }
+            toggleRowRefs.add(Triple(rowAgsl, swAgsl, "#2DD4BF"))
+            optGroup.addView(rowAgsl)
+        }
         root.addView(optGroup)
 
         refreshSwatches()

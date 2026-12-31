@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
+import android.os.Build
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
@@ -39,6 +40,21 @@ data class SheetAction(
 )
 
 object SupleSheetUi {
+
+    private const val SHEET_BLUR_BEHIND_RADIUS_PX = 22
+    private const val SHEET_CHROME_TAG_KEY = 0x53555053 // "SUPS"
+
+    private class SheetChromeRef(
+        val outer: LinearLayout,
+        val handle: View,
+        val titleIcon: ImageView?,
+        val titleIconTintHex: String,
+        val titleView: TextView,
+        val badgeView: TextView?,
+        val subtitleView: TextView?,
+        val closeButton: TextView?,
+        val actionButtons: List<Pair<AppCompatButton, SheetActionStyle>>
+    )
 
     fun styleSwitch(sw: SwitchCompat) {
         val p = AppUiPalette.current
@@ -76,6 +92,23 @@ object SupleSheetUi {
         seek.splitTrack = false
     }
 
+    private fun styleActionButton(btn: AppCompatButton, style: SheetActionStyle, p: AppUiPalette) {
+        when (style) {
+            SheetActionStyle.PRIMARY -> {
+                AppUiPalette.applySurface(btn, R.drawable.bg_sheet_btn_primary, p)
+                btn.setTextColor(p.onPrimaryButton)
+            }
+            SheetActionStyle.SECONDARY -> {
+                AppUiPalette.applySurface(btn, R.drawable.bg_sheet_btn_secondary, p)
+                btn.setTextColor(p.onSecondaryButton)
+            }
+            SheetActionStyle.DANGER -> {
+                AppUiPalette.applySurface(btn, R.drawable.bg_sheet_btn_danger, p)
+                btn.setTextColor(p.onDangerButton)
+            }
+        }
+    }
+
     fun makeActionButton(
         context: Context,
         action: SheetAction,
@@ -97,20 +130,7 @@ object SupleSheetUi {
             setPadding((14 * d).toInt(), 0, (14 * d).toInt(), 0)
             minHeight = (heightDp * d).toInt()
             minimumHeight = (heightDp * d).toInt()
-            when (action.style) {
-                SheetActionStyle.PRIMARY -> {
-                    AppUiPalette.applySurface(this, R.drawable.bg_sheet_btn_primary, p)
-                    setTextColor(p.onPrimaryButton)
-                }
-                SheetActionStyle.SECONDARY -> {
-                    AppUiPalette.applySurface(this, R.drawable.bg_sheet_btn_secondary, p)
-                    setTextColor(p.onSecondaryButton)
-                }
-                SheetActionStyle.DANGER -> {
-                    AppUiPalette.applySurface(this, R.drawable.bg_sheet_btn_danger, p)
-                    setTextColor(p.onDangerButton)
-                }
-            }
+            styleActionButton(this, action.style, p)
             setOnClickListener {
                 action.onClick(dialog)
                 if (action.dismissAfterClick) {
@@ -139,6 +159,60 @@ object SupleSheetUi {
         wrapped.setBounds(0, 0, px, px)
         textView.compoundDrawablePadding = (paddingDp * d).toInt()
         textView.setCompoundDrawablesRelative(wrapped, null, null, null)
+    }
+
+    /**
+     * Włącza delikatne systemowe rozmycie tła za oknem arkusza na Androidzie 12+ (API 31+),
+     * wyłącznie gdy urządzenie wspiera cross-window blur (bez rozmywania treści samego arkusza).
+     */
+    fun applySheetBehindWindowBlur(context: Context, dialog: BottomSheetDialog) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        try {
+            val wm = context.getSystemService(WindowManager::class.java) ?: return
+            if (!wm.isCrossWindowBlurEnabled) return
+            val win = dialog.window ?: return
+            win.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+            win.attributes = win.attributes.apply {
+                blurBehindRadius = SHEET_BLUR_BEHIND_RADIUS_PX
+            }
+        } catch (_: Throwable) {
+            // Bezpieczny fallback do zwykłego dimu na urządzeniach bez wsparcia bluru
+        }
+    }
+
+    /**
+     * Przekolorowuje otwarty BottomSheetDialog na żywo na podstawie aktualnego AppUiPalette
+     * (bez zamykania i tworzenia dialogu od nowa — zero mignięcia przy zmianie motywu).
+     */
+    fun rethemeSheet(dialog: BottomSheetDialog) {
+        val p = AppUiPalette.current
+        dialog.window?.let { win ->
+            @Suppress("DEPRECATION")
+            win.navigationBarColor = if (p.isLight) p.sheetBg else Color.parseColor("#070D19")
+            WindowCompat.getInsetsController(win, win.decorView).apply {
+                isAppearanceLightNavigationBars = p.isLight
+                isAppearanceLightStatusBars = p.isLight
+            }
+        }
+        val chrome = dialog.window?.decorView?.getTag(SHEET_CHROME_TAG_KEY) as? SheetChromeRef ?: return
+        AppUiPalette.applySurface(chrome.outer, R.drawable.bg_sheet_container, p)
+        AppUiPalette.applySurface(chrome.handle, R.drawable.bg_sheet_handle, p)
+        chrome.titleIcon?.let { iv ->
+            ImageViewCompat.setImageTintList(iv, ColorStateList.valueOf(p.adaptIconTint(chrome.titleIconTintHex)))
+        }
+        chrome.titleView.setTextColor(p.textPrimary)
+        chrome.badgeView?.let { badge ->
+            badge.setTextColor(if (p.isLight) p.pillDoneText else Color.parseColor("#34D399"))
+            AppUiPalette.applySurface(badge, R.drawable.bg_version_badge, p)
+        }
+        chrome.subtitleView?.setTextColor(p.textSecondary)
+        chrome.closeButton?.let { btnClose ->
+            btnClose.setTextColor(if (p.isLight) p.textSecondary else Color.parseColor("#CBD5E1"))
+            AppUiPalette.applySurface(btnClose, R.drawable.bg_sheet_close_btn, p)
+        }
+        chrome.actionButtons.forEach { (btn, style) ->
+            styleActionButton(btn, style, p)
+        }
     }
 
     fun createSheet(
@@ -191,16 +265,18 @@ object SupleSheetUi {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
+        var titleIconRef: ImageView? = null
         if (titleIconRes != null) {
-            titleLine.addView(ImageView(context).apply {
+            titleIconRef = ImageView(context).apply {
                 layoutParams = LinearLayout.LayoutParams((20 * d).toInt(), (20 * d).toInt()).apply {
                     marginEnd = (8 * d).toInt()
                 }
                 setImageResource(titleIconRes)
                 ImageViewCompat.setImageTintList(this, ColorStateList.valueOf(p.adaptIconTint(titleIconTintHex)))
-            })
+            }
+            titleLine.addView(titleIconRef)
         }
-        titleLine.addView(TextView(context).apply {
+        val titleView = TextView(context).apply {
             text = title
             textSize = 18.5f
             setTypeface(null, Typeface.BOLD)
@@ -211,10 +287,12 @@ object SupleSheetUi {
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
-        })
+        }
+        titleLine.addView(titleView)
 
+        var badgeViewRef: TextView? = null
         if (!badgeText.isNullOrBlank()) {
-            titleLine.addView(TextView(context).apply {
+            badgeViewRef = TextView(context).apply {
                 text = badgeText
                 textSize = 10.5f
                 setTypeface(null, Typeface.BOLD)
@@ -225,12 +303,14 @@ object SupleSheetUi {
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { marginStart = (8 * d).toInt() }
-            })
+            }
+            titleLine.addView(badgeViewRef)
         }
         titleCol.addView(titleLine)
 
+        var subtitleViewRef: TextView? = null
         if (!subtitle.isNullOrBlank()) {
-            titleCol.addView(TextView(context).apply {
+            subtitleViewRef = TextView(context).apply {
                 text = subtitle
                 textSize = 11.5f
                 setTextColor(p.textSecondary)
@@ -238,13 +318,15 @@ object SupleSheetUi {
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { topMargin = (2 * d).toInt() }
-            })
+            }
+            titleCol.addView(subtitleViewRef)
         }
         header.addView(titleCol)
 
+        var closeBtnRef: TextView? = null
         if (showCloseButton && cancelable) {
-            val btnClose = TextView(context).apply {
-                layoutParams = LinearLayout.LayoutParams((34 * d).toInt(), (34 * d).toInt()).apply {
+            closeBtnRef = TextView(context).apply {
+                layoutParams = LinearLayout.LayoutParams((36 * d).toInt(), (36 * d).toInt()).apply {
                     marginStart = (10 * d).toInt()
                 }
                 gravity = Gravity.CENTER
@@ -255,7 +337,7 @@ object SupleSheetUi {
                 AppUiPalette.applySurface(this, R.drawable.bg_sheet_close_btn, p)
                 setOnClickListener { dialog.dismiss() }
             }
-            header.addView(btnClose)
+            header.addView(closeBtnRef)
         }
         outer.addView(header)
 
@@ -297,6 +379,7 @@ object SupleSheetUi {
             )
         }
 
+        val actionButtonRefs = mutableListOf<Pair<AppCompatButton, SheetActionStyle>>()
         if (actions.isNotEmpty()) {
             val footer = LinearLayout(context).apply {
                 orientation = if (actions.size >= 3) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
@@ -305,6 +388,7 @@ object SupleSheetUi {
             if (actions.size <= 2) {
                 actions.forEachIndexed { idx, act ->
                     val btn = makeActionButton(context, act, dialog)
+                    actionButtonRefs.add(Pair(btn, act.style))
                     val lp = LinearLayout.LayoutParams(0, (44 * d).toInt(), 1f).apply {
                         if (idx > 0) marginStart = (8 * d).toInt()
                     }
@@ -312,6 +396,7 @@ object SupleSheetUi {
                 }
             } else {
                 val primaryBtn = makeActionButton(context, actions[0], dialog)
+                actionButtonRefs.add(Pair(primaryBtn, actions[0].style))
                 footer.addView(
                     primaryBtn,
                     LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (44 * d).toInt())
@@ -325,6 +410,7 @@ object SupleSheetUi {
                 }
                 actions.drop(1).forEachIndexed { idx, act ->
                     val btn = makeActionButton(context, act, dialog, heightDp = 40)
+                    actionButtonRefs.add(Pair(btn, act.style))
                     val lp = LinearLayout.LayoutParams(0, (40 * d).toInt(), 1f).apply {
                         if (idx > 0) marginStart = (8 * d).toInt()
                     }
@@ -350,8 +436,22 @@ object SupleSheetUi {
         }
 
         dialog.setContentView(outer)
+        val chromeRef = SheetChromeRef(
+            outer = outer,
+            handle = handle,
+            titleIcon = titleIconRef,
+            titleIconTintHex = titleIconTintHex,
+            titleView = titleView,
+            badgeView = badgeViewRef,
+            subtitleView = subtitleViewRef,
+            closeButton = closeBtnRef,
+            actionButtons = actionButtonRefs
+        )
+        dialog.window?.decorView?.setTag(SHEET_CHROME_TAG_KEY, chromeRef)
+
         dialog.setOnShowListener {
             val activePalette = AppUiPalette.current
+            applySheetBehindWindowBlur(context, dialog)
             dialog.window?.let { win ->
                 @Suppress("DEPRECATION")
                 win.navigationBarColor = if (activePalette.isLight) activePalette.sheetBg else Color.parseColor("#070D19")
@@ -531,13 +631,15 @@ object SupleSheetUi {
         checked: Boolean,
         iconRes: Int? = null,
         iconTintHex: String = "#38BDF8",
+        playHapticOnToggle: Boolean = true,
         onToggle: (Boolean) -> Unit
-    ): Pair<LinearLayout, SwitchCompat> {
+    ): Pair<LinearLayout, TactileToggleSwitch> {
         val p = AppUiPalette.current
         val d = context.resources.displayMetrics.density
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = (48 * d).toInt()
             setPadding(0, (8 * d).toInt(), 0, (8 * d).toInt())
         }
 
@@ -560,7 +662,7 @@ object SupleSheetUi {
         val textCol = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginEnd = (8 * d).toInt()
+                marginEnd = (10 * d).toInt()
             }
         }
         textCol.addView(TextView(context).apply {
@@ -580,9 +682,10 @@ object SupleSheetUi {
         })
         row.addView(textCol)
 
-        val sw = SwitchCompat(context).apply {
-            isChecked = checked
-            styleSwitch(this)
+        val sw = TactileToggleSwitch(context).apply {
+            contentDescription = title
+            this.playHapticOnToggle = playHapticOnToggle
+            setChecked(checked, animate = false, notifyListener = false)
             setOnCheckedChangeListener { _, isNowChecked ->
                 onToggle(isNowChecked)
             }
@@ -590,7 +693,8 @@ object SupleSheetUi {
         row.addView(sw)
 
         row.setOnClickListener {
-            sw.isChecked = !sw.isChecked
+            if (!sw.isEnabled) return@setOnClickListener
+            sw.toggleFromUser()
         }
 
         return Pair(row, sw)
@@ -612,6 +716,7 @@ object SupleSheetUi {
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = (48 * d).toInt()
             setPadding(0, (9 * d).toInt(), 0, (9 * d).toInt())
             setOnClickListener { onClick() }
         }

@@ -82,7 +82,7 @@
                         android:paddingTop="4dp"
                         android:paddingRight="10dp"
                         android:paddingBottom="4dp"
-                        android:text="v10.2 ✓"
+                        android:text="v10.3 ✓"
                         android:textColor="#34D399"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -98,111 +98,150 @@
                     android:orientation="horizontal">
 
                     <!-- Lewa kolumna: Pierscien postepu dziennego (+ passa; rozciaga sie na 100% bez wody) -->
-                    <LinearLayout
-                        android:id="@+id/hero_progress_card"
+                    <FrameLayout
+                        android:id="@+id/hero_progress_card_frame"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_obsidian_panel"
-                        android:gravity="center"
-                        android:orientation="vertical"
-                        android:padding="13dp">
-
-                        <pl.suplewidget.app.DailyProgressRingView
-                            android:id="@+id/ring_daily_progress"
-                            android:layout_width="104dp"
-                            android:layout_height="104dp" />
+                        android:clipChildren="false"
+                        android:clipToPadding="false">
 
                         <LinearLayout
-                            android:id="@+id/hero_streak_block"
+                            android:id="@+id/hero_progress_card"
                             android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
+                            android:layout_height="match_parent"
+                            android:background="@drawable/bg_obsidian_panel"
+                            android:clipChildren="false"
+                            android:clipToPadding="false"
                             android:gravity="center"
-                            android:orientation="vertical">
+                            android:orientation="vertical"
+                            android:padding="11dp">
 
-                            <TextView
-                                android:id="@+id/tv_hero_streak"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:background="@drawable/bg_streak_badge"
-                                android:ellipsize="end"
-                                android:gravity="center"
-                                android:maxLines="1"
-                                android:paddingLeft="10dp"
-                                android:paddingTop="3dp"
-                                android:paddingRight="10dp"
-                                android:paddingBottom="3dp"
-                                android:text="0 dni"
-                                android:textColor="#FDBA74"
-                                android:textSize="10.5sp"
-                                android:textStyle="bold" />
+                            <FrameLayout
+                                android:id="@+id/ring_hero_frame"
+                                android:layout_width="112dp"
+                                android:layout_height="112dp"
+                                android:clipChildren="false"
+                                android:clipToPadding="false">
 
-                            <TextView
-                                android:id="@+id/tv_hero_best"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_gravity="center_horizontal"
-                                android:layout_marginTop="5dp"
-                                android:ellipsize="end"
-                                android:gravity="center"
-                                android:maxLines="2"
-                                android:text="Rekord: 0 dni • Miesiąc: 100%"
-                                android:textColor="#E2E8F0"
-                                android:textSize="10.5sp"
-                                android:visibility="gone" />
+                                <pl.suplewidget.app.DailyProgressRingView
+                                    android:id="@+id/ring_daily_progress"
+                                    android:layout_width="104dp"
+                                    android:layout_height="104dp"
+                                    android:layout_gravity="center" />
 
-                            <TextView
-                                android:id="@+id/tv_hero_regularity"
+                                <pl.suplewidget.app.OdometerPercentView
+                                    android:id="@+id/odometer_daily_percent"
+                                    android:layout_width="76dp"
+                                    android:layout_height="34dp"
+                                    android:layout_gravity="center"
+                                    android:layout_marginBottom="9dp" />
+
+                                <pl.suplewidget.app.RingCelebrationBurstView
+                                    android:id="@+id/ring_celebration_burst"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent"
+                                    android:layout_gravity="center" />
+                            </FrameLayout>
+
+                            <LinearLayout
+                                android:id="@+id/hero_streak_block"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:ellipsize="end"
                                 android:gravity="center"
-                                android:maxLines="1"
-                                android:text="Miesiąc: 100%"
-                                android:textColor="#34D399"
-                                android:textSize="10.5sp"
-                                android:textStyle="bold" />
-
-                            <LinearLayout
-                                android:id="@+id/btn_streak_freeze"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="7dp"
-                                android:background="@drawable/bg_btn_freeze"
-                                android:clickable="true"
-                                android:focusable="true"
-                                android:gravity="center"
-                                android:minHeight="36dp"
-                                android:orientation="horizontal"
-                                android:paddingLeft="10dp"
-                                android:paddingTop="6dp"
-                                android:paddingRight="10dp"
-                                android:paddingBottom="6dp">
-
-                                <ImageView
-                                    android:id="@+id/iv_streak_freeze_icon"
-                                    android:layout_width="14dp"
-                                    android:layout_height="14dp"
-                                    android:layout_marginEnd="6dp"
-                                    android:contentDescription="@null"
-                                    android:src="@drawable/ic_ui_snowflake"
-                                    android:tint="#BAE6FD" />
+                                android:orientation="vertical">
 
                                 <TextView
-                                    android:id="@+id/tv_streak_freeze_label"
+                                    android:id="@+id/tv_hero_streak"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
+                                    android:background="@drawable/bg_streak_badge"
                                     android:ellipsize="end"
+                                    android:gravity="center"
                                     android:maxLines="1"
-                                    android:text="Zamroź (2)"
-                                    android:textColor="#E0F2FE"
-                                    android:textSize="11sp"
+                                    android:paddingLeft="10dp"
+                                    android:paddingTop="3dp"
+                                    android:paddingRight="10dp"
+                                    android:paddingBottom="3dp"
+                                    android:text="0 dni"
+                                    android:textColor="#FDBA74"
+                                    android:textSize="10.5sp"
                                     android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/tv_hero_best"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="center_horizontal"
+                                    android:layout_marginTop="5dp"
+                                    android:ellipsize="end"
+                                    android:gravity="center"
+                                    android:maxLines="2"
+                                    android:text="Rekord: 0 dni • Miesiąc: 100%"
+                                    android:textColor="#E2E8F0"
+                                    android:textSize="10.5sp"
+                                    android:visibility="gone" />
+
+                                <TextView
+                                    android:id="@+id/tv_hero_regularity"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:ellipsize="end"
+                                    android:gravity="center"
+                                    android:maxLines="1"
+                                    android:text="Miesiąc: 100%"
+                                    android:textColor="#34D399"
+                                    android:textSize="10.5sp"
+                                    android:textStyle="bold" />
+
+                                <LinearLayout
+                                    android:id="@+id/btn_streak_freeze"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="7dp"
+                                    android:background="@drawable/bg_btn_freeze"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:gravity="center"
+                                    android:minHeight="36dp"
+                                    android:orientation="horizontal"
+                                    android:paddingLeft="10dp"
+                                    android:paddingTop="6dp"
+                                    android:paddingRight="10dp"
+                                    android:paddingBottom="6dp">
+
+                                    <ImageView
+                                        android:id="@+id/iv_streak_freeze_icon"
+                                        android:layout_width="14dp"
+                                        android:layout_height="14dp"
+                                        android:layout_marginEnd="6dp"
+                                        android:contentDescription="@null"
+                                        android:src="@drawable/ic_ui_snowflake"
+                                        android:tint="#BAE6FD" />
+
+                                    <TextView
+                                        android:id="@+id/tv_streak_freeze_label"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:ellipsize="end"
+                                        android:maxLines="1"
+                                        android:text="Zamroź (2)"
+                                        android:textColor="#E0F2FE"
+                                        android:textSize="11sp"
+                                        android:textStyle="bold" />
+                                </LinearLayout>
                             </LinearLayout>
                         </LinearLayout>
-                    </LinearLayout>
+
+                        <!-- Opcjonalna eksperymentalna warstwa polsku AGSL (wylacznie Android 13+, domyslnie GONE) -->
+                        <pl.suplewidget.app.LiquidGlassShaderOverlayView
+                            android:id="@+id/liquid_glass_hero_overlay"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:visibility="gone" />
+                    </FrameLayout>
 
                     <!-- Prawa kolumna: Szklana karta nawodnienia z szybkim przyciskiem +250 ml -->
                     <LinearLayout

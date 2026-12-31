@@ -121,4 +121,200 @@ class UiMotionAndHapticsTest {
         assertEquals(4, AppHaptics.CELEBRATION_TIMINGS.size)
         assertEquals(4, AppHaptics.CELEBRATION_AMPLITUDES.size)
     }
+
+    @Test
+    fun odometerPercentView_computesChangedDigitColumnsOnly() {
+        val cols45to60 = OdometerPercentView.computeDigitTransitions(45, 60)
+        assertEquals(3, cols45to60.size)
+        assertTrue(cols45to60[0].changed)
+        assertEquals('4', cols45to60[0].prevChar)
+        assertEquals('6', cols45to60[0].nextChar)
+        assertEquals(1, cols45to60[0].direction)
+        assertTrue(cols45to60[1].changed)
+        assertEquals('5', cols45to60[1].prevChar)
+        assertEquals('0', cols45to60[1].nextChar)
+        assertFalse(cols45to60[2].changed)
+        assertEquals('%', cols45to60[2].nextChar)
+
+        val cols45to48 = OdometerPercentView.computeDigitTransitions(45, 48)
+        assertFalse(cols45to48[0].changed)
+        assertTrue(cols45to48[1].changed)
+        assertFalse(cols45to48[2].changed)
+
+        val cols80to100 = OdometerPercentView.computeDigitTransitions(80, 100)
+        assertEquals(4, cols80to100.size)
+        assertEquals(null, cols80to100[0].prevChar)
+        assertEquals('1', cols80to100[0].nextChar)
+        assertTrue(cols80to100[0].changed)
+        assertTrue(cols80to100[1].changed)
+        assertFalse(cols80to100[2].changed) // '0' -> '0' zostaje nieruchome
+        assertFalse(cols80to100[3].changed)
+
+        val cols100to75 = OdometerPercentView.computeDigitTransitions(100, 75)
+        assertEquals(-1, cols100to75[0].direction)
+        assertEquals('1', cols100to75[0].prevChar)
+        assertEquals(null, cols100to75[0].nextChar)
+
+        val colsSame = OdometerPercentView.computeDigitTransitions(50, 50)
+        assertTrue(colsSame.none { it.changed })
+    }
+
+    @Test
+    fun ringCelebrationBurst_triggersOnlyOnTransitionBelow100To100() {
+        assertFalse(RingCelebrationBurstView.shouldTriggerFullDayBurst(null, 100, hasSupplements = true))
+        assertFalse(RingCelebrationBurstView.shouldTriggerFullDayBurst(100, 100, hasSupplements = true))
+        assertFalse(RingCelebrationBurstView.shouldTriggerFullDayBurst(100, 67, hasSupplements = true))
+        assertFalse(RingCelebrationBurstView.shouldTriggerFullDayBurst(50, 75, hasSupplements = true))
+        assertFalse(RingCelebrationBurstView.shouldTriggerFullDayBurst(50, 100, hasSupplements = false))
+
+        assertTrue(RingCelebrationBurstView.shouldTriggerFullDayBurst(0, 100, hasSupplements = true))
+        assertTrue(RingCelebrationBurstView.shouldTriggerFullDayBurst(67, 100, hasSupplements = true))
+        assertTrue(RingCelebrationBurstView.shouldTriggerFullDayBurst(99, 100, hasSupplements = true))
+    }
+
+    @Test
+    fun agslLiquidGlassGuard_enforcesApi33OptInAnimationsAndNoPowerSave() {
+        assertFalse(
+            LiquidGlassShaderOverlayView.shouldRunAgslLiquidGlass(
+                sdkInt = 32,
+                featureEnabled = true,
+                animationsEnabled = true,
+                powerSaveMode = false
+            )
+        )
+        assertFalse(
+            LiquidGlassShaderOverlayView.shouldRunAgslLiquidGlass(
+                sdkInt = 33,
+                featureEnabled = false,
+                animationsEnabled = true,
+                powerSaveMode = false
+            )
+        )
+        assertFalse(
+            LiquidGlassShaderOverlayView.shouldRunAgslLiquidGlass(
+                sdkInt = 34,
+                featureEnabled = true,
+                animationsEnabled = false,
+                powerSaveMode = false
+            )
+        )
+        assertFalse(
+            LiquidGlassShaderOverlayView.shouldRunAgslLiquidGlass(
+                sdkInt = 35,
+                featureEnabled = true,
+                animationsEnabled = true,
+                powerSaveMode = true
+            )
+        )
+        assertTrue(
+            LiquidGlassShaderOverlayView.shouldRunAgslLiquidGlass(
+                sdkInt = 33,
+                featureEnabled = true,
+                animationsEnabled = true,
+                powerSaveMode = false
+            )
+        )
+        assertTrue(
+            LiquidGlassShaderOverlayView.shouldRunAgslLiquidGlass(
+                sdkInt = 36,
+                featureEnabled = true,
+                animationsEnabled = true,
+                powerSaveMode = false
+            )
+        )
+    }
+
+    @Test
+    fun seasonalOverlayPolicy_enforcesMutualExclusionAndResetsOnSwitch() {
+        val ny = FestiveSnowOverlayView.resolveOverlayState(AppThemeMode.NEW_YEAR, animationsEnabled = true)
+        assertTrue(ny.showNewYearFireworks)
+        assertFalse(ny.showSnowOverlay)
+
+        val christmas = FestiveSnowOverlayView.resolveOverlayState(AppThemeMode.CHRISTMAS, animationsEnabled = true)
+        assertFalse(christmas.showNewYearFireworks)
+        assertTrue(christmas.showSnowOverlay)
+        assertEquals(FestiveSnowOverlayView.OverlayStyle.CHRISTMAS_LIGHTS, christmas.snowStyle)
+
+        val winter = FestiveSnowOverlayView.resolveOverlayState(AppThemeMode.WINTER, animationsEnabled = true)
+        assertFalse(winter.showNewYearFireworks)
+        assertTrue(winter.showSnowOverlay)
+        assertEquals(FestiveSnowOverlayView.OverlayStyle.WINTER_SNOW, winter.snowStyle)
+
+        val disabled = FestiveSnowOverlayView.resolveOverlayState(AppThemeMode.NEW_YEAR, animationsEnabled = false)
+        assertFalse(disabled.showNewYearFireworks)
+        assertFalse(disabled.showSnowOverlay)
+
+        assertFalse(
+            FestiveSnowOverlayView.shouldResetPreviousOverlays(
+                previousTheme = null,
+                previousAnimationsEnabled = null,
+                newTheme = AppThemeMode.NEW_YEAR,
+                newAnimationsEnabled = true
+            )
+        )
+        assertTrue(
+            FestiveSnowOverlayView.shouldResetPreviousOverlays(
+                previousTheme = AppThemeMode.CHRISTMAS,
+                previousAnimationsEnabled = true,
+                newTheme = AppThemeMode.NEW_YEAR,
+                newAnimationsEnabled = true
+            )
+        )
+        assertTrue(
+            FestiveSnowOverlayView.shouldResetPreviousOverlays(
+                previousTheme = AppThemeMode.NEW_YEAR,
+                previousAnimationsEnabled = true,
+                newTheme = AppThemeMode.NEW_YEAR,
+                newAnimationsEnabled = false
+            )
+        )
+        assertFalse(
+            FestiveSnowOverlayView.shouldResetPreviousOverlays(
+                previousTheme = AppThemeMode.NEW_YEAR,
+                previousAnimationsEnabled = true,
+                newTheme = AppThemeMode.NEW_YEAR,
+                newAnimationsEnabled = true
+            )
+        )
+    }
+
+    @Test
+    fun morphActionButtonHelper_preventsDoubleTapWhileMorphing() {
+        assertTrue(MorphActionButtonHelper.canStartMorph(MorphButtonState.IDLE))
+        assertFalse(MorphActionButtonHelper.canStartMorph(MorphButtonState.COLLAPSING))
+        assertFalse(MorphActionButtonHelper.canStartMorph(MorphButtonState.EXPANDING_DONE))
+        assertFalse(MorphActionButtonHelper.canStartMorph(MorphButtonState.HOLDING_DONE))
+        assertFalse(MorphActionButtonHelper.canStartMorph(MorphButtonState.RESTORING))
+    }
+
+    @Test
+    fun cardSubtitleFormatter_bindsTrailingSingleLettersAndShortUnitsWithNbsp() {
+        assertEquals(
+            "WK DZIK Kreatyna Truskawka\u00A0K",
+            DashboardCardsRenderer.formatCardSubtitleClean("WK DZIK Kreatyna Truskawka K")
+        )
+        assertEquals(
+            "🌙 Wieczór • 1 porcja (5\u00A0g)",
+            DashboardCardsRenderer.formatCardSubtitleClean("🌙 Wieczór • 1 porcja (5 g)")
+        )
+        assertEquals(
+            "Witamina\u00A0D +\u00A0K",
+            DashboardCardsRenderer.formatCardSubtitleClean("Witamina D + K")
+        )
+        assertEquals(
+            "Witamina D3 +\u00A0K",
+            DashboardCardsRenderer.formatCardSubtitleClean("Witamina D3 + K")
+        )
+    }
+
+    @Test
+    fun blendArgb_interpolatesEndpointsAndMidpointCleanly() {
+        val c0 = 0xFF000000.toInt()
+        val c1 = 0xFFFFFFFF.toInt()
+        assertEquals(c0, UiMotionHelper.blendArgb(c0, c1, 0f))
+        assertEquals(c1, UiMotionHelper.blendArgb(c0, c1, 1f))
+        val mid = UiMotionHelper.blendArgb(c0, c1, 0.5f)
+        val r = (mid ushr 16) and 0xFF
+        assertTrue(r in 127..128)
+    }
 }

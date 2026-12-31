@@ -41,7 +41,7 @@ internal interface MainUiHost {
     fun checkForUpdatesInteractive()
     fun openExternalUrl(url: String)
     fun startBarcodeScan(onScanned: (String) -> Unit)
-    fun launchExportBackup(suggestedFilename: String)
+    fun launchExportBackup(suggestedFilename: String, onSuccess: (() -> Unit)? = null)
     fun launchImportBackup()
     fun pinWidget(providerClass: Class<*>, label: String)
 

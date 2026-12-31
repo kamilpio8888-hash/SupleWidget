@@ -127,17 +127,28 @@ class NewYearFireworksView @JvmOverloads constructor(
         isFocusable = false
     }
 
+    /**
+     * Natychmiast zatrzymuje animację fajerwerków, czyści wszystkie bufory cząsteczek i unieważnia widok,
+     * aby przy zmianie motywu nie nakładały się efekty sezonowe.
+     */
+    fun stopAndClearImmediately() {
+        active = false
+        rockets.clear()
+        flashes.clear()
+        sparks.clear()
+        sparkles.clear()
+        lastFrameMs = 0L
+        visibility = GONE
+        invalidate()
+    }
+
     fun setActive(enabled: Boolean) {
-        if (active == enabled) return
-        active = enabled
-        if (!active) {
-            rockets.clear()
-            flashes.clear()
-            sparks.clear()
-            lastFrameMs = 0L
-            visibility = GONE
+        if (!enabled) {
+            stopAndClearImmediately()
             return
         }
+        if (active) return
+        active = true
         visibility = VISIBLE
         timeUntilNextLaunch = 0.12f
         pendingSecondaryLaunch = 0.52f

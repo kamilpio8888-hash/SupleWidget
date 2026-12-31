@@ -442,7 +442,6 @@ internal class SettingsTabController(
             )
             repo.saveSettings(currentSettings)
             if (checked) host.ensureNotificationPermissionIfNeeded()
-            AppHaptics.perform(activity, HapticEvent.SUBTLE_TICK)
             AlarmScheduler.scheduleAll(activity)
             refreshBentoDashboard()
             host.refreshAll(rebuildSettingsTab = false)
@@ -463,7 +462,6 @@ internal class SettingsTabController(
                 smartRemindersEnabled = true
             )
             repo.saveSettings(currentSettings)
-            AppHaptics.perform(activity, HapticEvent.SUBTLE_TICK)
             AlarmScheduler.scheduleAll(activity)
             refreshBentoDashboard()
             host.refreshAll(rebuildSettingsTab = false)
@@ -485,7 +483,6 @@ internal class SettingsTabController(
             val waterGoalVis = if (checked) View.VISIBLE else View.GONE
             divWaterGoal.visibility = waterGoalVis
             rowWaterGoal.visibility = waterGoalVis
-            AppHaptics.perform(activity, HapticEvent.SUBTLE_TICK)
             host.refreshAll(rebuildSettingsTab = false)
         }
         notifGroup.addView(rowShowWater)
@@ -501,7 +498,6 @@ internal class SettingsTabController(
         ) { checked ->
             currentSettings = repo.getSettings().copy(groupCheckInEnabled = checked)
             repo.saveSettings(currentSettings)
-            AppHaptics.perform(activity, HapticEvent.SUBTLE_TICK)
             host.refreshAll(rebuildSettingsTab = false)
         }
         notifGroup.addView(rowWidgetGroupBtn)
@@ -518,7 +514,6 @@ internal class SettingsTabController(
             currentSettings = repo.getSettings().copy(weeklySummaryEnabled = checked)
             repo.saveSettings(currentSettings)
             if (checked) host.ensureNotificationPermissionIfNeeded()
-            AppHaptics.perform(activity, HapticEvent.SUBTLE_TICK)
             AlarmScheduler.scheduleAll(activity)
         }
         notifGroup.addView(rowWeekly)
@@ -530,7 +525,8 @@ internal class SettingsTabController(
             subtitle = "Delikatny impuls przy odhaczaniu dawek",
             checked = currentSettings.hapticsEnabled,
             iconRes = R.drawable.ic_ui_vibrate,
-            iconTintHex = "#A78BFA"
+            iconTintHex = "#A78BFA",
+            playHapticOnToggle = false
         ) { checked ->
             currentSettings = repo.getSettings().copy(hapticsEnabled = checked)
             repo.saveSettings(currentSettings)
@@ -582,6 +578,7 @@ internal class SettingsTabController(
             val updRow = LinearLayout(activity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = (48 * d).toInt()
                 setPadding(0, (9 * d).toInt(), 0, (9 * d).toInt())
             }
             updRow.addView(SupleSheetUi.createIconBadge(activity, R.drawable.ic_ui_update, "#38BDF8"))
@@ -632,18 +629,72 @@ internal class SettingsTabController(
         if (hasSysPrevRow) {
             sysGroup.addView(SupleSheetUi.createDivider(activity))
         }
-        sysGroup.addView(
-            SupleSheetUi.createChevronRow(
-                context = activity,
-                title = "Udostępnij aplikację",
-                subtitle = "Wyślij link znajomym (Messenger, WhatsApp i inne)",
-                iconRes = R.drawable.ic_ui_share,
-                iconTintHex = "#34D399"
-            ) {
-                HapticHelper.triggerClick(activity)
-                AppShareHelper.shareApp(activity)
+
+        // Wiersz Udostępnij z morfującym przyciskiem akcji („Wyślij → ● → ✓ Gotowe”)
+        val shareRow = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = (48 * d).toInt()
+            setPadding(0, (9 * d).toInt(), 0, (9 * d).toInt())
+        }
+        shareRow.addView(SupleSheetUi.createIconBadge(activity, R.drawable.ic_ui_share, "#34D399"))
+        val shareCol = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = (10 * d).toInt()
             }
-        )
+        }
+        shareCol.addView(TextView(activity).apply {
+            text = "Udostępnij aplikację"
+            textSize = 13.5f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(themedColor("#F8FAFC"))
+        })
+        shareCol.addView(TextView(activity).apply {
+            text = "Wyślij link znajomym (Messenger, WhatsApp i inne)"
+            textSize = 11f
+            setTextColor(themedColor("#94A3B8"))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (1 * d).toInt() }
+        })
+        shareRow.addView(shareCol)
+
+        val btnShareMorph = AppCompatButton(activity).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                (36 * d).toInt()
+            )
+            minWidth = (74 * d).toInt()
+            minimumWidth = (74 * d).toInt()
+            minHeight = (36 * d).toInt()
+            minimumHeight = (36 * d).toInt()
+            text = "Wyślij"
+            textSize = 11.5f
+            isAllCaps = false
+            maxLines = 1
+            isSingleLine = true
+            ellipsize = TextUtils.TruncateAt.END
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            setTypeface(null, Typeface.BOLD)
+            setPadding((12 * d).toInt(), 0, (12 * d).toInt(), 0)
+            setTextColor(AppUiPalette.current.onSecondaryButton)
+            setThemedBackgroundResource(R.drawable.bg_sheet_btn_secondary)
+        }
+        val triggerShareAction = {
+            if (!MorphActionButtonHelper.isMorphing(btnShareMorph)) {
+                AppHaptics.perform(activity, HapticEvent.SUBTLE_TICK)
+                if (AppShareHelper.shareApp(activity)) {
+                    MorphActionButtonHelper.triggerSuccess(btnShareMorph, doneLabel = "✓ Gotowe")
+                }
+            }
+        }
+        btnShareMorph.setOnClickListener { triggerShareAction() }
+        shareRow.setOnClickListener { triggerShareAction() }
+        shareRow.addView(btnShareMorph)
+        sysGroup.addView(shareRow)
 
         sysGroup.addView(SupleSheetUi.createDivider(activity))
         sysGroup.addView(
@@ -749,7 +800,7 @@ internal class SettingsTabController(
 
         val optionCards = mutableMapOf<ReminderDeliveryMode, Pair<LinearLayout, TextView>>()
         lateinit var rowOnlyKnownRef: LinearLayout
-        lateinit var swOnlyKnownRef: SwitchCompat
+        lateinit var swOnlyKnownRef: TactileToggleSwitch
         lateinit var tvDueTimingHint: TextView
 
         fun refreshModeCards() {
@@ -830,7 +881,7 @@ internal class SettingsTabController(
                 )
                 repo.saveSettings(currentSettings)
                 if (mode.pushEnabled) host.ensureNotificationPermissionIfNeeded()
-                HapticHelper.triggerClick(activity)
+                AppHaptics.perform(it, HapticEvent.SUBTLE_TICK)
                 AlarmScheduler.scheduleAll(activity)
                 refreshModeCards()
                 host.refreshAll()
@@ -857,7 +908,6 @@ internal class SettingsTabController(
         ) { checked ->
             currentSettings = repo.getSettings().copy(visualDueOnlyKnownTimeEnabled = checked)
             repo.saveSettings(currentSettings)
-            HapticHelper.triggerClick(activity)
             AlarmScheduler.scheduleAll(activity)
             refreshModeCards()
             host.refreshAll()
@@ -998,18 +1048,74 @@ internal class SettingsTabController(
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = (12 * d).toInt() }
         }
-        actGroup.addView(
-            SupleSheetUi.createChevronRow(
-                context = activity,
-                title = "Eksportuj kopię",
-                subtitle = "Zapisz plik kopii zapasowej w pamięci telefonu lub na Dysku",
-                iconRes = R.drawable.ic_ui_export,
-                iconTintHex = "#34D399"
-            ) {
-                dialogRef?.dismiss()
-                host.launchExportBackup("SupleWidget-kopia-${LocalDate.now()}.json")
+
+        // Eksport kopii z morfującym przyciskiem potwierdzenia („Zapisz → ● → ✓ Gotowe”)
+        val exportRow = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = (48 * d).toInt()
+            setPadding(0, (9 * d).toInt(), 0, (9 * d).toInt())
+        }
+        exportRow.addView(SupleSheetUi.createIconBadge(activity, R.drawable.ic_ui_export, "#34D399"))
+        val expCol = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = (10 * d).toInt()
             }
-        )
+        }
+        expCol.addView(TextView(activity).apply {
+            text = "Eksportuj kopię"
+            textSize = 13.5f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(themedColor("#F8FAFC"))
+        })
+        expCol.addView(TextView(activity).apply {
+            text = "Zapisz plik JSON w pamięci telefonu lub na Dysku"
+            textSize = 11f
+            setTextColor(themedColor("#94A3B8"))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (1 * d).toInt() }
+        })
+        exportRow.addView(expCol)
+
+        val btnExportMorph = AppCompatButton(activity).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                (36 * d).toInt()
+            )
+            minWidth = (78 * d).toInt()
+            minimumWidth = (78 * d).toInt()
+            minHeight = (36 * d).toInt()
+            minimumHeight = (36 * d).toInt()
+            text = "Zapisz"
+            textSize = 11.5f
+            isAllCaps = false
+            maxLines = 1
+            isSingleLine = true
+            ellipsize = TextUtils.TruncateAt.END
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            setTypeface(null, Typeface.BOLD)
+            setPadding((12 * d).toInt(), 0, (12 * d).toInt(), 0)
+            setTextColor(AppUiPalette.current.onPrimaryButton)
+            setThemedBackgroundResource(R.drawable.bg_sheet_btn_primary)
+        }
+        val triggerExport = {
+            if (!MorphActionButtonHelper.isMorphing(btnExportMorph)) {
+                AppHaptics.perform(activity, HapticEvent.SUBTLE_TICK)
+                host.launchExportBackup("SupleWidget-kopia-${LocalDate.now()}.json") {
+                    AppHaptics.perform(activity, HapticEvent.DOSE_CHECK)
+                    MorphActionButtonHelper.triggerSuccess(btnExportMorph, doneLabel = "✓ Gotowe")
+                }
+            }
+        }
+        btnExportMorph.setOnClickListener { triggerExport() }
+        exportRow.setOnClickListener { triggerExport() }
+        exportRow.addView(btnExportMorph)
+        actGroup.addView(exportRow)
+
         actGroup.addView(SupleSheetUi.createDivider(activity))
         actGroup.addView(
             SupleSheetUi.createChevronRow(
