@@ -74,7 +74,7 @@ internal class DashboardCardsRenderer(
                 setOnClickListener {
                     if (status.isCompleted) {
                         repo.undoTimeBlock(status.block, today)
-                        HapticHelper.triggerClick(activity)
+                        AppHaptics.perform(it, HapticEvent.SUBTLE_TICK)
                         Toast.makeText(
                             activity,
                             "Cofnięto: ${status.block.emoji} ${status.block.label}",
@@ -82,7 +82,7 @@ internal class DashboardCardsRenderer(
                         ).show()
                     } else {
                         val updatedIds = repo.checkInTimeBlock(status.block, today)
-                        HapticHelper.triggerClick(activity)
+                        AppHaptics.perform(it, HapticEvent.DOSE_CHECK)
                         updatedIds.forEach {
                             NotificationHelper.cancelAllForSupplement(activity, it)
                         }
@@ -417,12 +417,13 @@ internal class DashboardCardsRenderer(
             setThemedBackgroundResource(bgRes)
             setPadding((15 * d).toInt(), (14 * d).toInt(), (15 * d).toInt(), (14 * d).toInt())
             alpha = if (activeToday) 1f else 0.58f
+            UiMotionHelper.attachSpringPress(this, pressedScale = 0.97f)
             setOnClickListener {
                 if (!activeToday) return@setOnClickListener
                 if (target > 1) {
                     if (count < target) {
                         val updated = repo.setCount(item.id, count + 1, today)
-                        HapticHelper.triggerClick(activity)
+                        AppHaptics.perform(it, HapticEvent.DOSE_CHECK)
                         NotificationHelper.cancelAllForSupplement(activity, item.id)
                         AlarmScheduler.scheduleAll(activity)
                         host.refreshAll()
@@ -442,7 +443,7 @@ internal class DashboardCardsRenderer(
                     }
                 } else {
                     repo.cycleDose(item.id, today)
-                    HapticHelper.triggerClick(activity)
+                    AppHaptics.perform(it, HapticEvent.DOSE_CHECK)
                     NotificationHelper.cancelAllForSupplement(activity, item.id)
                     AlarmScheduler.scheduleAll(activity)
                     host.refreshAll()
@@ -450,7 +451,7 @@ internal class DashboardCardsRenderer(
             }
             if (totalCount > 1) {
                 setOnLongClickListener { v ->
-                    HapticHelper.triggerClick(activity)
+                    AppHaptics.perform(v, HapticEvent.SUBTLE_TICK)
                     val clip = ClipData.newPlainText("supplement_id", item.id)
                     val shadow = View.DragShadowBuilder(v)
                     val started = v.startDragAndDrop(clip, shadow, item.id, 0)
@@ -1098,7 +1099,7 @@ internal class DashboardCardsRenderer(
                 setThemedBackgroundResource(R.drawable.bg_circle_btn)
                 setOnClickListener {
                     repo.setCount(item.id, count - 1, today)
-                    HapticHelper.triggerClick(activity)
+                    AppHaptics.perform(it, HapticEvent.SUBTLE_TICK)
                     host.refreshAll()
                 }
             })
@@ -1115,7 +1116,7 @@ internal class DashboardCardsRenderer(
                 setThemedBackgroundResource(R.drawable.bg_circle_btn)
                 setOnClickListener {
                     repo.setCount(item.id, count + 1, today)
-                    HapticHelper.triggerClick(activity)
+                    AppHaptics.perform(it, HapticEvent.DOSE_CHECK)
                     NotificationHelper.cancelAllForSupplement(activity, item.id)
                     AlarmScheduler.scheduleAll(activity)
                     host.refreshAll()

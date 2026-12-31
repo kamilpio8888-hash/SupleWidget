@@ -57,6 +57,7 @@ class MainActivity : AppCompatActivity(), MainUiHost {
     private lateinit var appRootContainer: FrameLayout
     private lateinit var appContentColumn: FrameLayout
     private lateinit var mainScrollView: ScrollView
+    private lateinit var homeContentContainer: LinearLayout
     private lateinit var tabScrollTools: ScrollView
     private lateinit var tabScrollHistory: ScrollView
     private lateinit var tabScrollSettings: ScrollView
@@ -66,7 +67,8 @@ class MainActivity : AppCompatActivity(), MainUiHost {
     private lateinit var bottomNavScrim: View
     private lateinit var bottomNavScrimFade: View
     private lateinit var bottomNavScrimSolid: View
-    private lateinit var bottomNavDock: LinearLayout
+    private lateinit var bottomNavDock: FrameLayout
+    private lateinit var bottomNavActivePill: View
     private lateinit var btnBottomHome: LinearLayout
     private lateinit var btnBottomTools: LinearLayout
     private lateinit var btnBottomCalendar: LinearLayout
@@ -81,6 +83,10 @@ class MainActivity : AppCompatActivity(), MainUiHost {
     private lateinit var tvNavSettings: TextView
     private var activeTab: AppTab = AppTab.HOME
     private var lastSysBottomInset: Int = 0
+    private var lastHasAnySupps: Boolean? = null
+    private var lastWaterVisible: Boolean? = null
+    private var lastWidgetOnboardingVisible: Boolean? = null
+    private var lastNotifOnboardingVisible: Boolean? = null
 
     private lateinit var tvBrandSuple: TextView
     private lateinit var tvBrandWidget: TextView
@@ -326,8 +332,11 @@ class MainActivity : AppCompatActivity(), MainUiHost {
             applyScrollBottomPadding()
             insets
         }
-        bottomNavDock.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+        bottomNavDock.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
             applyScrollBottomPadding()
+            if (bottomNavActivePill.visibility != View.VISIBLE || (right - left) != (oldRight - oldLeft)) {
+                positionDockPill(animate = false)
+            }
         }
         ViewCompat.requestApplyInsets(appContentColumn)
     }
@@ -336,6 +345,7 @@ class MainActivity : AppCompatActivity(), MainUiHost {
         appRootContainer = findViewById(R.id.app_root_container)
         appContentColumn = findViewById(R.id.app_content_column)
         mainScrollView = findViewById(R.id.main_scroll_view)
+        homeContentContainer = findViewById(R.id.home_content_container)
         tabScrollTools = findViewById(R.id.tab_scroll_tools)
         tabScrollHistory = findViewById(R.id.tab_scroll_history)
         tabScrollSettings = findViewById(R.id.tab_scroll_settings)
@@ -346,6 +356,7 @@ class MainActivity : AppCompatActivity(), MainUiHost {
         bottomNavScrimFade = findViewById(R.id.bottom_nav_scrim_fade)
         bottomNavScrimSolid = findViewById(R.id.bottom_nav_scrim_solid)
         bottomNavDock = findViewById(R.id.bottom_nav_dock)
+        bottomNavActivePill = findViewById(R.id.bottom_nav_active_pill)
         btnBottomHome = findViewById(R.id.btn_bottom_home)
         btnBottomTools = findViewById(R.id.btn_bottom_tools)
         btnBottomCalendar = findViewById(R.id.btn_bottom_calendar)
@@ -419,21 +430,43 @@ class MainActivity : AppCompatActivity(), MainUiHost {
         btnBottomAdd = findViewById(R.id.btn_bottom_add)
     }
 
+    private fun scrollViewForTab(tab: AppTab): ScrollView {
+        return when (tab) {
+            AppTab.HOME -> mainScrollView
+            AppTab.TOOLS -> tabScrollTools
+            AppTab.HISTORY -> tabScrollHistory
+            AppTab.SETTINGS -> tabScrollSettings
+        }
+    }
+
+    private fun tabButtonFor(tab: AppTab): LinearLayout {
+        return when (tab) {
+            AppTab.HOME -> btnBottomHome
+            AppTab.TOOLS -> btnBottomTools
+            AppTab.HISTORY -> btnBottomCalendar
+            AppTab.SETTINGS -> btnBottomSettings
+        }
+    }
+
+    private fun positionDockPill(animate: Boolean) {
+        UiMotionHelper.moveDockPillTo(bottomNavActivePill, tabButtonFor(activeTab), animate = animate)
+    }
+
     private fun selectTab(tab: AppTab) {
         if (activeTab == tab) {
-            when (tab) {
-                AppTab.HOME -> mainScrollView.smoothScrollTo(0, 0)
-                AppTab.TOOLS -> tabScrollTools.smoothScrollTo(0, 0)
-                AppTab.HISTORY -> tabScrollHistory.smoothScrollTo(0, 0)
-                AppTab.SETTINGS -> tabScrollSettings.smoothScrollTo(0, 0)
-            }
+            scrollViewForTab(tab).smoothScrollTo(0, 0)
             return
         }
+        val prevTab = activeTab
+        val direction = UiMotionHelper.resolveTabTransitionDirection(prevTab.ordinal, tab.ordinal)
         activeTab = tab
-        mainScrollView.visibility = if (tab == AppTab.HOME) View.VISIBLE else View.GONE
-        tabScrollTools.visibility = if (tab == AppTab.TOOLS) View.VISIBLE else View.GONE
-        tabScrollHistory.visibility = if (tab == AppTab.HISTORY) View.VISIBLE else View.GONE
-        tabScrollSettings.visibility = if (tab == AppTab.SETTINGS) View.VISIBLE else View.GONE
+
+        val allTabs = listOf(AppTab.HOME, AppTab.TOOLS, AppTab.HISTORY, AppTab.SETTINGS)
+        allTabs.forEach { t ->
+            if (t != tab) {
+                UiMotionHelper.resetInactiveTabView(scrollViewForTab(t))
+            }
+        }
 
         when (tab) {
             AppTab.HOME -> Unit
@@ -441,12 +474,23 @@ class MainActivity : AppCompatActivity(), MainUiHost {
             AppTab.HISTORY -> historyTabController.render(tabHistoryContainer)
             AppTab.SETTINGS -> renderSettingsTab()
         }
-        updateBottomNavAppearance()
+
+        UiMotionHelper.animateSharedAxisX(
+            view = scrollViewForTab(tab),
+            direction = direction,
+            distanceDp = 20f,
+            durationMs = UiMotionHelper.TAB_SLIDE_DURATION_MS
+        )
+
+        updateBottomNavAppearance(animatePill = true, bounceActiveIcon = true)
         applyScrollBottomPadding()
-        HapticHelper.triggerClick(this)
+        AppHaptics.perform(this, HapticEvent.SUBTLE_TICK)
     }
 
-    private fun updateBottomNavAppearance() {
+    private fun updateBottomNavAppearance(
+        animatePill: Boolean = false,
+        bounceActiveIcon: Boolean = false
+    ) {
         val p = AppUiPalette.current
         val activeColor = p.accentEmerald
         val inactiveColor = p.iconNeutral
@@ -459,17 +503,21 @@ class MainActivity : AppCompatActivity(), MainUiHost {
         entries.forEach { (tab, container, views) ->
             val isSelected = tab == activeTab
             val color = if (isSelected) activeColor else inactiveColor
-            if (isSelected) {
-                AppUiPalette.applySurface(container, R.drawable.bg_obsidian_dock_tab_active, p)
-            } else {
-                container.background = null
-            }
+            container.background = null
             ImageViewCompat.setImageTintList(views.first, ColorStateList.valueOf(color))
             views.second.setTextColor(color)
+            if (isSelected && bounceActiveIcon) {
+                UiMotionHelper.animateIconBounce(views.first)
+            }
         }
+        positionDockPill(animate = animatePill)
     }
 
     private fun setupListeners() {
+        UiMotionHelper.attachSpringPress(btnBottomAdd, pressedScale = 0.94f)
+        UiMotionHelper.attachSpringPress(panelWidgetOnboarding, pressedScale = 0.97f)
+        UiMotionHelper.attachSpringPress(panelNotifOnboarding, pressedScale = 0.97f)
+
         tvVersionBadge.setOnClickListener {
             if (!BuildConfig.ENABLE_SELF_UPDATE) {
                 showAboutAppSheet()
@@ -488,29 +536,35 @@ class MainActivity : AppCompatActivity(), MainUiHost {
         }
 
         btnWidgetOnboardingAdd.setOnClickListener {
-            HapticHelper.triggerClick(this)
+            AppHaptics.perform(it, HapticEvent.SUBTLE_TICK)
             showPinWidgetsSheet()
         }
         val dismissWidgetOnboardingCard = {
             repo.setWidgetPromptDismissed(true)
-            HapticHelper.triggerClick(this)
+            AppHaptics.perform(this, HapticEvent.SUBTLE_TICK)
+            UiMotionHelper.beginLayoutTransition(homeContentContainer)
             panelWidgetOnboarding.visibility = View.GONE
+            lastWidgetOnboardingVisible = false
         }
         btnWidgetOnboardingClose.setOnClickListener { dismissWidgetOnboardingCard() }
         btnWidgetOnboardingLater.setOnClickListener { dismissWidgetOnboardingCard() }
 
         btnNotifOnboardingEnable.setOnClickListener {
             repo.setNotificationPermissionPromptShown(true)
-            HapticHelper.triggerClick(this)
+            AppHaptics.perform(it, HapticEvent.SUBTLE_TICK)
+            UiMotionHelper.beginLayoutTransition(homeContentContainer)
             panelNotifOnboarding.visibility = View.GONE
+            lastNotifOnboardingVisible = false
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 requestNotifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         }
         val dismissNotifOnboardingCard = {
             repo.setNotificationPermissionPromptShown(true)
-            HapticHelper.triggerClick(this)
+            AppHaptics.perform(this, HapticEvent.SUBTLE_TICK)
+            UiMotionHelper.beginLayoutTransition(homeContentContainer)
             panelNotifOnboarding.visibility = View.GONE
+            lastNotifOnboardingVisible = false
         }
         btnNotifOnboardingClose.setOnClickListener { dismissNotifOnboardingCard() }
         btnNotifOnboardingLater.setOnClickListener { dismissNotifOnboardingCard() }
@@ -520,6 +574,7 @@ class MainActivity : AppCompatActivity(), MainUiHost {
         }
 
         btnBottomAdd.setOnClickListener {
+            AppHaptics.perform(it, HapticEvent.SUBTLE_TICK)
             if (repo.getSupplements().size >= SupplementRepository.MAX_SUPPLEMENTS) {
                 Toast.makeText(this, "Osiągnięto limit ${SupplementRepository.MAX_SUPPLEMENTS} suplementów", Toast.LENGTH_SHORT).show()
             } else {
@@ -536,7 +591,7 @@ class MainActivity : AppCompatActivity(), MainUiHost {
             val prev = repo.getWaterIntakeMl()
             if (prev > 0) {
                 repo.addWaterMl(-s.waterStepMl)
-                HapticHelper.triggerClick(this)
+                AppHaptics.perform(it, HapticEvent.SUBTLE_TICK)
                 renderWaterTrackerCard(LocalDate.now())
                 WidgetUpdater.updateAll(this)
             }
@@ -788,17 +843,11 @@ class MainActivity : AppCompatActivity(), MainUiHost {
             supplementCount = supplementCount,
             waterTrackerEnabled = settings.waterTrackerEnabled
         )
-        updateWaterCardPlacement(placeWaterBelowWelcome, d)
-        heroSummaryRow.visibility = if (hasAnySupps) View.VISIBLE else View.GONE
-        heroProgressCard.visibility = if (hasAnySupps) View.VISIBLE else View.GONE
-
         val showWidgetOnboarding = DashboardOnboardingPolicy.shouldShowAddWidgetCard(
             supplementCount = supplementCount,
             hasActiveWidget = hasAnyActiveHomeWidget(),
             dismissed = repo.isWidgetPromptDismissed()
         )
-        panelWidgetOnboarding.visibility = if (showWidgetOnboarding) View.VISIBLE else View.GONE
-
         val showNotifOnboarding = DashboardOnboardingPolicy.shouldShowNotificationPermissionCard(
             sdkInt = Build.VERSION.SDK_INT,
             supplementCount = supplementCount,
@@ -806,6 +855,25 @@ class MainActivity : AppCompatActivity(), MainUiHost {
             permissionGranted = hasNotificationPermission(),
             alreadyPrompted = repo.wasNotificationPermissionPromptShown()
         )
+
+        val structureChanged = lastHasAnySupps != null && (
+            lastHasAnySupps != hasAnySupps ||
+                lastWaterVisible != settings.waterTrackerEnabled ||
+                lastWidgetOnboardingVisible != showWidgetOnboarding ||
+                lastNotifOnboardingVisible != showNotifOnboarding
+            )
+        if (structureChanged && activeTab == AppTab.HOME) {
+            UiMotionHelper.beginLayoutTransition(homeContentContainer)
+        }
+        lastHasAnySupps = hasAnySupps
+        lastWaterVisible = settings.waterTrackerEnabled
+        lastWidgetOnboardingVisible = showWidgetOnboarding
+        lastNotifOnboardingVisible = showNotifOnboarding
+
+        updateWaterCardPlacement(placeWaterBelowWelcome, d)
+        heroSummaryRow.visibility = if (hasAnySupps) View.VISIBLE else View.GONE
+        heroProgressCard.visibility = if (hasAnySupps) View.VISIBLE else View.GONE
+        panelWidgetOnboarding.visibility = if (showWidgetOnboarding) View.VISIBLE else View.GONE
         panelNotifOnboarding.visibility = if (showNotifOnboarding) View.VISIBLE else View.GONE
 
         val ringSub = when {
@@ -897,6 +965,7 @@ class MainActivity : AppCompatActivity(), MainUiHost {
             }
         }
         if (wasFullBefore == false && todaySummary.isFull && hasAnySupps) {
+            AppHaptics.perform(this, HapticEvent.FULL_DAY_CELEBRATION)
             if (activeThemeNow.isFestive && settings.festiveAnimationsEnabled) {
                 festiveSnowOverlay.triggerCelebrationBurst()
             }
@@ -922,6 +991,10 @@ class MainActivity : AppCompatActivity(), MainUiHost {
         btnBottomAdd.alpha = 1f
 
         WidgetUpdater.updateAll(this)
+    }
+
+    override fun runThemeTransition(applyChange: () -> Unit) {
+        UiMotionHelper.runThemeCrossFade(appRootContainer, applyChange)
     }
 
     override fun applyAppFestiveAtmosphere() {
@@ -1011,11 +1084,12 @@ class MainActivity : AppCompatActivity(), MainUiHost {
         tvStockTitle.setTextColor(p.textPrimary)
         tvStockEmptyHint.setTextColor(p.textSecondary)
 
-        // Dolny pasek nawigacji i okragly przycisk +
+        // Dolny pasek nawigacji, przesuwna pigulka i okragly przycisk +
         AppUiPalette.applySurface(bottomNavDock, R.drawable.bg_obsidian_dock, p)
+        AppUiPalette.applySurface(bottomNavActivePill, R.drawable.bg_obsidian_dock_tab_active, p)
         AppUiPalette.applySurface(btnBottomAdd, R.drawable.bg_obsidian_dock_add, p)
         btnBottomAdd.setTextColor(p.onPrimaryButton)
-        updateBottomNavAppearance()
+        updateBottomNavAppearance(animatePill = false, bounceActiveIcon = false)
 
         val bottomSolidColor = when (activeTheme) {
             AppThemeMode.LIGHT -> p.screenBgBottom
@@ -1067,15 +1141,17 @@ class MainActivity : AppCompatActivity(), MainUiHost {
         val s = repo.getSettings()
         val before = repo.getWaterIntakeMl(today)
         val after = repo.addWaterMl(deltaMl, today)
-        HapticHelper.triggerClick(this)
-        renderWaterTrackerCard(today)
-        WidgetUpdater.updateAll(this)
         if (before < s.waterDailyGoalMl && after >= s.waterDailyGoalMl) {
+            AppHaptics.perform(this, HapticEvent.FULL_DAY_CELEBRATION)
             if (s.effectiveThemeMode().isFestive && s.festiveAnimationsEnabled) {
                 festiveSnowOverlay.triggerCelebrationBurst()
             }
             Toast.makeText(this, "💧 Cel nawodnienia (${s.waterDailyGoalMl} ml) osiągnięty! ✓", Toast.LENGTH_SHORT).show()
+        } else {
+            AppHaptics.perform(this, HapticEvent.DOSE_CHECK)
         }
+        renderWaterTrackerCard(today)
+        WidgetUpdater.updateAll(this)
     }
 
     override fun renderWaterTrackerCard(today: LocalDate) {

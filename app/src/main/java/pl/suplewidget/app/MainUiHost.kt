@@ -29,6 +29,7 @@ internal interface MainUiHost {
     fun refreshAll(rebuildSettingsTab: Boolean = true)
     fun refreshVersionBadge()
     fun applyAppFestiveAtmosphere()
+    fun runThemeTransition(applyChange: () -> Unit)
     fun triggerFestiveCelebrationBurst()
     fun obsidianPanelBgRes(theme: AppThemeMode = repo.getSettings().effectiveThemeMode()): Int
     fun renderWaterTrackerCard(today: LocalDate)

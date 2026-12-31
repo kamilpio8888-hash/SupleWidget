@@ -192,7 +192,9 @@ internal class SettingsTabController(
             ).apply { topMargin = (6 * d).toInt() }
         }
         cardTheme.addView(tvThemeBadge)
+        UiMotionHelper.attachSpringPress(cardTheme, pressedScale = 0.97f)
         cardTheme.setOnClickListener {
+            AppHaptics.perform(it, HapticEvent.SUBTLE_TICK)
             host.showThemePickerSheet { refreshBentoDashboard() }
         }
         bentoRow1.addView(cardTheme)
@@ -206,6 +208,7 @@ internal class SettingsTabController(
             setThemedBackgroundResource(R.drawable.bg_obsidian_panel)
             setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
         }
+        UiMotionHelper.attachSpringPress(cardScale, pressedScale = 0.97f)
         val scaleTop = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -280,7 +283,8 @@ internal class SettingsTabController(
             ).apply { topMargin = (8 * d).toInt() }
         })
         cardScale.setOnClickListener {
-            showWidgetScaleSheet { refreshBentoDashboard() }
+            AppHaptics.perform(it, HapticEvent.SUBTLE_TICK)
+            host.showWidgetScaleSheet { refreshBentoDashboard() }
         }
         bentoRow1.addView(cardScale)
         root.addView(bentoRow1)
@@ -301,6 +305,7 @@ internal class SettingsTabController(
             setThemedBackgroundResource(R.drawable.bg_obsidian_panel)
             setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (10 * d).toInt())
         }
+        UiMotionHelper.attachSpringPress(cardOpacity, pressedScale = 0.98f)
         cardOpacity.addView(TextView(activity).apply {
             text = "Krycie tła"
             textSize = 13.5f
@@ -359,6 +364,7 @@ internal class SettingsTabController(
             setThemedBackgroundResource(R.drawable.bg_obsidian_panel)
             setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
         }
+        UiMotionHelper.attachSpringPress(cardAddWidgetShortcut, pressedScale = 0.97f)
         val widgetIconWrap = FrameLayout(activity).apply {
             layoutParams = LinearLayout.LayoutParams((36 * d).toInt(), (36 * d).toInt())
             setThemedBackgroundResource(R.drawable.bg_obsidian_icon_circle)
@@ -405,6 +411,7 @@ internal class SettingsTabController(
             ).apply { topMargin = (6 * d).toInt() }
         })
         cardAddWidgetShortcut.setOnClickListener {
+            AppHaptics.perform(it, HapticEvent.SUBTLE_TICK)
             host.showPinWidgetsSheet()
         }
         bentoRow2.addView(cardAddWidgetShortcut)
@@ -435,7 +442,7 @@ internal class SettingsTabController(
             )
             repo.saveSettings(currentSettings)
             if (checked) host.ensureNotificationPermissionIfNeeded()
-            HapticHelper.triggerClick(activity)
+            AppHaptics.perform(activity, HapticEvent.SUBTLE_TICK)
             AlarmScheduler.scheduleAll(activity)
             refreshBentoDashboard()
             host.refreshAll(rebuildSettingsTab = false)
@@ -456,7 +463,7 @@ internal class SettingsTabController(
                 smartRemindersEnabled = true
             )
             repo.saveSettings(currentSettings)
-            HapticHelper.triggerClick(activity)
+            AppHaptics.perform(activity, HapticEvent.SUBTLE_TICK)
             AlarmScheduler.scheduleAll(activity)
             refreshBentoDashboard()
             host.refreshAll(rebuildSettingsTab = false)
@@ -474,10 +481,11 @@ internal class SettingsTabController(
         ) { checked ->
             currentSettings = repo.getSettings().copy(waterTrackerEnabled = checked)
             repo.saveSettings(currentSettings)
+            UiMotionHelper.beginLayoutTransition(notifGroup)
             val waterGoalVis = if (checked) View.VISIBLE else View.GONE
             divWaterGoal.visibility = waterGoalVis
             rowWaterGoal.visibility = waterGoalVis
-            HapticHelper.triggerClick(activity)
+            AppHaptics.perform(activity, HapticEvent.SUBTLE_TICK)
             host.refreshAll(rebuildSettingsTab = false)
         }
         notifGroup.addView(rowShowWater)
@@ -493,7 +501,7 @@ internal class SettingsTabController(
         ) { checked ->
             currentSettings = repo.getSettings().copy(groupCheckInEnabled = checked)
             repo.saveSettings(currentSettings)
-            HapticHelper.triggerClick(activity)
+            AppHaptics.perform(activity, HapticEvent.SUBTLE_TICK)
             host.refreshAll(rebuildSettingsTab = false)
         }
         notifGroup.addView(rowWidgetGroupBtn)
@@ -510,7 +518,7 @@ internal class SettingsTabController(
             currentSettings = repo.getSettings().copy(weeklySummaryEnabled = checked)
             repo.saveSettings(currentSettings)
             if (checked) host.ensureNotificationPermissionIfNeeded()
-            HapticHelper.triggerClick(activity)
+            AppHaptics.perform(activity, HapticEvent.SUBTLE_TICK)
             AlarmScheduler.scheduleAll(activity)
         }
         notifGroup.addView(rowWeekly)
@@ -526,7 +534,7 @@ internal class SettingsTabController(
         ) { checked ->
             currentSettings = repo.getSettings().copy(hapticsEnabled = checked)
             repo.saveSettings(currentSettings)
-            if (checked) HapticHelper.triggerClick(activity)
+            if (checked) AppHaptics.perform(activity, HapticEvent.SUBTLE_TICK)
         }
         notifGroup.addView(rowHaptics)
 
@@ -928,7 +936,7 @@ internal class SettingsTabController(
                 setOnClickListener {
                     currentSettings = repo.getSettings().copy(widgetScaleMode = smode)
                     repo.saveSettings(currentSettings)
-                    HapticHelper.triggerClick(activity)
+                    AppHaptics.perform(it, HapticEvent.SUBTLE_TICK)
                     refreshScaleUi()
                     WidgetUpdater.updateAll(activity)
                     onChanged()

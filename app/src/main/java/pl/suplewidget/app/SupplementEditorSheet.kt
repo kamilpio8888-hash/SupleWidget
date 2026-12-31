@@ -904,15 +904,19 @@ internal class SupplementEditorSheet(
         root.addView(tvLiveInteraction)
 
         fun updateLiveInteractionPreview() {
+            val prevVis = tvLiveInteraction.visibility
             if (!repo.getSettings().interactionHintsEnabled) {
+                if (prevVis != View.GONE) UiMotionHelper.beginLayoutTransition(root)
                 tvLiveInteraction.visibility = View.GONE
                 return
             }
             val draftName = etName.text.toString().trim()
             if (draftName.isBlank() && draftIngredientsNote.isBlank() && draftBundledItems.isEmpty()) {
+                if (prevVis != View.GONE) UiMotionHelper.beginLayoutTransition(root)
                 tvLiveInteraction.visibility = View.GONE
                 return
             }
+            if (prevVis != View.VISIBLE) UiMotionHelper.beginLayoutTransition(root)
             val previewId = existing?.id ?: "__draft_preview__"
             val previewItem = SupplementItem(
                 id = previewId,
@@ -1152,6 +1156,7 @@ internal class SupplementEditorSheet(
         root.addView(etLowDays)
 
         fun refreshBundleListUI() {
+            UiMotionHelper.beginLayoutTransition(root)
             bundleListContainer.removeAllViews()
             val hasSubs = draftBundledItems.isNotEmpty()
             tvBundleTitle.text = if (!hasSubs) {

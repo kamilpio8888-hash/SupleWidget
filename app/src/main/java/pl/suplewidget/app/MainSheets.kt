@@ -852,8 +852,10 @@ internal class MainSheets(
             val wasLight = AppUiPalette.current.isLight
             currentSettings = repo.getSettings().withAutoSeasonalEnabled(checked)
             repo.saveSettings(currentSettings)
-            HapticHelper.triggerClick(activity)
-            host.refreshAll(rebuildSettingsTab = true)
+            AppHaptics.perform(activity, HapticEvent.SUBTLE_TICK)
+            host.runThemeTransition {
+                host.refreshAll(rebuildSettingsTab = true)
+            }
             val activeNow = currentSettings.effectiveThemeMode()
             if (activeNow.isFestive && currentSettings.festiveAnimationsEnabled) {
                 host.triggerFestiveCelebrationBurst()
@@ -886,6 +888,7 @@ internal class MainSheets(
                     }
                     setPadding((8 * d).toInt(), (8 * d).toInt(), (8 * d).toInt(), (8 * d).toInt())
                 }
+                UiMotionHelper.attachSpringPress(card, pressedScale = 0.96f)
 
                 val preview = FrameLayout(activity).apply {
                     layoutParams = LinearLayout.LayoutParams(
@@ -977,8 +980,10 @@ internal class MainSheets(
                     val wasLight = AppUiPalette.current.isLight
                     currentSettings = repo.getSettings().withManualThemeSelection(mode)
                     repo.saveSettings(currentSettings)
-                    HapticHelper.triggerClick(activity)
-                    host.refreshAll(rebuildSettingsTab = true)
+                    AppHaptics.perform(it, HapticEvent.SUBTLE_TICK)
+                    host.runThemeTransition {
+                        host.refreshAll(rebuildSettingsTab = true)
+                    }
                     if (mode.isFestive && currentSettings.festiveAnimationsEnabled) {
                         host.triggerFestiveCelebrationBurst()
                     }

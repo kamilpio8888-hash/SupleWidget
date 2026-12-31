@@ -309,12 +309,42 @@ internal class HistoryTabController(
         }
 
         btnPrev.setOnClickListener {
+            val prevMonth = displayedMonth
             displayedMonth = displayedMonth.minusMonths(1)
+            val direction = UiMotionHelper.resolveMonthTransitionDirection(prevMonth, displayedMonth)
             populateGrid()
+            UiMotionHelper.animateSharedAxisX(
+                view = gridContainer,
+                direction = direction,
+                distanceDp = 22f,
+                durationMs = UiMotionHelper.MONTH_SLIDE_DURATION_MS
+            )
+            UiMotionHelper.animateSharedAxisX(
+                view = tvTitle,
+                direction = direction,
+                distanceDp = 12f,
+                durationMs = UiMotionHelper.MONTH_SLIDE_DURATION_MS
+            )
+            AppHaptics.perform(it, HapticEvent.SUBTLE_TICK)
         }
         btnNext.setOnClickListener {
+            val prevMonth = displayedMonth
             displayedMonth = displayedMonth.plusMonths(1)
+            val direction = UiMotionHelper.resolveMonthTransitionDirection(prevMonth, displayedMonth)
             populateGrid()
+            UiMotionHelper.animateSharedAxisX(
+                view = gridContainer,
+                direction = direction,
+                distanceDp = 22f,
+                durationMs = UiMotionHelper.MONTH_SLIDE_DURATION_MS
+            )
+            UiMotionHelper.animateSharedAxisX(
+                view = tvTitle,
+                direction = direction,
+                distanceDp = 12f,
+                durationMs = UiMotionHelper.MONTH_SLIDE_DURATION_MS
+            )
+            AppHaptics.perform(it, HapticEvent.SUBTLE_TICK)
         }
 
         populateGrid()

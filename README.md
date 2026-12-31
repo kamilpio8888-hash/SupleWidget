@@ -1,6 +1,12 @@
-# SupleWidget 10.0 — Domknięcie Onboardingu i Powiadomień (Etap 3)
+# SupleWidget 10.1 — Płynne Przejścia i Mikrointerakcje
 
 Nowoczesna aplikacja do śledzenia suplementacji z inteligentnie skalowanymi widgetami (4×2 i 4×1), cyklowaniem, sumowaniem składników, szybkim licznikiem wody i podświetlaniem krawędziowym (*OLED Edge Lighting*).
+
+## Co nowego w v10.1
+- **Kierunkowe przejścia zakładek (Material Shared Axis X) i płynna pigułka dolnego paska:** przełączanie między Pulpitem, Narzędziami, Historią i Ustawieniami ma teraz krótkie, kierunkowe przejście Slide + Fade (`~220 ms`) z natychmiastowym anulowaniem przy szybkim przeklikiwaniu, a pigułka aktywnej zakładki płynnie przesuwa się w dolnym pasku (z delikatnym podskokiem ikony `0.90 → 1.05 → 1.00`, bez zmiany układu przycisku `+`).
+- **Miękkie wciśnięcie sprężyste (Spring Press):** dodano delikatną sprężystą reakcję przy dotyku (`0.97` / `0.94` dla przycisku `+`, bez blokowania kliknięć, przeciągania ani przewijania) dla kafelków siatki 2×2 w Ustawieniach, głównych kart suplementów, kart onboardingowych oraz przycisku `+`.
+- **TransitionManager, kierunkowe miesiące w Historii i Cross-Fade motywu:** płynne animowanie zmian układu (licznik wody, przejście z pustego Pulpitu do listy suplementów, karty onboardingowe, dynamiczne sekcje w edytorze), kierunkowy Slide + Fade siatki kalendarza i tytułu miesiąca przy strzałkach `◀`/`▶` oraz płynny Cross-Fade (`250 ms`) przy zmianie motywu Jasny ↔ ciemny/sezonowy.
+- **Zróżnicowana haptyka (`AppHaptics`) i poszanowanie ustawienia animacji (`UiMotionHelper`):** użyto lekkich natywnych API bez żadnych nowych zależności Gradle — rozróżniono impulsy `SUBTLE_TICK` (`SEGMENT_TICK`/`CLOCK_TICK`), `DOSE_CHECK` (`CONFIRM`/`CONTEXT_CLICK`) i `FULL_DAY_CELEBRATION` (podwójne potwierdzenie przy 100% dnia, z poszanowaniem przełącznika „Wibracje (haptyka)”), a wyłączenie animacji w systemie Android natychmiast wyłącza wszystkie nowe przejścia.
 
 ## Co nowego w v10.0
 - **Dyskretna karta „Przypomnienia o dawkach” na Pulpicie (Android 13+):** dla użytkowników, którzy mają już co najmniej 1 suplement, włączone powiadomienia i brak zgody systemowej `POST_NOTIFICATIONS` (bez wcześniejszej prośby), Pulpit wyświetla jednorazową kartę podpowiedzi stylowaną przez `AppUiPalette` z wektorem `ic_ui_bell` i przyciskami `Włącz powiadomienia` (przez launcher w `MainActivity`) oraz `Nie teraz` / `✕`.
