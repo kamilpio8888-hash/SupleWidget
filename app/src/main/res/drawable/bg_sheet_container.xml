@@ -1,28 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Szklana powierzchnia Bottom Sheeta ze wspolpraca z systemowym rozmyciem tla (API 31+) -->
     <item>
         <shape android:shape="rectangle">
             <gradient
                 android:angle="135"
-                android:startColor="#F00F1D32"
-                android:centerColor="#F40A1424"
-                android:endColor="#F7070D19" />
+                android:startColor="#FA0E1A2C"
+                android:centerColor="#FC0A1322"
+                android:endColor="#FF080F1B" />
             <corners
                 android:topLeftRadius="@dimen/radius_panel"
                 android:topRightRadius="@dimen/radius_panel"
                 android:bottomLeftRadius="0dp"
                 android:bottomRightRadius="0dp" />
-            <stroke android:width="1dp" android:color="#4794A3B8" />
+            <stroke android:width="1dp" android:color="#2994A3B8" />
         </shape>
     </item>
-    <!-- Delikatny jasny rant / odblask swietlny wzdluz gornej krawedzi arkusza -->
     <item android:top="1dp" android:left="1dp" android:right="1dp">
         <shape android:shape="rectangle">
             <gradient
                 android:angle="270"
-                android:startColor="#24FFFFFF"
-                android:centerColor="#05FFFFFF"
+                android:startColor="#1AFFFFFF"
+                android:centerColor="#04FFFFFF"
                 android:endColor="#00FFFFFF" />
             <corners
                 android:topLeftRadius="@dimen/radius_panel_inner"

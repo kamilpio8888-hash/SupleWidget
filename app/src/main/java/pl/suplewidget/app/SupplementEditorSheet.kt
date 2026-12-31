@@ -621,7 +621,7 @@ internal class SupplementEditorSheet(
                         }
                     }
                     is BarcodeLookupResult.Error -> {
-                        tvBundleScanProgress.text = "⚠ ${result.message}"
+                        tvBundleScanProgress.text = result.message
                         tvBundleScanProgress.setTextColor(themedColor("#FCA5A5"))
                         btnReopenGoogleForSub.visibility = if (normalized.length >= 6 && !normalized.startsWith("http", ignoreCase = true)) {
                             View.VISIBLE
@@ -888,8 +888,16 @@ internal class SupplementEditorSheet(
         fun refreshBlockButtons() {
             blockButtons.forEach { (blk, btn) ->
                 val active = draftBlocks.contains(blk)
+                val tintHex = if (active) "#F8FAFC" else "#64748B"
                 btn.setThemedBackgroundResource(if (active) R.drawable.bg_card_due else R.drawable.bg_card_pending)
-                btn.setTextColor(if (active) themedColor("#F8FAFC") else themedColor("#64748B"))
+                btn.setTextColor(themedColor(tintHex))
+                SupleSheetUi.setCompoundIconStart(
+                    btn,
+                    DashboardCardsRenderer.timeBlockIconRes(blk),
+                    tintHex,
+                    sizeDp = 12,
+                    paddingDp = 4
+                )
             }
         }
         TimeOfDayBlock.entries.forEachIndexed { idx, blk ->
@@ -897,9 +905,11 @@ internal class SupplementEditorSheet(
                 layoutParams = LinearLayout.LayoutParams(0, (38 * d).toInt(), 1f).apply {
                     if (idx > 0) marginStart = (4 * d).toInt()
                 }
-                text = "${blk.emoji} ${blk.shortLabel}"
+                text = blk.shortLabel
                 textSize = 11f
                 isAllCaps = false
+                applyDisplayHeading(bold = true)
+                gravity = Gravity.CENTER
             }
             blockButtons[blk] = btn
             blocksRow.addView(btn)
@@ -964,25 +974,25 @@ internal class SupplementEditorSheet(
                     tvLiveInteraction.visibility = View.VISIBLE
                     tvLiveInteraction.setThemedBackgroundResource(R.drawable.bg_interaction_conflict)
                     tvLiveInteraction.setTextColor(themedColor("#FDE68A"))
-                    tvLiveInteraction.text = "⚠ Limit dzienny (${relevantLimit.nutrient.displayName}): ${relevantLimit.formattedTotal()} / ${relevantLimit.formattedLimit()}\n${relevantLimit.nutrient.limitNote}"
+                    tvLiveInteraction.text = "Limit dzienny (${relevantLimit.nutrient.displayName}): ${relevantLimit.formattedTotal()} / ${relevantLimit.formattedLimit()}\n${relevantLimit.nutrient.limitNote}"
                 }
                 relevantConflict != null -> {
                     tvLiveInteraction.visibility = View.VISIBLE
                     tvLiveInteraction.setThemedBackgroundResource(R.drawable.bg_interaction_conflict)
                     tvLiveInteraction.setTextColor(themedColor("#FDE68A"))
-                    tvLiveInteraction.text = "⚠ Konflikt: ${relevantConflict.title}\n${relevantConflict.description}"
+                    tvLiveInteraction.text = "Konflikt: ${relevantConflict.title}\n${relevantConflict.description}"
                 }
                 relevantSynergy != null -> {
                     tvLiveInteraction.visibility = View.VISIBLE
                     tvLiveInteraction.setThemedBackgroundResource(R.drawable.bg_interaction_synergy)
                     tvLiveInteraction.setTextColor(themedColor("#6EE7B7"))
-                    tvLiveInteraction.text = "✨ ${relevantSynergy.title}\n${relevantSynergy.description}"
+                    tvLiveInteraction.text = "Synergia: ${relevantSynergy.title}\n${relevantSynergy.description}"
                 }
                 relevantTip != null -> {
                     tvLiveInteraction.visibility = View.VISIBLE
                     tvLiveInteraction.setThemedBackgroundResource(R.drawable.bg_fluid_glass_panel)
                     tvLiveInteraction.setTextColor(themedColor("#7DD3FC"))
-                    tvLiveInteraction.text = "💡 ${relevantTip.title}\n${relevantTip.description}"
+                    tvLiveInteraction.text = "Wskazówka: ${relevantTip.title}\n${relevantTip.description}"
                 }
                 else -> {
                     tvLiveInteraction.visibility = View.GONE

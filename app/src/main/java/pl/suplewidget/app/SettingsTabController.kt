@@ -57,13 +57,13 @@ internal class SettingsTabController(
         headerRow.addView(TextView(activity).apply {
             text = "Ustawienia"
             textSize = 21f
-            setTypeface(null, Typeface.BOLD)
+            applyDisplayHeading(bold = true)
             setTextColor(themedColor("#F8FAFC"))
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
         val settingsVerBadge = TextView(activity).apply {
             textSize = 11f
-            setTypeface(null, Typeface.BOLD)
+            applyTabularMono(semiBold = true)
             setPadding((10 * d).toInt(), (4 * d).toInt(), (10 * d).toInt(), (4 * d).toInt())
             setOnClickListener {
                 if (!BuildConfig.ENABLE_SELF_UPDATE) {
@@ -160,7 +160,7 @@ internal class SettingsTabController(
         cardTheme.addView(TextView(activity).apply {
             text = "Wygląd i motywy"
             textSize = 13f
-            setTypeface(null, Typeface.BOLD)
+            applyDisplayHeading(bold = true)
             setTextColor(themedColor("#F8FAFC"))
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
@@ -171,7 +171,7 @@ internal class SettingsTabController(
         })
         tvThemeValue = TextView(activity).apply {
             textSize = 11f
-            setTypeface(null, Typeface.BOLD)
+            applyDisplayHeading(bold = true)
             setTextColor(themedColor("#7DD3FC"))
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
@@ -216,13 +216,13 @@ internal class SettingsTabController(
         scaleTop.addView(TextView(activity).apply {
             text = "Skala"
             textSize = 13.5f
-            setTypeface(null, Typeface.BOLD)
+            applyDisplayHeading(bold = true)
             setTextColor(themedColor("#F8FAFC"))
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
         tvScaleBadge = TextView(activity).apply {
             textSize = 10.5f
-            setTypeface(null, Typeface.BOLD)
+            applyTabularMono(semiBold = true)
             setTextColor(themedColor("#34D399"))
             setThemedBackgroundResource(R.drawable.bg_version_badge)
             setPadding((8 * d).toInt(), (2 * d).toInt(), (8 * d).toInt(), (2 * d).toInt())
@@ -309,13 +309,13 @@ internal class SettingsTabController(
         cardOpacity.addView(TextView(activity).apply {
             text = "Krycie tła"
             textSize = 13.5f
-            setTypeface(null, Typeface.BOLD)
+            applyDisplayHeading(bold = true)
             setTextColor(themedColor("#F8FAFC"))
         })
         tvOpacityVal = TextView(activity).apply {
             text = "${currentSettings.opacityPercent}%"
             textSize = 24f
-            setTypeface(null, Typeface.BOLD)
+            applyTabularMono(semiBold = true)
             setTextColor(themedColor("#F8FAFC"))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -378,7 +378,7 @@ internal class SettingsTabController(
         cardAddWidgetShortcut.addView(TextView(activity).apply {
             text = "Dodaj widget"
             textSize = 13.5f
-            setTypeface(null, Typeface.BOLD)
+            applyDisplayHeading(bold = true)
             setTextColor(themedColor("#F8FAFC"))
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
@@ -390,7 +390,7 @@ internal class SettingsTabController(
         cardAddWidgetShortcut.addView(TextView(activity).apply {
             text = "4×2 i 4×1"
             textSize = 11.5f
-            setTypeface(null, Typeface.BOLD)
+            applyTabularMono(semiBold = true)
             setTextColor(themedColor("#34D399"))
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
@@ -823,7 +823,7 @@ internal class SettingsTabController(
             rowOnlyKnownRef.alpha = if (glowOn) 1f else 0.45f
 
             tvDueTimingHint.text = when {
-                !glowOn -> "Podświetlanie kafelków jest teraz wyłączone. Wybierz tryb z ikoną ✨, aby włączyć płynący promień i pulsujące kółko „TERAZ”."
+                !glowOn -> "Podświetlanie kafelków jest teraz wyłączone. Wybierz tryb z podświetleniem, aby włączyć płynący promień i pulsujące kółko „TERAZ”."
                 currentSettings.visualDueOnlyKnownTimeEnabled -> "Kafelek zaświeci 15 min przed ręczną godziną przypomnienia lub po wyuczeniu nawyku (5 dni Pn–Pt / 3 dni So–Nd) — i zgaśnie od razu po odhaczeniu. Suplementy bez ustalonej godziny nie świecą „na ślepo”."
                 else -> "Kafelek zaświeci 15 min przed znaną godziną, a gdy jej brak — orientacyjnie wg pory dnia (Rano 07:00, Po treningu 13:00, Wieczór 19:00; kolejne dawki w jednej porze są automatycznie rozsuwane)."
             }

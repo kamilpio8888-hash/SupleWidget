@@ -317,4 +317,49 @@ class UiMotionAndHapticsTest {
         val r = (mid ushr 16) and 0xFF
         assertTrue(r in 127..128)
     }
+
+    @Test
+    fun adaptiveBentoLayout_givesFullWidthToComplexBundlesAndPairsShortSingles() {
+        val bundle4 = SupplementItem(
+            id = "b1",
+            name = "Witaminy",
+            icon = "pill",
+            targetPerDay = 2,
+            bundledItems = listOf(
+                BundledSupplement(id = "s1", name = "Witamina D3"),
+                BundledSupplement(id = "s2", name = "Omega-3"),
+                BundledSupplement(id = "s3", name = "Magnez"),
+                BundledSupplement(id = "s4", name = "Cynk")
+            )
+        )
+        val short1 = SupplementItem(id = "c1", name = "Kreatyna", icon = "powder", targetPerDay = 1)
+        val short2 = SupplementItem(id = "c2", name = "Magnez", icon = "pill", targetPerDay = 1)
+        val short3 = SupplementItem(id = "c3", name = "Witamina D3", icon = "drop", targetPerDay = 1)
+        val short4 = SupplementItem(id = "c4", name = "Omega-3", icon = "omega", targetPerDay = 1)
+        val longName = SupplementItem(id = "l1", name = "Kompleks Elektrolitów B", icon = "powder", targetPerDay = 1)
+
+        assertTrue(DashboardCardsRenderer.shouldRenderCardFullWidth(bundle4))
+        assertTrue(DashboardCardsRenderer.shouldRenderCardFullWidth(longName))
+        assertFalse(DashboardCardsRenderer.shouldRenderCardFullWidth(short1))
+        assertFalse(DashboardCardsRenderer.shouldRenderCardFullWidth(short2))
+
+        // Granica slotow widgetu (0..3) nie moze mieszac sie ze slotem 4+ w jednym wierszu
+        val rows = DashboardCardsRenderer.groupSupplementsIntoRows(
+            listOf(bundle4, short1, short2, short3, short4),
+            widgetSlotLimit = 4
+        )
+        assertEquals(4, rows.size)
+        assertEquals(listOf("b1"), rows[0].map { it.value.id })
+        assertEquals(listOf("c1", "c2"), rows[1].map { it.value.id })
+        assertEquals(listOf("c3"), rows[2].map { it.value.id })
+        assertEquals(listOf("c4"), rows[3].map { it.value.id })
+        assertEquals(4, rows[3].first().index)
+    }
+
+    @Test
+    fun tabSharedAxisTiming_staggersIncomingToPreventHeaderGhosting() {
+        assertTrue(UiMotionHelper.TAB_EXIT_DURATION_MS < UiMotionHelper.TAB_SLIDE_DURATION_MS)
+        assertTrue(UiMotionHelper.TAB_ENTER_DELAY_MS > 0L)
+        assertTrue(UiMotionHelper.TAB_ENTER_DELAY_MS < UiMotionHelper.TAB_EXIT_DURATION_MS)
+    }
 }

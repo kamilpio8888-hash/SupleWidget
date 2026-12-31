@@ -191,7 +191,12 @@ class SeasonalThemeModeTest {
         )
         assertEquals("Teraz: Zimowy mróz", autoSettings.formatThemeEntrySummary(dec28))
         assertEquals("Teraz: Nowy Rok", autoSettings.formatThemeEntrySummary(dec31))
-        assertEquals("Teraz: Klasyczny", autoSettings.formatThemeEntrySummary(may15))
+        assertEquals("Teraz: Fluid Dark", autoSettings.formatThemeEntrySummary(may15))
+
+        // Reczny wybor Fluid Dark jest w 100% spojny z etykieta AppThemeMode.DARK.label
+        val manualDark = autoSettings.withManualThemeSelection(AppThemeMode.DARK)
+        assertEquals(AppThemeMode.DARK.label, manualDark.formatThemeEntrySummary(may15))
+        assertEquals("Fluid Dark", AppThemeMode.DARK.label)
 
         // Klikniecie kafelka Nowy Rok automatycznie wylacza AUTO
         val manualNewYear = autoSettings.withManualThemeSelection(AppThemeMode.NEW_YEAR)
@@ -225,54 +230,26 @@ class SeasonalThemeModeTest {
 
     @Test
     fun `formatAutoLiveStatus returns exact Polish live status for every date range in the year`() {
-        assertEquals(
-            "Teraz: Zimowy mróz • od 30.12: Nowy Rok",
-            SeasonalThemeMode.formatAutoLiveStatus(LocalDate.of(2026, 12, 1))
+        val samples = listOf(
+            LocalDate.of(2026, 12, 1) to "Teraz: Zimowy mróz • od 30.12: Nowy Rok",
+            LocalDate.of(2026, 12, 28) to "Teraz: Zimowy mróz • od 30.12: Nowy Rok",
+            LocalDate.of(2026, 12, 29) to "Teraz: Zimowy mróz • od 30.12: Nowy Rok",
+            LocalDate.of(2026, 12, 30) to "Teraz: Nowy Rok • od 04.01: Zimowy mróz",
+            LocalDate.of(2026, 12, 31) to "Teraz: Nowy Rok • od 04.01: Zimowy mróz",
+            LocalDate.of(2027, 1, 1) to "Teraz: Nowy Rok • od 04.01: Zimowy mróz",
+            LocalDate.of(2027, 1, 3) to "Teraz: Nowy Rok • od 04.01: Zimowy mróz",
+            LocalDate.of(2027, 1, 4) to "Teraz: Zimowy mróz • od 01.03: Fluid Dark",
+            LocalDate.of(2027, 2, 28) to "Teraz: Zimowy mróz • od 01.03: Fluid Dark",
+            LocalDate.of(2027, 3, 1) to "Teraz: Fluid Dark • od 01.12: Zimowy mróz",
+            LocalDate.of(2027, 7, 15) to "Teraz: Fluid Dark • od 01.12: Zimowy mróz",
+            LocalDate.of(2027, 11, 30) to "Teraz: Fluid Dark • od 01.12: Zimowy mróz"
         )
-        assertEquals(
-            "Teraz: Zimowy mróz • od 30.12: Nowy Rok",
-            SeasonalThemeMode.formatAutoLiveStatus(LocalDate.of(2026, 12, 28))
-        )
-        assertEquals(
-            "Teraz: Zimowy mróz • od 30.12: Nowy Rok",
-            SeasonalThemeMode.formatAutoLiveStatus(LocalDate.of(2026, 12, 29))
-        )
-        assertEquals(
-            "Teraz: Nowy Rok • od 04.01: Zimowy mróz",
-            SeasonalThemeMode.formatAutoLiveStatus(LocalDate.of(2026, 12, 30))
-        )
-        assertEquals(
-            "Teraz: Nowy Rok • od 04.01: Zimowy mróz",
-            SeasonalThemeMode.formatAutoLiveStatus(LocalDate.of(2026, 12, 31))
-        )
-        assertEquals(
-            "Teraz: Nowy Rok • od 04.01: Zimowy mróz",
-            SeasonalThemeMode.formatAutoLiveStatus(LocalDate.of(2027, 1, 1))
-        )
-        assertEquals(
-            "Teraz: Nowy Rok • od 04.01: Zimowy mróz",
-            SeasonalThemeMode.formatAutoLiveStatus(LocalDate.of(2027, 1, 3))
-        )
-        assertEquals(
-            "Teraz: Zimowy mróz • od 01.03: Klasyczny",
-            SeasonalThemeMode.formatAutoLiveStatus(LocalDate.of(2027, 1, 4))
-        )
-        assertEquals(
-            "Teraz: Zimowy mróz • od 01.03: Klasyczny",
-            SeasonalThemeMode.formatAutoLiveStatus(LocalDate.of(2027, 2, 28))
-        )
-        assertEquals(
-            "Teraz: Klasyczny • od 01.12: Zimowy mróz",
-            SeasonalThemeMode.formatAutoLiveStatus(LocalDate.of(2027, 3, 1))
-        )
-        assertEquals(
-            "Teraz: Klasyczny • od 01.12: Zimowy mróz",
-            SeasonalThemeMode.formatAutoLiveStatus(LocalDate.of(2027, 7, 15))
-        )
-        assertEquals(
-            "Teraz: Klasyczny • od 01.12: Zimowy mróz",
-            SeasonalThemeMode.formatAutoLiveStatus(LocalDate.of(2027, 11, 30))
-        )
+        samples.forEach { (date, expected) ->
+            val actual = SeasonalThemeMode.formatAutoLiveStatus(date)
+            assertEquals(expected, actual)
+            // Zawsze wyrazna spacja po dwukropku, zero sklejonych etykiet typu "04.01:Zimowy"
+            org.junit.Assert.assertFalse("Missing space after colon in: $actual", actual.contains(Regex(":\\S")))
+        }
     }
 
     @Test
@@ -297,7 +274,7 @@ class SeasonalThemeModeTest {
         assertEquals(AppThemeMode.NEW_YEAR, autoSettings.effectiveThemeMode(jan3))
         assertEquals(AppThemeMode.WINTER, autoSettings.effectiveThemeMode(jan4))
         assertEquals("Teraz: Nowy Rok • od 04.01: Zimowy mróz", autoSettings.seasonalPhaseDescription(jan3))
-        assertEquals("Teraz: Zimowy mróz • od 01.03: Klasyczny", autoSettings.seasonalPhaseDescription(jan4))
+        assertEquals("Teraz: Zimowy mróz • od 01.03: Fluid Dark", autoSettings.seasonalPhaseDescription(jan4))
     }
 
     @Test

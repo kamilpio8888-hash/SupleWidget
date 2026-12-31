@@ -32,10 +32,11 @@ object UiMotionHelper {
     const val DIRECTION_NONE = 0
     const val DIRECTION_FORWARD = 1
 
-    const val TAB_SLIDE_DISTANCE_DP = 38f
-    const val TAB_EXIT_DISTANCE_DP = 22f
-    const val TAB_SLIDE_DURATION_MS = 270L
-    const val TAB_EXIT_DURATION_MS = 160L
+    const val TAB_SLIDE_DISTANCE_DP = 34f
+    const val TAB_EXIT_DISTANCE_DP = 18f
+    const val TAB_SLIDE_DURATION_MS = 240L
+    const val TAB_EXIT_DURATION_MS = 95L
+    const val TAB_ENTER_DELAY_MS = 55L
 
     const val MONTH_SLIDE_DISTANCE_DP = 36f
     const val MONTH_TITLE_SLIDE_DISTANCE_DP = 20f
@@ -176,13 +177,15 @@ object UiMotionHelper {
         }
 
         val d = incoming.resources.displayMetrics.density
-        if (outgoing != null && outgoing !== incoming && outgoing.visibility == View.VISIBLE) {
+        val hasOutgoing = outgoing != null && outgoing !== incoming && outgoing.visibility == View.VISIBLE
+        if (hasOutgoing && outgoing != null) {
             val exitTargetX = -direction * TAB_EXIT_DISTANCE_DP * d
             outgoing.animate()
                 .alpha(0f)
                 .translationX(exitTargetX)
+                .setStartDelay(0L)
                 .setDuration(TAB_EXIT_DURATION_MS)
-                .setInterpolator(EASE_OUT_EXPO)
+                .setInterpolator(EASE_PRESS)
                 .withLayer()
                 .withEndAction {
                     outgoing.visibility = View.GONE
@@ -199,6 +202,7 @@ object UiMotionHelper {
         incoming.animate()
             .alpha(1f)
             .translationX(0f)
+            .setStartDelay(if (hasOutgoing) TAB_ENTER_DELAY_MS else 0L)
             .setDuration(TAB_SLIDE_DURATION_MS)
             .setInterpolator(EASE_OUT_EXPO)
             .withLayer()

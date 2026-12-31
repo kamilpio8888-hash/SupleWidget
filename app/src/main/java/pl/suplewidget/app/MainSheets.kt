@@ -984,7 +984,7 @@ internal class MainSheets(
                     text = mode.label
                     textSize = 11.5f
                     gravity = Gravity.CENTER
-                    setTypeface(null, Typeface.BOLD)
+                    applyDisplayHeading(bold = true)
                     setTextColor(themedColor("#F8FAFC"))
                     maxLines = 1
                     ellipsize = TextUtils.TruncateAt.END
@@ -1027,7 +1027,7 @@ internal class MainSheets(
             val tv = TextView(activity).apply {
                 text = title
                 textSize = 11.5f
-                setTypeface(null, Typeface.BOLD)
+                applyDisplayHeading(bold = true)
                 setTextColor(themedColor("#94A3B8"))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,

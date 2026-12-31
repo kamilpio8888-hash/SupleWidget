@@ -91,7 +91,7 @@ internal class HistoryTabController(
         root.addView(TextView(activity).apply {
             text = "Historia"
             textSize = 21f
-            setTypeface(null, Typeface.BOLD)
+            applyDisplayHeading(bold = true)
             setTextColor(themedColor("#F8FAFC"))
         })
         root.addView(TextView(activity).apply {
@@ -133,7 +133,7 @@ internal class HistoryTabController(
         reportInfo.addView(TextView(activity).apply {
             text = "Raport 7 dni"
             textSize = 14f
-            setTypeface(null, Typeface.BOLD)
+            applyDisplayHeading(bold = true)
             setTextColor(themedColor("#F8FAFC"))
         })
         reportInfo.addView(TextView(activity).apply {
@@ -205,7 +205,7 @@ internal class HistoryTabController(
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             gravity = Gravity.CENTER
             textSize = 15f
-            setTypeface(null, Typeface.BOLD)
+            applyDisplayHeading(bold = true)
             setTextColor(themedColor("#F8FAFC"))
         }
         val btnPrev = AppCompatButton(activity).apply {
@@ -385,7 +385,7 @@ internal class HistoryTabController(
 
         // Status zamrozenia i podsumowanie dnia
         val statusBadge = when {
-            summary.isFrozen -> "❄️ Zamrożony"
+            summary.isFrozen -> "Zamrożony"
             summary.isFull -> "✓ Komplet"
             summary.isDayOff -> "Dzień wolny"
             summary.isPartial -> "${summary.completedDoses}/${summary.requiredDoses}"
@@ -405,12 +405,12 @@ internal class HistoryTabController(
             val viaTravel = !repo.isExplicitlyFrozen(date) && repo.isTravelModeEnabled()
             frozenCard.addView(TextView(activity).apply {
                 text = if (viaTravel) {
-                    "✈️ Dzień zamrożony (Tryb wyjazdu)"
+                    "Dzień zamrożony (Tryb wyjazdu)"
                 } else {
-                    "❄️ Ten dzień był zamrożony"
+                    "Ten dzień był zamrożony"
                 }
                 textSize = 13f
-                setTypeface(null, Typeface.BOLD)
+                applyDisplayHeading(bold = true)
                 setTextColor(themedColor("#E0F2FE"))
             })
             frozenCard.addView(TextView(activity).apply {

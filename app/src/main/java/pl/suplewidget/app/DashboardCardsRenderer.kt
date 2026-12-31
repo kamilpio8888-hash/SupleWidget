@@ -78,7 +78,7 @@ internal class DashboardCardsRenderer(
                         AppHaptics.perform(it, HapticEvent.SUBTLE_TICK)
                         Toast.makeText(
                             activity,
-                            "Cofnięto: ${status.block.emoji} ${status.block.label}",
+                            "Cofnięto: ${status.block.label}",
                             Toast.LENGTH_SHORT
                         ).show()
                     } else {
@@ -90,7 +90,7 @@ internal class DashboardCardsRenderer(
                         AlarmScheduler.scheduleAll(activity)
                         Toast.makeText(
                             activity,
-                            "Zaliczono: ${status.block.emoji} ${status.block.label} ✓",
+                            "Zaliczono: ${status.block.label} ✓",
                             Toast.LENGTH_SHORT
                         ).show()
                     }
@@ -98,16 +98,23 @@ internal class DashboardCardsRenderer(
                 }
             }
 
+            val blockTintHex = when {
+                status.isCompleted -> "#34D399"
+                isNext -> "#F8FAFC"
+                else -> "#CBD5E1"
+            }
             chip.addView(TextView(activity).apply {
-                text = "${status.block.emoji} ${status.block.shortLabel}"
+                text = status.block.shortLabel
                 textSize = 12f
-                setTypeface(null, Typeface.BOLD)
-                setTextColor(
-                    when {
-                        status.isCompleted -> themedColor("#34D399")
-                        isNext -> themedColor("#F8FAFC")
-                        else -> themedColor("#CBD5E1")
-                    }
+                gravity = Gravity.CENTER_VERTICAL
+                applyDisplayHeading(bold = true)
+                setTextColor(themedColor(blockTintHex))
+                SupleSheetUi.setCompoundIconStart(
+                    this,
+                    timeBlockIconRes(status.block),
+                    blockTintHex,
+                    sizeDp = 12,
+                    paddingDp = 4
                 )
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
@@ -124,6 +131,7 @@ internal class DashboardCardsRenderer(
                     "Zalicz (${status.doneCount}/${status.totalCount})"
                 }
                 textSize = 10f
+                applyTabularMono(semiBold = false)
                 setTextColor(
                     when {
                         status.isCompleted -> themedColor("#6EE7B7")
@@ -139,7 +147,7 @@ internal class DashboardCardsRenderer(
     }
 
     // =========================================================================
-    // 2x2 FLUID BENTO GRID
+    // 2x2 FLUID BENTO GRID (Z ADAPTACYJNĄ PEŁNĄ SZEROKOŚCIĄ DLA ZESTAWÓW)
     // =========================================================================
 
     fun renderBentoSupplements(bentoGridContainer: LinearLayout, today: LocalDate) {
@@ -154,9 +162,14 @@ internal class DashboardCardsRenderer(
             return
         }
 
-        supplements.chunked(2).forEachIndexed { rowIdx, pair ->
+        val groupedRows = groupSupplementsIntoRows(supplements)
+        var widgetDividerShown = false
+
+        groupedRows.forEachIndexed { rowIdx, rowItems ->
             // Linia podzialu: kafelki 1-4 trafiaja na widget, reszta bez limitu ponizej
-            if (rowIdx == 2 && totalCount > SupplementRepository.WIDGET_MAX_SLOTS) {
+            val firstIdx = rowItems.first().index
+            if (!widgetDividerShown && firstIdx >= SupplementRepository.WIDGET_MAX_SLOTS && totalCount > SupplementRepository.WIDGET_MAX_SLOTS) {
+                widgetDividerShown = true
                 val dividerRow = LinearLayout(activity).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
@@ -170,7 +183,7 @@ internal class DashboardCardsRenderer(
                 }
                 dividerRow.addView(View(activity).apply {
                     layoutParams = LinearLayout.LayoutParams(0, (1 * d).toInt(), 1f)
-                    setBackgroundColor(if (AppUiPalette.current.isLight) AppUiPalette.current.divider else Color.parseColor("#3394A3B8"))
+                    setBackgroundColor(AppUiPalette.current.divider)
                 })
                 dividerRow.addView(TextView(activity).apply {
                     layoutParams = LinearLayout.LayoutParams(
@@ -182,14 +195,14 @@ internal class DashboardCardsRenderer(
                     }
                     text = "NA WIDGECIE (1–4) ▲ / W APLIKACJI ▼"
                     textSize = 9.5f
-                    setTypeface(null, Typeface.BOLD)
+                    applyDisplayHeading(bold = true)
                     setTextColor(themedColor("#94A3B8"))
                     setThemedBackgroundResource(R.drawable.bg_pill_neutral)
                     setPadding((9 * d).toInt(), (3 * d).toInt(), (9 * d).toInt(), (3 * d).toInt())
                 })
                 dividerRow.addView(View(activity).apply {
                     layoutParams = LinearLayout.LayoutParams(0, (1 * d).toInt(), 1f)
-                    setBackgroundColor(if (AppUiPalette.current.isLight) AppUiPalette.current.divider else Color.parseColor("#3394A3B8"))
+                    setBackgroundColor(AppUiPalette.current.divider)
                 })
                 bentoGridContainer.addView(dividerRow)
             }
@@ -205,10 +218,17 @@ internal class DashboardCardsRenderer(
                 }
             }
 
-            pair.forEachIndexed { colIdx, item ->
-                val globalIdx = rowIdx * 2 + colIdx
-                val card = buildBentoCard(bentoGridContainer, item, globalIdx, totalCount, today, pair.size == 1, colIdx == 0)
-                card.tag = "$CARD_TAG_PREFIX${item.id}"
+            rowItems.forEachIndexed { colIdx, indexedItem ->
+                val card = buildBentoCard(
+                    bentoGridContainer = bentoGridContainer,
+                    item = indexedItem.value,
+                    index = indexedItem.index,
+                    totalCount = totalCount,
+                    today = today,
+                    isSingleInRow = rowItems.size == 1,
+                    isLeft = colIdx == 0
+                )
+                card.tag = "$CARD_TAG_PREFIX${indexedItem.value.id}"
                 row.addView(card)
             }
             bentoGridContainer.addView(row)
@@ -251,7 +271,7 @@ internal class DashboardCardsRenderer(
             text = "SZYBKI START"
             textSize = 10f
             gravity = Gravity.CENTER_VERTICAL
-            setTypeface(null, Typeface.BOLD)
+            applyDisplayHeading(bold = true)
             setTextColor(themedColor("#34D399"))
             setThemedBackgroundResource(R.drawable.bg_version_badge)
             setPadding((9 * d).toInt(), (3 * d).toInt(), (9 * d).toInt(), (3 * d).toInt())
@@ -265,7 +285,7 @@ internal class DashboardCardsRenderer(
         welcomeCard.addView(TextView(activity).apply {
             text = "Wybierz zestaw startowy"
             textSize = 19f
-            setTypeface(null, Typeface.BOLD)
+            applyDisplayHeading(bold = true)
             setTextColor(themedColor("#F8FAFC"))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -337,7 +357,7 @@ internal class DashboardCardsRenderer(
             txtCol.addView(TextView(activity).apply {
                 text = tpl.title
                 textSize = 14f
-                setTypeface(null, Typeface.BOLD)
+                applyDisplayHeading(bold = true)
                 setTextColor(themedColor("#F8FAFC"))
             })
             txtCol.addView(TextView(activity).apply {
@@ -355,7 +375,7 @@ internal class DashboardCardsRenderer(
             tplCard.addView(TextView(activity).apply {
                 text = "Włącz ›"
                 textSize = 11f
-                setTypeface(null, Typeface.BOLD)
+                applyDisplayHeading(bold = true)
                 setTextColor(themedColor("#34D399"))
                 setThemedBackgroundResource(R.drawable.bg_version_badge)
                 setPadding((8 * d).toInt(), (4 * d).toInt(), (8 * d).toInt(), (4 * d).toInt())
@@ -375,7 +395,7 @@ internal class DashboardCardsRenderer(
             text = "+ Dodaj własny ręcznie"
             textSize = 13f
             isAllCaps = false
-            setTypeface(null, Typeface.BOLD)
+            applyDisplayHeading(bold = true)
             setTextColor(themedColor("#E2E8F0"))
             setThemedBackgroundResource(R.drawable.bg_sheet_btn_secondary)
             setOnClickListener {
@@ -585,7 +605,7 @@ internal class DashboardCardsRenderer(
                 text = if (showDueGlow) "${item.bundledItems.size}" else "${item.bundledItems.size} w 1"
                 textSize = 10f
                 gravity = Gravity.CENTER_VERTICAL
-                setTypeface(null, Typeface.BOLD)
+                applyTabularMono(semiBold = true)
                 setTextColor(themedColor("#7DD3FC"))
                 setThemedBackgroundResource(R.drawable.bg_pill_neutral)
                 setPadding((7 * d).toInt(), (3 * d).toInt(), (7 * d).toInt(), (3 * d).toInt())
@@ -607,7 +627,7 @@ internal class DashboardCardsRenderer(
             ).apply { topMargin = (8 * d).toInt() }
             text = item.name
             textSize = 16f
-            setTypeface(null, Typeface.BOLD)
+            applyDisplayHeading(bold = true)
             setTextColor(themedColor("#F8FAFC"))
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
@@ -705,7 +725,7 @@ internal class DashboardCardsRenderer(
                             }
                             text = "$prefix${sub.name}"
                             textSize = 11f
-                            setTypeface(null, Typeface.BOLD)
+                            applyDisplayHeading(bold = true)
                             setTextColor(
                                 when (st) {
                                     BundledSubStatus.TAKEN -> themedColor("#A7F3D0")
@@ -717,7 +737,7 @@ internal class DashboardCardsRenderer(
                             ellipsize = TextUtils.TruncateAt.END
                         })
                         val lowSubTag = if (sub.isLowStock(item.targetPerDay, item.lowStockDays)) {
-                            " • ⚠ ${sub.stockRemaining}"
+                            " • Zapas: ${sub.stockRemaining}"
                         } else {
                             ""
                         }
@@ -794,7 +814,7 @@ internal class DashboardCardsRenderer(
                         gravity = Gravity.CENTER
                         text = if (isDone) "↶ Cofnij cały zestaw" else "✓ Zalicz cały zestaw"
                         textSize = 10.5f
-                        setTypeface(null, Typeface.BOLD)
+                        applyDisplayHeading(bold = true)
                         setTextColor(if (isDone) themedColor("#CBD5E1") else themedColor("#042F2E"))
                         setThemedBackgroundResource(if (isDone) R.drawable.bg_pill_neutral else R.drawable.bg_day_full)
                         setPadding((8 * d).toInt(), (5 * d).toInt(), (8 * d).toInt(), (5 * d).toInt())
@@ -824,7 +844,7 @@ internal class DashboardCardsRenderer(
                         "▾ Rozwiń ($resolvedCount/${item.bundledItems.size})"
                     }
                     textSize = 10f
-                    setTypeface(null, Typeface.BOLD)
+                    applyDisplayHeading(bold = true)
                     setTextColor(themedColor("#7DD3FC"))
                     setThemedBackgroundResource(R.drawable.bg_pill_neutral)
                     setPadding((8 * d).toInt(), (3 * d).toInt(), (8 * d).toInt(), (3 * d).toInt())
@@ -842,7 +862,7 @@ internal class DashboardCardsRenderer(
             }
         } else {
             val cycleInfo = item.cyclePhaseOn(today)
-            val blockPrefix = item.orderedTimeBlocks().joinToString(" / ") { "${it.emoji} ${it.shortLabel}" }
+            val blockPrefix = item.orderedTimeBlocks().joinToString(" / ") { it.shortLabel }
             val singleSub = item.bundledItems.singleOrNull()
             val primaryDose = singleSub?.displayDose() ?: item.getDoseSubtitle(count, target)
             val blockAlreadyInHint = item.orderedTimeBlocks().any {
@@ -921,12 +941,14 @@ internal class DashboardCardsRenderer(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { topMargin = (6 * d).toInt() }
-                text = "⚠ $lowBadgeText • + Nowe"
+                text = "$lowBadgeText • + Nowe"
                 textSize = 10f
-                setTypeface(null, Typeface.BOLD)
+                gravity = Gravity.CENTER_VERTICAL
+                applyTabularMono(semiBold = true)
                 setTextColor(themedColor("#FDE68A"))
                 setThemedBackgroundResource(R.drawable.bg_pill_amber)
                 setPadding((8 * d).toInt(), (3 * d).toInt(), (8 * d).toInt(), (3 * d).toInt())
+                SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_package, "#FBBF24", sizeDp = 11, paddingDp = 4)
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
                 setOnClickListener {
@@ -997,7 +1019,7 @@ internal class DashboardCardsRenderer(
                         gravity = Gravity.CENTER
                         text = chipLabel
                         textSize = 10.5f
-                        setTypeface(null, Typeface.BOLD)
+                        applyTabularMono(semiBold = true)
                         setTextColor(themedColor(chipTextColor))
                         setThemedBackgroundResource(chipBg)
                         setPadding((4 * d).toInt(), (6 * d).toInt(), (4 * d).toInt(), (6 * d).toInt())
@@ -1084,7 +1106,7 @@ internal class DashboardCardsRenderer(
             text = pillText
             textSize = 10.5f
             gravity = Gravity.CENTER_VERTICAL
-            setTypeface(null, Typeface.BOLD)
+            applyTabularMono(semiBold = true)
             setTextColor(themedColor(pillColor))
             setThemedBackgroundResource(pillBg)
             setPadding((8 * d).toInt(), (3 * d).toInt(), (8 * d).toInt(), (3 * d).toInt())
@@ -1255,7 +1277,7 @@ internal class DashboardCardsRenderer(
                 }
                 text = entry.label
                 textSize = 12.5f
-                setTypeface(null, Typeface.BOLD)
+                applyDisplayHeading(bold = true)
                 setTextColor(themedColor("#F1F5F9"))
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
@@ -1265,13 +1287,9 @@ internal class DashboardCardsRenderer(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 )
-                text = if (entry.isLow) {
-                    "⚠ ${entry.remaining}/${entry.capacity} • ${entry.percent}%"
-                } else {
-                    "${entry.remaining}/${entry.capacity} • ${entry.percent}%"
-                }
+                text = "${entry.remaining}/${entry.capacity} • ${entry.percent}%"
                 textSize = 11.5f
-                setTypeface(null, Typeface.BOLD)
+                applyTabularMono(semiBold = true)
                 setTextColor(if (entry.isLow) themedColor("#F59E0B") else themedColor("#34D399"))
                 maxLines = 1
             })
@@ -1299,6 +1317,64 @@ internal class DashboardCardsRenderer(
 
         private val TRAILING_SINGLE_TOKEN_REGEX = Regex("(?<=\\S) (\\p{L})(?=\\s|$)")
         private val NUMBER_UNIT_REGEX = Regex("(\\d) ([a-zA-Zµμ]{1,3})(?=\\s|\\)|$)")
+
+        fun timeBlockIconRes(block: TimeOfDayBlock): Int = when (block) {
+            TimeOfDayBlock.MORNING -> R.drawable.ic_ui_sun
+            TimeOfDayBlock.POST_WORKOUT -> R.drawable.ic_ui_bolt
+            TimeOfDayBlock.EVENING -> R.drawable.ic_ui_moon
+        }
+
+        /**
+         * Złożone zestawy lub karty o długiej nazwie dostają pełną szerokość (1 kolumna),
+         * aby uniknąć ściskania pigułek godzin, składników i długich opisów w wąskiej połowie ekranu.
+         */
+        fun shouldRenderCardFullWidth(item: SupplementItem): Boolean {
+            if (item.isMultiItemBundle()) {
+                if (item.bundledItems.size >= 3) return true
+                if (item.targetPerDay >= 2) return true
+            }
+            if (item.name.trim().length >= 18) return true
+            val singleSubName = item.bundledItems.singleOrNull()?.name?.trim().orEmpty()
+            if (singleSubName.length >= 26) return true
+            return false
+        }
+
+        /**
+         * Grupuje karty suplementów z zachowaniem ścisłej kolejności (w tym granicy slotów widgetu 1–4):
+         * - złożone zestawy / długie karty idą osobno w pełnej szerokości (wiersz 1-elementowy),
+         * - krótkie sąsiadujące karty parują się w wiersze 2-kolumnowe,
+         * - nigdy nie miesza w jednym wierszu slotów widgetu (0..3) ze slotami poza widgetem (4+).
+         */
+        fun groupSupplementsIntoRows(
+            items: List<SupplementItem>,
+            widgetSlotLimit: Int = SupplementRepository.WIDGET_MAX_SLOTS
+        ): List<List<IndexedValue<SupplementItem>>> {
+            val rows = mutableListOf<List<IndexedValue<SupplementItem>>>()
+            val pendingHalf = mutableListOf<IndexedValue<SupplementItem>>()
+            items.forEachIndexed { idx, item ->
+                if (idx == widgetSlotLimit && pendingHalf.isNotEmpty()) {
+                    rows.add(pendingHalf.toList())
+                    pendingHalf.clear()
+                }
+                if (shouldRenderCardFullWidth(item)) {
+                    if (pendingHalf.isNotEmpty()) {
+                        rows.add(pendingHalf.toList())
+                        pendingHalf.clear()
+                    }
+                    rows.add(listOf(IndexedValue(idx, item)))
+                } else {
+                    pendingHalf.add(IndexedValue(idx, item))
+                    if (pendingHalf.size == 2) {
+                        rows.add(pendingHalf.toList())
+                        pendingHalf.clear()
+                    }
+                }
+            }
+            if (pendingHalf.isNotEmpty()) {
+                rows.add(pendingHalf.toList())
+            }
+            return rows
+        }
 
         /**
          * Zapobiega spadaniu pojedynczych liter/cyfr (np. samotne „K” na końcu „WK DZIK Kreatyna Truskawka K”)

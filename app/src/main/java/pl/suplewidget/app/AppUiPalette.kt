@@ -167,9 +167,9 @@ data class AppUiPalette(
             sheetBg = 0xFF0B1320.toInt(),
             sheetStroke = 0xFF1E324B.toInt(),
             sheetHandle = 0xFF334155.toInt(),
-            iconCircleBg = 0xFF111D30.toInt(),
-            iconCircleStroke = 0xFF233650.toInt(),
-            divider = 0xFF1D314A.toInt(),
+            iconCircleBg = 0xFF1A2940.toInt(),
+            iconCircleStroke = 0x00000000,
+            divider = 0x1F94A3B8.toInt(),
             textPrimary = 0xFFF8FAFC.toInt(),
             textSecondary = 0xFF94A3B8.toInt(),
             textMuted = 0xFF64748B.toInt(),
@@ -180,37 +180,37 @@ data class AppUiPalette(
             accentDanger = 0xFFFCA5A5.toInt(),
             accentPurple = 0xFFA78BFA.toInt(),
             primaryButtonBg = 0xFF10B981.toInt(),
-            primaryButtonEndBg = 0xFF22D3EE.toInt(),
+            primaryButtonEndBg = 0xFF10B981.toInt(),
             onPrimaryButton = 0xFF041614.toInt(),
-            secondaryButtonBg = 0xFF132238.toInt(),
-            secondaryButtonStroke = 0xFF2A4160.toInt(),
+            secondaryButtonBg = 0xFF1A2A40.toInt(),
+            secondaryButtonStroke = 0x00000000,
             onSecondaryButton = 0xFFE2E8F0.toInt(),
-            dangerButtonBg = 0x33EF4444.toInt(),
-            dangerButtonStroke = 0x80F87171.toInt(),
+            dangerButtonBg = 0x2AEF4444.toInt(),
+            dangerButtonStroke = 0x00000000,
             onDangerButton = 0xFFFDA4AF.toInt(),
-            pillNeutralBg = 0xFF15253A.toInt(),
-            pillNeutralStroke = 0xFF273E5C.toInt(),
+            pillNeutralBg = 0xFF1C2C42.toInt(),
+            pillNeutralStroke = 0x00000000,
             pillNeutralText = 0xFFCBD5E1.toInt(),
             pillDoneBg = 0x2610B981.toInt(),
-            pillDoneStroke = 0x6634D399.toInt(),
+            pillDoneStroke = 0x00000000,
             pillDoneText = 0xFF6EE7B7.toInt(),
-            pillAmberBg = 0x29F59E0B.toInt(),
-            pillAmberStroke = 0x80FBBF24.toInt(),
+            pillAmberBg = 0x28F59E0B.toInt(),
+            pillAmberStroke = 0x00000000,
             pillAmberText = 0xFFFDE68A.toInt(),
-            pillInfoBg = 0x2938BDF8.toInt(),
-            pillInfoStroke = 0x737DD3FC.toInt(),
+            pillInfoBg = 0x2B38BDF8.toInt(),
+            pillInfoStroke = 0x00000000,
             pillInfoText = 0xFFE0F2FE.toInt(),
-            pillDangerBg = 0x29EF4444.toInt(),
-            pillDangerStroke = 0x80F87171.toInt(),
+            pillDangerBg = 0x2AEF4444.toInt(),
+            pillDangerStroke = 0x00000000,
             pillDangerText = 0xFFFCA5A5.toInt(),
-            streakBadgeBg = 0x2EF97316.toInt(),
-            streakBadgeStroke = 0x66FB923C.toInt(),
+            streakBadgeBg = 0x26F97316.toInt(),
+            streakBadgeStroke = 0x00000000,
             streakBadgeText = 0xFFFDBA74.toInt(),
             freezeBtnBg = 0x2438BDF8.toInt(),
-            freezeBtnStroke = 0x597DD3FC.toInt(),
+            freezeBtnStroke = 0x00000000,
             freezeBtnText = 0xFFE0F2FE.toInt(),
-            freezeBtnActiveBg = 0xFF0284C7.toInt(),
-            freezeBtnActiveStroke = 0xFF38BDF8.toInt(),
+            freezeBtnActiveBg = 0xCC0284C7.toInt(),
+            freezeBtnActiveStroke = 0x00000000,
             freezeBtnActiveText = 0xFFE0F2FE.toInt(),
             switchThumbOn = 0xFFFFFFFF.toInt(),
             switchThumbOff = 0xFF94A3B8.toInt(),
@@ -225,35 +225,35 @@ data class AppUiPalette(
             screenBgTop = 0xFFEFF4F9.toInt(),
             screenBgBottom = 0xFFE6EEF6.toInt(),
             panelBg = 0xFFFFFFFF.toInt(),
-            panelStroke = 0xFFD5E0EC.toInt(),
+            panelStroke = 0xFFDCE5F0.toInt(),
             cardBg = 0xFFFFFFFF.toInt(),
-            cardStroke = 0xFFCBD7E6.toInt(),
+            cardStroke = 0xFFD8E2EE.toInt(),
             cardElevatedBg = 0xFFF5F8FC.toInt(),
-            cardElevatedStroke = 0xFFCBD7E6.toInt(),
+            cardElevatedStroke = 0xFFDCE5F0.toInt(),
             cardDoneBg = 0xFFECFDF5.toInt(),
-            cardDoneStroke = 0xFF6EE7B7.toInt(),
+            cardDoneStroke = 0xFFA7F3D0.toInt(),
             cardDueBg = 0xFFFFFBEB.toInt(),
             cardDueStroke = 0xFFF59E0B.toInt(),
             cardPartialBg = 0xFFF0FDF4.toInt(),
-            cardPartialStroke = 0xFF86EFAC.toInt(),
+            cardPartialStroke = 0xFFBBF7D0.toInt(),
             cardAccentBg = 0xFFF0F9FF.toInt(),
-            cardAccentStroke = 0xFF7DD3FC.toInt(),
+            cardAccentStroke = 0xFFBAE6FD.toInt(),
             waterCardBg = 0xFFF0F9FF.toInt(),
-            waterCardStroke = 0xFFBAE6FD.toInt(),
+            waterCardStroke = 0xFFCEE8FA.toInt(),
             controlBg = 0xFFF1F5F9.toInt(),
-            controlStroke = 0xFFCBD5E1.toInt(),
+            controlStroke = 0xFFD8E2EE.toInt(),
             inputBg = 0xFFFFFFFF.toInt(),
-            inputStroke = 0xFF94A3B8.toInt(),
+            inputStroke = 0xFFCBD5E1.toInt(),
             dockBg = 0xF5FFFFFF.toInt(),
-            dockStroke = 0xFFCBD5E1.toInt(),
+            dockStroke = 0xFFD5E0EC.toInt(),
             dockTabActiveBg = 0xFFE6F7F1.toInt(),
-            dockTabActiveStroke = 0xFF6EE7B7.toInt(),
+            dockTabActiveStroke = 0x00000000,
             sheetBg = 0xFFFFFFFF.toInt(),
-            sheetStroke = 0xFFCBD5E1.toInt(),
+            sheetStroke = 0xFFD5E0EC.toInt(),
             sheetHandle = 0xFFCBD5E1.toInt(),
             iconCircleBg = 0xFFF1F5F9.toInt(),
-            iconCircleStroke = 0xFFD8E2EE.toInt(),
-            divider = 0xFFE2E8F0.toInt(),
+            iconCircleStroke = 0x00000000,
+            divider = 0x1A0F172A.toInt(),
             textPrimary = 0xFF0F172A.toInt(),
             textSecondary = 0xFF475569.toInt(),
             textMuted = 0xFF4B5563.toInt(),
@@ -264,41 +264,41 @@ data class AppUiPalette(
             accentDanger = 0xFFBE123C.toInt(),
             accentPurple = 0xFF6D28D9.toInt(),
             primaryButtonBg = 0xFF047857.toInt(),
-            primaryButtonEndBg = 0xFF059669.toInt(),
+            primaryButtonEndBg = 0xFF047857.toInt(),
             onPrimaryButton = 0xFFFFFFFF.toInt(),
             secondaryButtonBg = 0xFFF1F5F9.toInt(),
-            secondaryButtonStroke = 0xFFCBD5E1.toInt(),
+            secondaryButtonStroke = 0x00000000,
             onSecondaryButton = 0xFF0F172A.toInt(),
             dangerButtonBg = 0xFFFFE4E6.toInt(),
-            dangerButtonStroke = 0xFFFDA4AF.toInt(),
+            dangerButtonStroke = 0x00000000,
             onDangerButton = 0xFF9F1239.toInt(),
             pillNeutralBg = 0xFFF1F5F9.toInt(),
-            pillNeutralStroke = 0xFFCBD5E1.toInt(),
+            pillNeutralStroke = 0x00000000,
             pillNeutralText = 0xFF334155.toInt(),
             pillDoneBg = 0xFFD1FAE5.toInt(),
-            pillDoneStroke = 0xFF6EE7B7.toInt(),
+            pillDoneStroke = 0x00000000,
             pillDoneText = 0xFF065F46.toInt(),
             pillAmberBg = 0xFFFEF3C7.toInt(),
-            pillAmberStroke = 0xFFF59E0B.toInt(),
+            pillAmberStroke = 0x00000000,
             pillAmberText = 0xFF92400E.toInt(),
             pillInfoBg = 0xFFE0F2FE.toInt(),
-            pillInfoStroke = 0xFF7DD3FC.toInt(),
+            pillInfoStroke = 0x00000000,
             pillInfoText = 0xFF075985.toInt(),
             pillDangerBg = 0xFFFFE4E6.toInt(),
-            pillDangerStroke = 0xFFFDA4AF.toInt(),
+            pillDangerStroke = 0x00000000,
             pillDangerText = 0xFF9F1239.toInt(),
             streakBadgeBg = 0xFFFFEDD5.toInt(),
-            streakBadgeStroke = 0xFFFDBA74.toInt(),
+            streakBadgeStroke = 0x00000000,
             streakBadgeText = 0xFF9A3412.toInt(),
             freezeBtnBg = 0xFFE0F2FE.toInt(),
-            freezeBtnStroke = 0xFF7DD3FC.toInt(),
+            freezeBtnStroke = 0x00000000,
             freezeBtnText = 0xFF075985.toInt(),
             freezeBtnActiveBg = 0xFFBAE6FD.toInt(),
-            freezeBtnActiveStroke = 0xFF0284C7.toInt(),
+            freezeBtnActiveStroke = 0x00000000,
             freezeBtnActiveText = 0xFF0C4A6E.toInt(),
             switchThumbOn = 0xFFFFFFFF.toInt(),
             switchThumbOff = 0xFFFFFFFF.toInt(),
-            switchTrackOn = 0xFF059669.toInt(),
+            switchTrackOn = 0xFF047857.toInt(),
             switchTrackOff = 0xFFCBD5E1.toInt(),
             seekTrackBg = 0xFFCBD5E1.toInt(),
             ringTrack = 0xFFE2E8F0.toInt()
@@ -375,7 +375,7 @@ data class AppUiPalette(
                 } else {
                     cornerRadius = radius
                 }
-                if (strokeColor != null) {
+                if (strokeColor != null && (strokeColor ushr 24) != 0) {
                     setStroke((strokeDp * d).toInt().coerceAtLeast(1), strokeColor)
                 }
             }
@@ -399,7 +399,7 @@ data class AppUiPalette(
                 if (!isOval) {
                     cornerRadius = context.resources.getDimension(radiusDimen)
                 }
-                if (strokeColor != null) {
+                if (strokeColor != null && (strokeColor ushr 24) != 0) {
                     setStroke((strokeDp * d).toInt().coerceAtLeast(1), strokeColor)
                 }
             }
@@ -455,7 +455,7 @@ data class AppUiPalette(
                 )
 
                 R.drawable.bg_fluid_glass_panel -> makeRounded(
-                    context, p.cardElevatedBg, p.cardElevatedStroke, strokeDp = 1f, radiusDimen = R.dimen.radius_card
+                    context, p.cardElevatedBg, null, radiusDimen = R.dimen.radius_card
                 )
 
                 R.drawable.bg_bento_card,
@@ -479,7 +479,7 @@ data class AppUiPalette(
 
                 R.drawable.bg_obsidian_card_done,
                 R.drawable.bg_interaction_synergy -> makeRounded(
-                    context, p.cardDoneBg, p.cardDoneStroke, strokeDp = 1.2f, radiusDimen = R.dimen.radius_card
+                    context, p.cardDoneBg, p.cardDoneStroke, strokeDp = 1f, radiusDimen = R.dimen.radius_card
                 )
 
                 R.drawable.bg_day_full -> makeRounded(
@@ -492,11 +492,11 @@ data class AppUiPalette(
                 )
 
                 R.drawable.bg_obsidian_card_partial -> makeRounded(
-                    context, p.cardPartialBg, p.cardPartialStroke, strokeDp = 1.2f, radiusDimen = R.dimen.radius_card
+                    context, p.cardPartialBg, p.cardPartialStroke, strokeDp = 1f, radiusDimen = R.dimen.radius_card
                 )
 
                 R.drawable.bg_interaction_conflict -> makeRounded(
-                    context, p.pillDangerBg, p.pillDangerStroke, strokeDp = 1.2f, radiusDimen = R.dimen.radius_card
+                    context, p.pillDangerBg, null, radiusDimen = R.dimen.radius_card
                 )
 
                 R.drawable.bg_tile_drop_target -> makeRounded(
@@ -505,7 +505,7 @@ data class AppUiPalette(
 
                 R.drawable.bg_obsidian_dock -> makeLightGlassSurface(
                     context = context,
-                    fillColor = 0xEEFFFFFF.toInt(),
+                    fillColor = 0xF2FFFFFF.toInt(),
                     strokeColor = p.dockStroke,
                     sheenTopColor = 0xCCFFFFFF.toInt(),
                     radiusDimen = R.dimen.radius_panel,
@@ -513,16 +513,16 @@ data class AppUiPalette(
                 )
 
                 R.drawable.bg_obsidian_dock_tab_active -> makeRounded(
-                    context, p.dockTabActiveBg, p.dockTabActiveStroke, strokeDp = 1f, radiusDimen = R.dimen.radius_card
+                    context, p.dockTabActiveBg, null, radiusDimen = R.dimen.radius_card
                 )
 
                 R.drawable.bg_obsidian_dock_add -> makeGradientRounded(
-                    context, p.primaryButtonEndBg, p.primaryButtonBg, strokeColor = p.cardDoneStroke, strokeDp = 1.2f, isOval = true
+                    context, p.primaryButtonBg, p.primaryButtonBg, strokeColor = null, isOval = true
                 )
 
                 R.drawable.bg_sheet_container -> makeLightGlassSurface(
                     context = context,
-                    fillColor = 0xF5FFFFFF.toInt(),
+                    fillColor = 0xFCFFFFFF.toInt(),
                     strokeColor = p.sheetStroke,
                     sheenTopColor = 0xD9FFFFFF.toInt(),
                     radiusDimen = R.dimen.radius_panel,

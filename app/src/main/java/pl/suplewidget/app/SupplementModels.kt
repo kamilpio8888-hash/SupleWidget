@@ -9,9 +9,9 @@ enum class AppThemeMode(val key: String, val label: String) {
     DARK("dark", "Fluid Dark"),
     LIGHT("light", "Jasny"),
     MATERIAL_YOU("material_you", "Material You"),
-    WINTER("winter", "❄️ Zimowy"),
-    NEW_YEAR("new_year", "✨ Nowy Rok"),
-    CHRISTMAS("christmas", "🎄 Lampki");
+    WINTER("winter", "Zimowy"),
+    NEW_YEAR("new_year", "Nowy Rok"),
+    CHRISTMAS("christmas", "Lampki");
 
     val isFestive: Boolean
         get() = this == WINTER || this == NEW_YEAR || this == CHRISTMAS
@@ -33,7 +33,7 @@ enum class SeasonalThemeMode(
         key = "auto",
         label = "Auto sezonowy",
         shortLabel = "Auto",
-        description = "30.12–3.01: Nowy Rok • Zima (gru–lut): Mróz • Mar–Lis: Klasyczny"
+        description = "30.12–3.01: Nowy Rok • Zima (gru–lut): Mróz • Mar–Lis: Fluid Dark"
     ),
     NEW_YEAR(
         key = "new_year",
@@ -49,9 +49,9 @@ enum class SeasonalThemeMode(
     ),
     CLASSIC(
         key = "classic",
-        label = "Klasyczny (Ciemne szkło)",
-        shortLabel = "Klasyczny",
-        description = "Czyste przydymione szkło bez śniegu i bez iskier"
+        label = "Fluid Dark",
+        shortLabel = "Fluid Dark",
+        description = "Czyste ciemne szkło bez śniegu i bez iskier"
     );
 
     /**
@@ -90,7 +90,7 @@ enum class SeasonalThemeMode(
         }
 
         /**
-         * Dynamiczny, jednoliniowy status trybu AUTO pokazujacy obecny motyw i date najblizszej zmiany.
+         * Dynamiczny, jednoliniowy status trybu AUTO pokazujący obecny motyw i datę najbliższej zmiany.
          */
         fun formatAutoLiveStatus(date: LocalDate = LocalDate.now()): String {
             val m = date.monthValue
@@ -98,8 +98,8 @@ enum class SeasonalThemeMode(
             return when {
                 m == 12 && d < 30 -> "Teraz: Zimowy mróz • od 30.12: Nowy Rok"
                 (m == 12 && d >= 30) || (m == 1 && d <= 3) -> "Teraz: Nowy Rok • od 04.01: Zimowy mróz"
-                (m == 1 && d >= 4) || m == 2 -> "Teraz: Zimowy mróz • od 01.03: Klasyczny"
-                else -> "Teraz: Klasyczny • od 01.12: Zimowy mróz"
+                (m == 1 && d >= 4) || m == 2 -> "Teraz: Zimowy mróz • od 01.03: Fluid Dark"
+                else -> "Teraz: Fluid Dark • od 01.12: Zimowy mróz"
             }
         }
     }
@@ -955,9 +955,9 @@ data class WidgetSettings(
             AppThemeMode.WINTER -> "Zimowy mróz"
             AppThemeMode.NEW_YEAR -> "Nowy Rok"
             AppThemeMode.CHRISTMAS -> "Lampki"
-            AppThemeMode.DARK -> "Klasyczny"
-            AppThemeMode.LIGHT -> "Jasny"
-            AppThemeMode.MATERIAL_YOU -> "Material You"
+            AppThemeMode.DARK -> AppThemeMode.DARK.label
+            AppThemeMode.LIGHT -> AppThemeMode.LIGHT.label
+            AppThemeMode.MATERIAL_YOU -> AppThemeMode.MATERIAL_YOU.label
         }
         return if (seasonalThemeMode == SeasonalThemeMode.AUTO) {
             "Teraz: $activeName"
@@ -995,9 +995,9 @@ data class WidgetSettings(
         return when (seasonalThemeMode) {
             SeasonalThemeMode.AUTO -> SeasonalThemeMode.formatAutoLiveStatus(date)
             SeasonalThemeMode.NEW_YEAR ->
-                "Wybrano ręcznie: ✨ Nowy Rok (Fajerwerki) — szampańsko-złota ramka i płynne fajerwerki."
+                "Wybrano ręcznie: Nowy Rok (Fajerwerki) — szampańsko-złota ramka i płynne fajerwerki."
             SeasonalThemeMode.WINTER_FROST ->
-                "Wybrano ręcznie: ❄️ Zimowy mróz — nordycki szron i subtelna zorza polarna."
+                "Wybrano ręcznie: Zimowy mróz — nordycki szron i subtelna zorza polarna."
             SeasonalThemeMode.CLASSIC ->
                 "Wybrano ręcznie: ${active.label} — czyste szkło bez automatycznych efektów sezonowych."
         }

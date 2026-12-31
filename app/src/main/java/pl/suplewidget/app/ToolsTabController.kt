@@ -43,9 +43,9 @@ internal class ToolsTabController(
         val activeCyclesCount = items.count { it.cycleMode != CycleMode.NONE }
 
         val interactionPill = when {
-            report.hasConflicts && report.hasLimitWarnings -> "⚠ ${report.conflicts.size + report.limitWarnings.size}"
-            report.hasLimitWarnings -> "⚠ ${report.limitWarnings.size} limit"
-            report.hasConflicts -> "⚠ ${report.conflicts.size} konfl."
+            report.hasConflicts && report.hasLimitWarnings -> "${report.conflicts.size + report.limitWarnings.size} uw."
+            report.hasLimitWarnings -> "${report.limitWarnings.size} limit"
+            report.hasConflicts -> "${report.conflicts.size} konfl."
             report.duplicatedNutrients.isNotEmpty() -> "${report.duplicatedNutrients.size} dupl."
             else -> "✓ OK"
         }
@@ -61,7 +61,7 @@ internal class ToolsTabController(
         tabToolsContainer.addView(TextView(activity).apply {
             text = "Narzędzia"
             textSize = 21f
-            setTypeface(null, Typeface.BOLD)
+            applyDisplayHeading(bold = true)
             setTextColor(themedColor("#F8FAFC"))
         })
         tabToolsContainer.addView(TextView(activity).apply {
@@ -520,19 +520,19 @@ internal class ToolsTabController(
                 topLine.addView(TextView(activity).apply {
                     text = if (ov.isDuplicated) "${ov.nutrient.displayName} (${ov.sources.size} źródła)" else ov.nutrient.displayName
                     textSize = 13f
-                    setTypeface(null, Typeface.BOLD)
+                    applyDisplayHeading(bold = true)
                     setTextColor(if (ov.isOverLimit) themedColor("#FDE68A") else themedColor("#F8FAFC"))
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 })
                 val badgeText = when {
-                    ov.isOverLimit -> "⚠ ${ov.formattedTotal()} / ${ov.formattedLimit()}"
+                    ov.isOverLimit -> "Limit: ${ov.formattedTotal()} / ${ov.formattedLimit()}"
                     ov.hasParsedAmount -> "${ov.formattedTotal()} / ${ov.formattedLimit()}"
                     else -> "Powtórzony ×${ov.sources.size}"
                 }
                 topLine.addView(TextView(activity).apply {
                     text = badgeText
                     textSize = 10.5f
-                    setTypeface(null, Typeface.BOLD)
+                    applyTabularMono(semiBold = true)
                     setTextColor(
                         when {
                             ov.isOverLimit -> themedColor("#FCA5A5")
@@ -592,7 +592,7 @@ internal class ToolsTabController(
                 })
 
                 val noteText = when {
-                    ov.isOverLimit -> "⚠ ${ov.nutrient.limitNote}"
+                    ov.isOverLimit -> "Przekroczenie: ${ov.nutrient.limitNote}"
                     !ov.hasParsedAmount -> "Wpisz dawki w mg/IU/µg w nazwie lub opisie dawki, aby aplikacja policzyła dokładną sumę."
                     else -> ov.nutrient.limitNote
                 }
@@ -610,7 +610,7 @@ internal class ToolsTabController(
         }
 
         if (report.conflicts.isNotEmpty()) {
-            addSectionTitle("⚠ Konflikty w tej samej porze dnia", "#FCA5A5")
+            addSectionTitle("Konflikty w tej samej porze dnia", "#FCA5A5")
             report.conflicts.forEach { addFindingCard(it, R.drawable.bg_interaction_conflict, "#FDE68A") }
         } else {
             val okBox = LinearLayout(activity).apply {
@@ -653,7 +653,7 @@ internal class ToolsTabController(
         addSectionTitle("Rozpoznane składniki i pory", "#94A3B8")
         items.forEach { item ->
             val tags = report.detectedByItem[item.id].orEmpty()
-            val blocksText = item.orderedTimeBlocks().joinToString(", ") { "${it.emoji} ${it.shortLabel}" }
+            val blocksText = item.orderedTimeBlocks().joinToString(", ") { it.shortLabel }
             val tagsText = if (tags.isEmpty()) "ogólny suplement" else tags.joinToString(", ") { it.displayName }
             val bundleNote = if (item.hasBundle()) " [${item.bundledItems.size} w 1: ${item.bundleNamesList()}]" else ""
             val cycleNote = if (!item.isCycleOn(today)) " [przerwa w cyklu]" else ""

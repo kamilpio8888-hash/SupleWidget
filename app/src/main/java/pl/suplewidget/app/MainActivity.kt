@@ -938,7 +938,7 @@ class MainActivity : AppCompatActivity(), MainUiHost {
 
         val ringSub = when {
             !hasAnySupps -> "Brak pozycji"
-            todaySummary.isFrozen -> "❄️ Zamrożony"
+            todaySummary.isFrozen -> "Zamrożony"
             todaySummary.isDayOff -> "Dzień wolny"
             todaySummary.isFull -> "${todaySummary.completedDoses}/${todaySummary.requiredDoses} ✓"
             else -> "${todaySummary.completedDoses}/${todaySummary.requiredDoses} porcji"
@@ -1239,7 +1239,7 @@ class MainActivity : AppCompatActivity(), MainUiHost {
             if (s.effectiveThemeMode().isFestive && s.festiveAnimationsEnabled) {
                 triggerFestiveCelebrationBurst()
             }
-            Toast.makeText(this, "💧 Cel nawodnienia (${s.waterDailyGoalMl} ml) osiągnięty! ✓", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Cel nawodnienia (${s.waterDailyGoalMl} ml) osiągnięty! ✓", Toast.LENGTH_SHORT).show()
         } else {
             AppHaptics.perform(this, HapticEvent.DOSE_CHECK)
         }

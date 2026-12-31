@@ -126,7 +126,7 @@ object SupleSheetUi {
             isSingleLine = true
             ellipsize = TextUtils.TruncateAt.END
             includeFontPadding = false
-            setTypeface(null, Typeface.BOLD)
+            applyDisplayHeading(bold = true)
             setPadding((14 * d).toInt(), 0, (14 * d).toInt(), 0)
             minHeight = (heightDp * d).toInt()
             minimumHeight = (heightDp * d).toInt()
@@ -187,6 +187,7 @@ object SupleSheetUi {
     fun rethemeSheet(dialog: BottomSheetDialog) {
         val p = AppUiPalette.current
         dialog.window?.let { win ->
+            win.setDimAmount(if (p.isLight) 0.40f else 0.62f)
             @Suppress("DEPRECATION")
             win.navigationBarColor = if (p.isLight) p.sheetBg else Color.parseColor("#070D19")
             WindowCompat.getInsetsController(win, win.decorView).apply {
@@ -279,7 +280,7 @@ object SupleSheetUi {
         val titleView = TextView(context).apply {
             text = title
             textSize = 18.5f
-            setTypeface(null, Typeface.BOLD)
+            applyDisplayHeading(bold = true)
             setTextColor(p.textPrimary)
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
@@ -295,7 +296,7 @@ object SupleSheetUi {
             badgeViewRef = TextView(context).apply {
                 text = badgeText
                 textSize = 10.5f
-                setTypeface(null, Typeface.BOLD)
+                applyTabularMono(semiBold = true)
                 setTextColor(if (p.isLight) p.pillDoneText else Color.parseColor("#34D399"))
                 AppUiPalette.applySurface(this, R.drawable.bg_version_badge, p)
                 setPadding((8 * d).toInt(), (3 * d).toInt(), (8 * d).toInt(), (3 * d).toInt())
@@ -313,6 +314,7 @@ object SupleSheetUi {
             subtitleViewRef = TextView(context).apply {
                 text = subtitle
                 textSize = 11.5f
+                applyDisplayHeading(bold = false)
                 setTextColor(p.textSecondary)
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
@@ -453,6 +455,7 @@ object SupleSheetUi {
             val activePalette = AppUiPalette.current
             applySheetBehindWindowBlur(context, dialog)
             dialog.window?.let { win ->
+                win.setDimAmount(if (activePalette.isLight) 0.40f else 0.62f)
                 @Suppress("DEPRECATION")
                 win.navigationBarColor = if (activePalette.isLight) activePalette.sheetBg else Color.parseColor("#070D19")
                 WindowCompat.getInsetsController(win, win.decorView).apply {
@@ -463,6 +466,7 @@ object SupleSheetUi {
             val sheet = dialog.findViewById<FrameLayout>(com.google.android.material.R.id.design_bottom_sheet)
             if (sheet != null) {
                 sheet.setBackgroundColor(Color.TRANSPARENT)
+                sheet.alpha = 1f
                 val behavior = BottomSheetBehavior.from(sheet)
                 behavior.state = BottomSheetBehavior.STATE_EXPANDED
                 behavior.skipCollapsed = true
@@ -574,7 +578,7 @@ object SupleSheetUi {
                     text = sectionTitle.uppercase()
                     textSize = 10.5f
                     letterSpacing = 0.08f
-                    setTypeface(null, Typeface.BOLD)
+                    applyDisplayHeading(bold = true)
                     setTextColor(p.textMuted)
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
@@ -668,13 +672,14 @@ object SupleSheetUi {
         textCol.addView(TextView(context).apply {
             text = title
             textSize = 13.5f
-            setTypeface(null, Typeface.BOLD)
+            applyDisplayHeading(bold = true)
             setTextColor(p.textPrimary)
         })
         textCol.addView(TextView(context).apply {
             text = subtitle
             textSize = 11f
             setTextColor(p.textSecondary)
+            breakStrategy = android.text.Layout.BREAK_STRATEGY_SIMPLE
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -745,7 +750,7 @@ object SupleSheetUi {
         textCol.addView(TextView(context).apply {
             text = title
             textSize = 13.5f
-            setTypeface(null, Typeface.BOLD)
+            applyDisplayHeading(bold = true)
             setTextColor(p.textPrimary)
         })
         if (!subtitle.isNullOrBlank()) {
@@ -753,6 +758,7 @@ object SupleSheetUi {
                 text = subtitle
                 textSize = 11f
                 setTextColor(p.textSecondary)
+                breakStrategy = android.text.Layout.BREAK_STRATEGY_SIMPLE
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
@@ -765,7 +771,7 @@ object SupleSheetUi {
             row.addView(TextView(context).apply {
                 text = trailingPill
                 textSize = 10.5f
-                setTypeface(null, Typeface.BOLD)
+                applyTabularMono(semiBold = true)
                 setTextColor(
                     if (trailingPillHighlight) {
                         if (p.isLight) p.pillInfoText else Color.parseColor("#E0F2FE")

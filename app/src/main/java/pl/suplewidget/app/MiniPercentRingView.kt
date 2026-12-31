@@ -39,12 +39,14 @@ class MiniPercentRingView @JvmOverloads constructor(
     private val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.parseColor("#F8FAFC")
         textAlign = Paint.Align.CENTER
-        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        typeface = AppTypography.monoSemiBold(context)
+        fontFeatureSettings = "tnum"
     }
 
     private val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.parseColor("#94A3B8")
         textAlign = Paint.Align.CENTER
+        typeface = AppTypography.headingMedium(context)
     }
 
     private val arcRect = RectF()
@@ -71,10 +73,10 @@ class MiniPercentRingView @JvmOverloads constructor(
         val radius = (size / 2f) - pad
         arcRect.set(cx - radius, cy - radius, cx + radius, cy + radius)
 
-        trackPaint.color = if (isLight) palette.ringTrack else Color.parseColor("#21344D")
+        trackPaint.color = if (isLight) palette.ringTrack else Color.parseColor("#1D2C42")
         trackPaint.strokeWidth = strokeW
-        glowPaint.color = if (isLight) 0x24059669 else Color.parseColor("#3310B981")
-        glowPaint.strokeWidth = strokeW * 1.75f
+        glowPaint.color = if (isLight) 0x16047857 else 0x1E10B981
+        glowPaint.strokeWidth = strokeW * 1.45f
         progressPaint.strokeWidth = strokeW
         valuePaint.color = palette.textPrimary
         subPaint.color = palette.textSecondary
@@ -84,24 +86,22 @@ class MiniPercentRingView @JvmOverloads constructor(
             cachedLight = isLight
             val colors = if (isLight) {
                 intArrayOf(
-                    0xFF059669.toInt(),
-                    0xFF0284C7.toInt(),
                     0xFF047857.toInt(),
-                    0xFF059669.toInt()
+                    0xFF059669.toInt(),
+                    0xFF047857.toInt()
                 )
             } else {
                 intArrayOf(
-                    Color.parseColor("#34D399"),
-                    Color.parseColor("#22D3EE"),
-                    Color.parseColor("#10B981"),
-                    Color.parseColor("#34D399")
+                    0xFF10B981.toInt(),
+                    0xFF34D399.toInt(),
+                    0xFF10B981.toInt()
                 )
             }
             progressPaint.shader = SweepGradient(
                 cx,
                 cy,
                 colors,
-                floatArrayOf(0f, 0.5f, 0.85f, 1f)
+                floatArrayOf(0f, 0.55f, 1f)
             )
         }
 

@@ -6,8 +6,14 @@
         <item name="android:windowBackground">#070D19</item>
     </style>
 
+    <style name="Animation.SupleWidget.BottomSheet" parent="@android:style/Animation">
+        <item name="android:windowEnterAnimation">@anim/sheet_slide_in_bottom</item>
+        <item name="android:windowExitAnimation">@anim/sheet_slide_out_bottom</item>
+    </style>
+
     <style name="Theme.SupleWidget.BottomSheet" parent="Theme.Material3.Dark.BottomSheetDialog">
         <item name="bottomSheetStyle">@style/Widget.SupleWidget.BottomSheetModal</item>
+        <item name="android:windowAnimationStyle">@style/Animation.SupleWidget.BottomSheet</item>
         <item name="android:windowIsFloating">false</item>
         <item name="android:navigationBarColor">#070D19</item>
         <item name="android:statusBarColor">@android:color/transparent</item>

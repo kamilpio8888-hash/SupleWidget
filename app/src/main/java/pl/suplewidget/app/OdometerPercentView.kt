@@ -35,7 +35,8 @@ class OdometerPercentView @JvmOverloads constructor(
 ) : View(context, attrs, defStyleAttr) {
 
     private val drawPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        typeface = AppTypography.monoSemiBold(context)
+        fontFeatureSettings = "tnum"
         textAlign = Paint.Align.CENTER
         color = AppUiPalette.DARK.textPrimary
     }

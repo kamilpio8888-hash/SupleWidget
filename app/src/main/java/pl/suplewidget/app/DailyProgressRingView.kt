@@ -52,13 +52,15 @@ class DailyProgressRingView @JvmOverloads constructor(
     private val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.parseColor("#F8FAFC")
         textAlign = Paint.Align.CENTER
-        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        typeface = AppTypography.monoSemiBold(context)
+        fontFeatureSettings = "tnum"
     }
 
     private val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.parseColor("#94A3B8")
         textAlign = Paint.Align.CENTER
-        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        typeface = AppTypography.monoMedium(context)
+        fontFeatureSettings = "tnum"
     }
 
     private val arcRect = RectF()
@@ -159,8 +161,8 @@ class DailyProgressRingView @JvmOverloads constructor(
 
         trackPaint.color = palette.ringTrack
         trackPaint.strokeWidth = strokeW
-        glowPaint.color = if (isLightTheme) 0x26059669 else 0x382DD4BF
-        glowPaint.strokeWidth = strokeW * 1.8f
+        glowPaint.color = if (isLightTheme) 0x18047857 else 0x1E10B981
+        glowPaint.strokeWidth = strokeW * 1.45f
         progressPaint.strokeWidth = strokeW
         valuePaint.color = palette.textPrimary
 
@@ -169,17 +171,17 @@ class DailyProgressRingView @JvmOverloads constructor(
             cachedShaderLight = isLightTheme
             val colors = if (isLightTheme) {
                 intArrayOf(
+                    0xFF047857.toInt(),
                     0xFF059669.toInt(),
-                    0xFF0D9488.toInt(),
-                    0xFF0284C7.toInt(),
-                    0xFF059669.toInt()
+                    0xFF10B981.toInt(),
+                    0xFF047857.toInt()
                 )
             } else {
                 intArrayOf(
+                    Color.parseColor("#10B981"),
+                    Color.parseColor("#22C58B"),
                     Color.parseColor("#34D399"),
-                    Color.parseColor("#2DD4BF"),
-                    Color.parseColor("#38BDF8"),
-                    Color.parseColor("#34D399")
+                    Color.parseColor("#10B981")
                 )
             }
             progressPaint.shader = SweepGradient(
