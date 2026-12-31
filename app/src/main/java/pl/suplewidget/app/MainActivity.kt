@@ -142,6 +142,7 @@ class MainActivity : AppCompatActivity(), MainUiHost {
     private lateinit var tvWaterTitle: TextView
     private lateinit var tvWaterGoalLink: TextView
     private lateinit var tvWaterSubtitle: TextView
+    private lateinit var tvWaterCreatineNote: TextView
     private lateinit var tvWaterBadge: TextView
     private lateinit var pbWaterProgress: ProgressBar
     private lateinit var btnWaterMinus: AppCompatButton
@@ -320,7 +321,7 @@ class MainActivity : AppCompatActivity(), MainUiHost {
             scrimLp.height = scrimHeight
             bottomNavScrim.layoutParams = scrimLp
         }
-        val bottomPad = dockHeight + lastSysBottomInset + (36 * d).toInt()
+        val bottomPad = dockHeight + lastSysBottomInset + (52 * d).toInt()
         listOf(mainScrollView, tabScrollTools, tabScrollHistory, tabScrollSettings).forEach { sv ->
             if (sv.paddingBottom != bottomPad) {
                 sv.setPadding(sv.paddingLeft, sv.paddingTop, sv.paddingRight, bottomPad)
@@ -436,6 +437,7 @@ class MainActivity : AppCompatActivity(), MainUiHost {
         tvWaterTitle = findViewById(R.id.tv_water_title)
         tvWaterGoalLink = findViewById(R.id.tv_water_goal_link)
         tvWaterSubtitle = findViewById(R.id.tv_water_subtitle)
+        tvWaterCreatineNote = findViewById(R.id.tv_water_creatine_note)
         tvWaterBadge = findViewById(R.id.tv_water_badge)
         pbWaterProgress = findViewById(R.id.pb_water_progress)
         btnWaterMinus = findViewById(R.id.btn_water_minus)
@@ -514,7 +516,7 @@ class MainActivity : AppCompatActivity(), MainUiHost {
         bounceActiveIcon: Boolean = false
     ) {
         val p = AppUiPalette.current
-        val activeColor = p.accentEmerald
+        val activeColor = if (p.isLight) p.accentEmerald else Color.parseColor("#68C9A6")
         val inactiveColor = p.iconNeutral
         val prevTab = lastActiveNavTab
         lastActiveNavTab = activeTab
@@ -690,7 +692,7 @@ class MainActivity : AppCompatActivity(), MainUiHost {
                 AppUiPalette.applySurface(badge, R.drawable.bg_version_badge_update, p)
             } else {
                 badge.text = "v$currentVer ✓"
-                badge.setTextColor(if (p.isLight) p.pillDoneText else Color.parseColor("#34D399"))
+                badge.setTextColor(if (p.isLight) p.pillDoneText else Color.parseColor("#68C9A6"))
                 AppUiPalette.applySurface(badge, R.drawable.bg_version_badge, p)
             }
         }
@@ -1118,12 +1120,13 @@ class MainActivity : AppCompatActivity(), MainUiHost {
         AppUiPalette.applySurface(tvHeroStreak, R.drawable.bg_streak_badge, p)
         tvHeroStreak.setTextColor(p.streakBadgeText)
         tvHeroBest.setTextColor(if (p.isLight) p.textSecondary else Color.parseColor("#E2E8F0"))
-        tvHeroRegularity.setTextColor(p.accentEmerald)
+        tvHeroRegularity.setTextColor(if (p.isLight) p.accentEmerald else Color.parseColor("#68C9A6"))
 
         ImageViewCompat.setImageTintList(ivWaterIcon, ColorStateList.valueOf(p.accentBlue))
         tvWaterTitle.setTextColor(if (p.isLight) p.textPrimary else Color.parseColor("#E0F2FE"))
         tvWaterGoalLink.setTextColor(if (p.isLight) p.accentBlue else Color.parseColor("#7DD3FC"))
         tvWaterSubtitle.setTextColor(p.textSecondary)
+        tvWaterCreatineNote.setTextColor(if (p.isLight) p.accentBlue else Color.parseColor("#7DD3FC"))
         AppUiPalette.applySurface(btnWaterMinus, R.drawable.bg_sheet_btn_secondary, p)
         btnWaterMinus.setTextColor(if (p.isLight) p.onSecondaryButton else Color.parseColor("#CBD5E1"))
         AppUiPalette.applySurface(btnWaterAddStep, R.drawable.bg_sheet_btn_primary, p)
@@ -1265,11 +1268,13 @@ class MainActivity : AppCompatActivity(), MainUiHost {
         val hasCreatine = repo.getSupplements().any {
             it.isActiveOn(today) && SupplementInteractionEngine.detectTags(it).contains(IngredientTag.CREATINE)
         }
-        tvWaterSubtitle.text = when {
-            reached -> "Cel $goal ml • Osiągnięty ✓"
-            hasCreatine -> "Cel $goal ml • $pct% (kreatyna)"
-            else -> "Cel $goal ml • $pct%"
+        tvWaterSubtitle.text = if (reached) {
+            "Cel $goal ml • Osiągnięty ✓"
+        } else {
+            "Cel $goal ml • $pct%"
         }
+        tvWaterCreatineNote.text = "+kreatyna"
+        tvWaterCreatineNote.visibility = if (hasCreatine && !reached) View.VISIBLE else View.GONE
         tvWaterBadge.text = if (reached) "✓ $ml ml" else "$ml ml"
         tvWaterBadge.setTextColor(if (reached) p.accentEmerald else p.textPrimary)
 

@@ -63,7 +63,7 @@ internal class SettingsTabController(
         })
         val settingsVerBadge = TextView(activity).apply {
             textSize = 11f
-            applyTabularMono(semiBold = true)
+            applyTabularNumbers(bold = true)
             setPadding((10 * d).toInt(), (4 * d).toInt(), (10 * d).toInt(), (4 * d).toInt())
             setOnClickListener {
                 if (!BuildConfig.ENABLE_SELF_UPDATE) {
@@ -222,7 +222,7 @@ internal class SettingsTabController(
         })
         tvScaleBadge = TextView(activity).apply {
             textSize = 10.5f
-            applyTabularMono(semiBold = true)
+            applyTabularNumbers(bold = true)
             setTextColor(themedColor("#34D399"))
             setThemedBackgroundResource(R.drawable.bg_version_badge)
             setPadding((8 * d).toInt(), (2 * d).toInt(), (8 * d).toInt(), (2 * d).toInt())
@@ -315,7 +315,7 @@ internal class SettingsTabController(
         tvOpacityVal = TextView(activity).apply {
             text = "${currentSettings.opacityPercent}%"
             textSize = 24f
-            applyTabularMono(semiBold = true)
+            applyTabularNumbers(bold = true)
             setTextColor(themedColor("#F8FAFC"))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -390,7 +390,7 @@ internal class SettingsTabController(
         cardAddWidgetShortcut.addView(TextView(activity).apply {
             text = "4×2 i 4×1"
             textSize = 11.5f
-            applyTabularMono(semiBold = true)
+            applyTabularNumbers(bold = true)
             setTextColor(themedColor("#34D399"))
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END

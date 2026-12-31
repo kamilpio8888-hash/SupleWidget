@@ -1,6 +1,12 @@
-# SupleWidget 10.4 — Autorska Typografia, Spokojniejszy Kontrast i Czystsze Karty
+# SupleWidget 10.5 — Czysta Typografia, Zwarte Karty i Matowy Kontrast
 
 Nowoczesna aplikacja do śledzenia suplementacji z inteligentnie skalowanymi widgetami (4×2 i 4×1), cyklowaniem, sumowaniem składników, szybkim licznikiem wody i podświetlaniem krawędziowym (*OLED Edge Lighting*).
+
+## Co nowego w v10.5
+- **Usunięcie fontu monospace (wyłącznie czysta typografia bezszeryfowa + `tnum`):** usunięto pliki `jetbrains_mono_*.ttf` z `res/font/` oraz wszystkie użycia monospace z ekranów, przycisków, badge’y (`v10.5`, `4 w 1`, `Rekord`, `Miesiąc`, `Cel 2500 ml`, `+250 ml`, alerty zapasów) i `OdometerPercentView`; zostawiono fizyczne pliki `Plus Jakarta Sans` (`res/font/plus_jakarta_sans_*.ttf`) dla nagłówków oraz czystą systemową czcionkę `sans-serif-medium` z `fontFeatureSettings="tnum"` dla równych szerokości cyfr.
+- **Zwarte, proporcjonalne karty suplementów:** przeniesiono ikonę suplementu (`32 dp`) do tego samego górnego wiersza co tytuł i akcję edycji (`✎`), przycisk `−` (i `+`) przeniesiono na prawą stronę wiersza pigułek dawek (bez samotnego pustego dolnego wiersza), odchudzono padding pionowy oraz pasek postępu (`3 dp`), a w pakietach (`Witaminy`) każda linia składu ma własny `ellipsize="end"` i automatycznie pomija zdublowaną nazwę równą nazwie pakietu.
+- **Karta „Woda”, karta `100%` i ciemny mat dla motywów sezonowych:** rozdzielono opis nawodnienia na czystą 1-liniową etykietę `Cel 2500 ml • 0%` i osobny dyskretny dopisek `+kreatyna` (bez ucinania `(krea...`), wyrównano układ z poziomym paskiem postępu `5 dp`, podniesiono krycie kart głównych w motywie Nowy Rok do ~92% ciemnego matu (fajerwerki zostają wokół kart, nie pod napisem `100%` i `Woda`) oraz zdjęto jasną obwódkę poświaty z karty `100%`.
+- **Spokojniejsza paleta i pewny dolny margines przewijania:** stonowano przycisk `▾ Rozwiń (4/4)` do neutralnej drugorzędnej pigułki, delikatnie zmniejszono nasycenie szmaragdu na `v10.5`, `+250 ml`, aktywnej zakładce i przycisku `+` (`#2B9E78` / `#68C9A6`) oraz zwiększono dolny padding przewijania (aby `Ostatnie 7 dni` i `Zapasy` nigdy nie chowały się pod dolnym paskiem).
 
 ## Co nowego w v10.4
 - **Autorska lokalna typografia (SIL OFL) i równe cyfry (`AppTypography`):** dołączono lokalne fonty TTF w `res/font/` (bez uprawnień sieciowych i bez Google Downloadable Fonts): `Plus Jakarta Sans` (Medium/Bold) dla nagłówków, tytułów zakładek i kart oraz `JetBrains Mono` (Medium/SemiBold + `tnum`) dla wszystkich liczb (`%` w odometerze i pierścieniach, godziny dawek, stany zapasów `44/62`, krycie `80%`, licznik wody i plakietki wersji).

@@ -362,4 +362,34 @@ class UiMotionAndHapticsTest {
         assertTrue(UiMotionHelper.TAB_ENTER_DELAY_MS > 0L)
         assertTrue(UiMotionHelper.TAB_ENTER_DELAY_MS < UiMotionHelper.TAB_EXIT_DURATION_MS)
     }
+
+    @Test
+    fun bundlePreviewLines_skipsDuplicateParentNameAndFormatsExtraCount() {
+        val bundle = SupplementItem(
+            id = "vit",
+            name = "Witaminy",
+            icon = "pill",
+            targetPerDay = 2,
+            bundledItems = listOf(
+                BundledSupplement(id = "s0", name = "Witaminy", doseHint = "1 porcja"),
+                BundledSupplement(id = "s1", name = "Trec Endurance Runner's Multivitamin", doseHint = "1 kapsułka"),
+                BundledSupplement(id = "s2", name = "Witamina D3 4000 IU", doseHint = "1 kapsułka"),
+                BundledSupplement(id = "s3", name = "Omega-3 Gold", doseHint = "1 kapsułka"),
+                BundledSupplement(id = "s4", name = "Magnez B6", doseHint = "2 tabletki")
+            )
+        )
+        val statuses = mapOf(
+            "s1" to BundledSubStatus.TAKEN,
+            "s2" to BundledSubStatus.TAKEN,
+            "s3" to BundledSubStatus.SKIPPED,
+            "s4" to BundledSubStatus.PENDING
+        )
+        val lines = DashboardCardsRenderer.buildBundlePreviewLines(bundle, statuses, maxVisible = 3)
+        assertEquals(4, lines.size)
+        assertFalse("Duplicate parent bundle name should be skipped", lines.any { it.contains("Witaminy —") })
+        assertTrue(lines[0].startsWith("✓ Trec Endurance"))
+        assertTrue(lines[1].startsWith("✓ Witamina D3"))
+        assertTrue(lines[2].startsWith("⊘ Omega-3 Gold") && lines[2].endsWith("(pominięto)"))
+        assertEquals("+1 kolejne", lines[3])
+    }
 }

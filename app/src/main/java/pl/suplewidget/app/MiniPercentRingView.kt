@@ -39,7 +39,7 @@ class MiniPercentRingView @JvmOverloads constructor(
     private val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.parseColor("#F8FAFC")
         textAlign = Paint.Align.CENTER
-        typeface = AppTypography.monoSemiBold(context)
+        typeface = AppTypography.numericBold(context)
         fontFeatureSettings = "tnum"
     }
 

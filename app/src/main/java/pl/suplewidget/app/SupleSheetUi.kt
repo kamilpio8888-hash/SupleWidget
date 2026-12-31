@@ -296,7 +296,7 @@ object SupleSheetUi {
             badgeViewRef = TextView(context).apply {
                 text = badgeText
                 textSize = 10.5f
-                applyTabularMono(semiBold = true)
+                applyTabularNumbers(bold = true)
                 setTextColor(if (p.isLight) p.pillDoneText else Color.parseColor("#34D399"))
                 AppUiPalette.applySurface(this, R.drawable.bg_version_badge, p)
                 setPadding((8 * d).toInt(), (3 * d).toInt(), (8 * d).toInt(), (3 * d).toInt())
@@ -771,7 +771,7 @@ object SupleSheetUi {
             row.addView(TextView(context).apply {
                 text = trailingPill
                 textSize = 10.5f
-                applyTabularMono(semiBold = true)
+                applyTabularNumbers(bold = true)
                 setTextColor(
                     if (trailingPillHighlight) {
                         if (p.isLight) p.pillInfoText else Color.parseColor("#E0F2FE")

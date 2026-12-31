@@ -33,7 +33,7 @@
                 android:paddingLeft="16dp"
                 android:paddingTop="12dp"
                 android:paddingRight="16dp"
-                android:paddingBottom="18dp">
+                android:paddingBottom="28dp">
 
                 <!-- Brand Header -->
                 <LinearLayout
@@ -82,14 +82,14 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:background="@drawable/bg_version_badge"
-                        android:fontFamily="@font/jetbrains_mono_semibold"
+                        android:fontFamily="sans-serif-medium"
                         android:fontFeatureSettings="tnum"
                         android:paddingLeft="10dp"
                         android:paddingTop="4dp"
                         android:paddingRight="10dp"
                         android:paddingBottom="4dp"
-                        android:text="v10.4 ✓"
-                        android:textColor="#34D399"
+                        android:text="v10.5 ✓"
+                        android:textColor="#68C9A6"
                         android:textSize="11sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -164,7 +164,7 @@
                                     android:layout_height="wrap_content"
                                     android:background="@drawable/bg_streak_badge"
                                     android:ellipsize="end"
-                                    android:fontFamily="@font/jetbrains_mono_semibold"
+                                    android:fontFamily="sans-serif-medium"
                                     android:fontFeatureSettings="tnum"
                                     android:gravity="center"
                                     android:maxLines="1"
@@ -184,7 +184,8 @@
                                     android:layout_gravity="center_horizontal"
                                     android:layout_marginTop="5dp"
                                     android:ellipsize="end"
-                                    android:fontFamily="@font/plus_jakarta_sans_medium"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:fontFeatureSettings="tnum"
                                     android:gravity="center"
                                     android:maxLines="2"
                                     android:text="Rekord: 0 dni · Miesiąc: 100%"
@@ -198,12 +199,12 @@
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="4dp"
                                     android:ellipsize="end"
-                                    android:fontFamily="@font/jetbrains_mono_medium"
+                                    android:fontFamily="sans-serif-medium"
                                     android:fontFeatureSettings="tnum"
                                     android:gravity="center"
                                     android:maxLines="1"
                                     android:text="Miesiąc: 100%"
-                                    android:textColor="#34D399"
+                                    android:textColor="#68C9A6"
                                     android:textSize="10.5sp"
                                     android:textStyle="bold" />
 
@@ -306,18 +307,23 @@
                                 android:textStyle="bold" />
                         </LinearLayout>
 
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_weight="0.6" />
+
                         <TextView
                             android:id="@+id/tv_water_badge"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
+                            android:layout_marginTop="6dp"
                             android:ellipsize="end"
-                            android:fontFamily="@font/jetbrains_mono_semibold"
+                            android:fontFamily="sans-serif-medium"
                             android:fontFeatureSettings="tnum"
                             android:maxLines="1"
                             android:text="0 ml"
                             android:textColor="#F8FAFC"
-                            android:textSize="21sp"
+                            android:textSize="22sp"
                             android:textStyle="bold" />
 
                         <TextView
@@ -326,19 +332,32 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:ellipsize="end"
-                            android:fontFamily="@font/jetbrains_mono_medium"
+                            android:fontFamily="sans-serif-medium"
                             android:fontFeatureSettings="tnum"
                             android:maxLines="1"
                             android:text="Cel 2500 ml • 0%"
                             android:textColor="#94A3B8"
-                            android:textSize="10sp" />
+                            android:textSize="11sp" />
+
+                        <TextView
+                            android:id="@+id/tv_water_creatine_note"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:ellipsize="end"
+                            android:fontFamily="sans-serif-medium"
+                            android:maxLines="1"
+                            android:text="+kreatyna"
+                            android:textColor="#7DD3FC"
+                            android:textSize="10sp"
+                            android:visibility="gone" />
 
                         <ProgressBar
                             android:id="@+id/pb_water_progress"
                             style="?android:attr/progressBarStyleHorizontal"
                             android:layout_width="match_parent"
                             android:layout_height="5dp"
-                            android:layout_marginTop="10dp"
+                            android:layout_marginTop="12dp"
                             android:max="100"
                             android:progress="0"
                             android:progressDrawable="@drawable/progress_fluid_cyan" />
@@ -351,16 +370,16 @@
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
+                            android:layout_marginTop="10dp"
                             android:gravity="center_vertical"
                             android:orientation="horizontal">
 
                             <androidx.appcompat.widget.AppCompatButton
                                 android:id="@+id/btn_water_minus"
-                                android:layout_width="40dp"
+                                android:layout_width="38dp"
                                 android:layout_height="wrap_content"
                                 android:background="@drawable/bg_sheet_btn_secondary"
-                                android:minHeight="40dp"
+                                android:minHeight="38dp"
                                 android:padding="0dp"
                                 android:text="−"
                                 android:textAllCaps="false"
@@ -376,10 +395,10 @@
                                 android:layout_weight="1"
                                 android:background="@drawable/bg_sheet_btn_primary"
                                 android:ellipsize="end"
-                                android:fontFamily="@font/jetbrains_mono_semibold"
+                                android:fontFamily="sans-serif-medium"
                                 android:fontFeatureSettings="tnum"
                                 android:maxLines="1"
-                                android:minHeight="40dp"
+                                android:minHeight="38dp"
                                 android:paddingLeft="8dp"
                                 android:paddingTop="6dp"
                                 android:paddingRight="8dp"
@@ -807,7 +826,7 @@
                 android:paddingLeft="16dp"
                 android:paddingTop="12dp"
                 android:paddingRight="16dp"
-                android:paddingBottom="18dp" />
+                android:paddingBottom="28dp" />
         </ScrollView>
 
         <!-- Zakladka: Historia -->
@@ -828,7 +847,7 @@
                 android:paddingLeft="16dp"
                 android:paddingTop="12dp"
                 android:paddingRight="16dp"
-                android:paddingBottom="18dp" />
+                android:paddingBottom="28dp" />
         </ScrollView>
 
         <!-- Zakladka: Ustawienia -->

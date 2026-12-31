@@ -52,14 +52,14 @@ class DailyProgressRingView @JvmOverloads constructor(
     private val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.parseColor("#F8FAFC")
         textAlign = Paint.Align.CENTER
-        typeface = AppTypography.monoSemiBold(context)
+        typeface = AppTypography.numericBold(context)
         fontFeatureSettings = "tnum"
     }
 
     private val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.parseColor("#94A3B8")
         textAlign = Paint.Align.CENTER
-        typeface = AppTypography.monoMedium(context)
+        typeface = AppTypography.numericMedium(context)
         fontFeatureSettings = "tnum"
     }
 

@@ -532,7 +532,7 @@ internal class ToolsTabController(
                 topLine.addView(TextView(activity).apply {
                     text = badgeText
                     textSize = 10.5f
-                    applyTabularMono(semiBold = true)
+                    applyTabularNumbers(bold = true)
                     setTextColor(
                         when {
                             ov.isOverLimit -> themedColor("#FCA5A5")
