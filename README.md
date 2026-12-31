@@ -1,6 +1,10 @@
-# SupleWidget 10.1 — Płynne Przejścia i Mikrointerakcje
+# SupleWidget 10.2 — Pewna Haptyka One UI i Wyraźne Przejścia
 
 Nowoczesna aplikacja do śledzenia suplementacji z inteligentnie skalowanymi widgetami (4×2 i 4×1), cyklowaniem, sumowaniem składników, szybkim licznikiem wody i podświetlaniem krawędziowym (*OLED Edge Lighting*).
+
+## Co nowego w v10.2
+- **Niezawodna, zróżnicowana haptyka na Samsung One UI (`AppHaptics`):** zamiast samego `View.performHapticFeedback` (wyciszanego lub ignorowanego przez część ustawień One UI) wykorzystano `VibratorManager` / `Vibrator` z `VibrationEffect` (w oparciu o obecne już w manifeście uprawnienie `VIBRATE`, bez nowych uprawnień): `EFFECT_TICK` / `16 ms` dla zakładek, przełączników i Skali, `EFFECT_CLICK` / `26 ms` dla odhaczania dawek oraz podwójny impuls `createWaveform` (`22+55+38 ms`) przy osiągnięciu 100% dnia.
+- **Wyraźniejsze, płynne przejścia i mikrointerakcje (`UiMotionHelper`):** dwukierunkowy Material Shared Axis X dla zakładek (`38 dp` wejście w `270 ms` + ucieczka wychodzącego ekranu w przeciwną stronę `22 dp` w `160 ms`), płynny ślizg pigułki docka bez `requestLayout()` w trakcie ruchu (`260 ms`, `OvershootInterpolator(0.8f)`) z wyraźniejszym podskokiem ikony (`0.86 → 1.08 → 1.00`), głębszy Spring Press (`0.94` dla kart / `0.89` dla `+` z gwarantowanym krótkim ugięciem przy szybkim tapnięciu), wyraźniejszy slide miesięcy w Historii (`36 dp`, `250 ms`) oraz pełnoekranowy Cross-Fade motywu (`320 ms`, `bringToFront()`) widoczny przed ponownym otwarciem przestylizowanego okna wyboru motywu.
 
 ## Co nowego w v10.1
 - **Kierunkowe przejścia zakładek (Material Shared Axis X) i płynna pigułka dolnego paska:** przełączanie między Pulpitem, Narzędziami, Historią i Ustawieniami ma teraz krótkie, kierunkowe przejście Slide + Fade (`~220 ms`) z natychmiastowym anulowaniem przy szybkim przeklikiwaniu, a pigułka aktywnej zakładki płynnie przesuwa się w dolnym pasku (z delikatnym podskokiem ikony `0.90 → 1.05 → 1.00`, bez zmiany układu przycisku `+`).

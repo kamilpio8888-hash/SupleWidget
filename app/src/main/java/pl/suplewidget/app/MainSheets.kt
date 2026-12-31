@@ -853,6 +853,10 @@ internal class MainSheets(
             currentSettings = repo.getSettings().withAutoSeasonalEnabled(checked)
             repo.saveSettings(currentSettings)
             AppHaptics.perform(activity, HapticEvent.SUBTLE_TICK)
+            val willChangePolarity = (currentSettings.effectiveThemeMode() == AppThemeMode.LIGHT) != wasLight
+            if (willChangePolarity) {
+                dialogRef?.dismiss()
+            }
             host.runThemeTransition {
                 host.refreshAll(rebuildSettingsTab = true)
             }
@@ -861,9 +865,12 @@ internal class MainSheets(
                 host.triggerFestiveCelebrationBurst()
             }
             onChanged()
-            if (AppUiPalette.current.isLight != wasLight) {
-                dialogRef?.dismiss()
-                showThemePickerSheet(onChanged)
+            if (willChangePolarity) {
+                activity.window?.decorView?.postDelayed({
+                    if (!activity.isFinishing && !activity.isDestroyed) {
+                        showThemePickerSheet(onChanged)
+                    }
+                }, 170L)
             } else {
                 refreshSwatches()
             }
@@ -888,7 +895,7 @@ internal class MainSheets(
                     }
                     setPadding((8 * d).toInt(), (8 * d).toInt(), (8 * d).toInt(), (8 * d).toInt())
                 }
-                UiMotionHelper.attachSpringPress(card, pressedScale = 0.96f)
+                UiMotionHelper.attachSpringPress(card, pressedScale = UiMotionHelper.SPRING_SCALE_CARD)
 
                 val preview = FrameLayout(activity).apply {
                     layoutParams = LinearLayout.LayoutParams(
@@ -981,6 +988,10 @@ internal class MainSheets(
                     currentSettings = repo.getSettings().withManualThemeSelection(mode)
                     repo.saveSettings(currentSettings)
                     AppHaptics.perform(it, HapticEvent.SUBTLE_TICK)
+                    val willChangePolarity = (currentSettings.effectiveThemeMode() == AppThemeMode.LIGHT) != wasLight
+                    if (willChangePolarity) {
+                        dialogRef?.dismiss()
+                    }
                     host.runThemeTransition {
                         host.refreshAll(rebuildSettingsTab = true)
                     }
@@ -988,9 +999,12 @@ internal class MainSheets(
                         host.triggerFestiveCelebrationBurst()
                     }
                     onChanged()
-                    if (AppUiPalette.current.isLight != wasLight) {
-                        dialogRef?.dismiss()
-                        showThemePickerSheet(onChanged)
+                    if (willChangePolarity) {
+                        activity.window?.decorView?.postDelayed({
+                            if (!activity.isFinishing && !activity.isDestroyed) {
+                                showThemePickerSheet(onChanged)
+                            }
+                        }, 170L)
                     } else {
                         refreshSwatches()
                     }
@@ -1040,7 +1054,7 @@ internal class MainSheets(
         ) { checked ->
             currentSettings = repo.getSettings().copy(festiveAnimationsEnabled = checked)
             repo.saveSettings(currentSettings)
-            HapticHelper.triggerClick(activity)
+            AppHaptics.perform(activity, HapticEvent.SUBTLE_TICK)
             host.applyAppFestiveAtmosphere()
             WidgetUpdater.updateAll(activity)
             onChanged()

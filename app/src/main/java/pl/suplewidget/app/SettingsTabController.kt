@@ -192,7 +192,7 @@ internal class SettingsTabController(
             ).apply { topMargin = (6 * d).toInt() }
         }
         cardTheme.addView(tvThemeBadge)
-        UiMotionHelper.attachSpringPress(cardTheme, pressedScale = 0.97f)
+        UiMotionHelper.attachSpringPress(cardTheme, pressedScale = UiMotionHelper.SPRING_SCALE_CARD)
         cardTheme.setOnClickListener {
             AppHaptics.perform(it, HapticEvent.SUBTLE_TICK)
             host.showThemePickerSheet { refreshBentoDashboard() }
@@ -208,7 +208,7 @@ internal class SettingsTabController(
             setThemedBackgroundResource(R.drawable.bg_obsidian_panel)
             setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
         }
-        UiMotionHelper.attachSpringPress(cardScale, pressedScale = 0.97f)
+        UiMotionHelper.attachSpringPress(cardScale, pressedScale = UiMotionHelper.SPRING_SCALE_CARD)
         val scaleTop = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -305,7 +305,7 @@ internal class SettingsTabController(
             setThemedBackgroundResource(R.drawable.bg_obsidian_panel)
             setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (10 * d).toInt())
         }
-        UiMotionHelper.attachSpringPress(cardOpacity, pressedScale = 0.98f)
+        UiMotionHelper.attachSpringPress(cardOpacity, pressedScale = 0.96f)
         cardOpacity.addView(TextView(activity).apply {
             text = "Krycie tła"
             textSize = 13.5f
@@ -364,7 +364,7 @@ internal class SettingsTabController(
             setThemedBackgroundResource(R.drawable.bg_obsidian_panel)
             setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
         }
-        UiMotionHelper.attachSpringPress(cardAddWidgetShortcut, pressedScale = 0.97f)
+        UiMotionHelper.attachSpringPress(cardAddWidgetShortcut, pressedScale = UiMotionHelper.SPRING_SCALE_CARD)
         val widgetIconWrap = FrameLayout(activity).apply {
             layoutParams = LinearLayout.LayoutParams((36 * d).toInt(), (36 * d).toInt())
             setThemedBackgroundResource(R.drawable.bg_obsidian_icon_circle)

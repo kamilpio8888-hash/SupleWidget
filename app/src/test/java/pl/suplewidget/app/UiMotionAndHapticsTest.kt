@@ -102,4 +102,23 @@ class UiMotionAndHapticsTest {
         )
         assertTrue(AppHaptics.shouldPerformDoublePulse(HapticEvent.FULL_DAY_CELEBRATION))
     }
+
+    @Test
+    fun appHaptics_resolvesDistinctHardwareVibrationSpecsPerEvent() {
+        val tick = AppHaptics.resolveVibrationSpec(HapticEvent.SUBTLE_TICK)
+        val dose = AppHaptics.resolveVibrationSpec(HapticEvent.DOSE_CHECK)
+        val full = AppHaptics.resolveVibrationSpec(HapticEvent.FULL_DAY_CELEBRATION)
+
+        assertEquals(android.os.VibrationEffect.EFFECT_TICK, tick.predefinedEffectId)
+        assertFalse(tick.isDoubleWaveform)
+
+        assertEquals(android.os.VibrationEffect.EFFECT_CLICK, dose.predefinedEffectId)
+        assertFalse(dose.isDoubleWaveform)
+        assertTrue(dose.fallbackDurationMs > tick.fallbackDurationMs)
+        assertTrue(dose.fallbackAmplitude > tick.fallbackAmplitude)
+
+        assertTrue(full.isDoubleWaveform)
+        assertEquals(4, AppHaptics.CELEBRATION_TIMINGS.size)
+        assertEquals(4, AppHaptics.CELEBRATION_AMPLITUDES.size)
+    }
 }

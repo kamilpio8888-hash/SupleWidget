@@ -334,7 +334,8 @@ class MainActivity : AppCompatActivity(), MainUiHost {
         }
         bottomNavDock.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
             applyScrollBottomPadding()
-            if (bottomNavActivePill.visibility != View.VISIBLE || (right - left) != (oldRight - oldLeft)) {
+            val widthChanged = (right - left) != (oldRight - oldLeft)
+            if (bottomNavActivePill.visibility != View.VISIBLE || (widthChanged && !UiMotionHelper.isDockPillAnimating(bottomNavActivePill))) {
                 positionDockPill(animate = false)
             }
         }
@@ -449,6 +450,7 @@ class MainActivity : AppCompatActivity(), MainUiHost {
     }
 
     private fun positionDockPill(animate: Boolean) {
+        if (!animate && UiMotionHelper.isDockPillAnimating(bottomNavActivePill)) return
         UiMotionHelper.moveDockPillTo(bottomNavActivePill, tabButtonFor(activeTab), animate = animate)
     }
 
@@ -463,7 +465,7 @@ class MainActivity : AppCompatActivity(), MainUiHost {
 
         val allTabs = listOf(AppTab.HOME, AppTab.TOOLS, AppTab.HISTORY, AppTab.SETTINGS)
         allTabs.forEach { t ->
-            if (t != tab) {
+            if (t != tab && t != prevTab) {
                 UiMotionHelper.resetInactiveTabView(scrollViewForTab(t))
             }
         }
@@ -475,11 +477,10 @@ class MainActivity : AppCompatActivity(), MainUiHost {
             AppTab.SETTINGS -> renderSettingsTab()
         }
 
-        UiMotionHelper.animateSharedAxisX(
-            view = scrollViewForTab(tab),
-            direction = direction,
-            distanceDp = 20f,
-            durationMs = UiMotionHelper.TAB_SLIDE_DURATION_MS
+        UiMotionHelper.animateTabSharedAxisX(
+            outgoing = scrollViewForTab(prevTab),
+            incoming = scrollViewForTab(tab),
+            direction = direction
         )
 
         updateBottomNavAppearance(animatePill = true, bounceActiveIcon = true)
@@ -514,9 +515,9 @@ class MainActivity : AppCompatActivity(), MainUiHost {
     }
 
     private fun setupListeners() {
-        UiMotionHelper.attachSpringPress(btnBottomAdd, pressedScale = 0.94f)
-        UiMotionHelper.attachSpringPress(panelWidgetOnboarding, pressedScale = 0.97f)
-        UiMotionHelper.attachSpringPress(panelNotifOnboarding, pressedScale = 0.97f)
+        UiMotionHelper.attachSpringPress(btnBottomAdd, pressedScale = UiMotionHelper.SPRING_SCALE_ADD_FAB)
+        UiMotionHelper.attachSpringPress(panelWidgetOnboarding, pressedScale = UiMotionHelper.SPRING_SCALE_CARD)
+        UiMotionHelper.attachSpringPress(panelNotifOnboarding, pressedScale = UiMotionHelper.SPRING_SCALE_CARD)
 
         tvVersionBadge.setOnClickListener {
             if (!BuildConfig.ENABLE_SELF_UPDATE) {

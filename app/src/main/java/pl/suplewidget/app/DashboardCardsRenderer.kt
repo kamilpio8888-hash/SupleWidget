@@ -417,7 +417,7 @@ internal class DashboardCardsRenderer(
             setThemedBackgroundResource(bgRes)
             setPadding((15 * d).toInt(), (14 * d).toInt(), (15 * d).toInt(), (14 * d).toInt())
             alpha = if (activeToday) 1f else 0.58f
-            UiMotionHelper.attachSpringPress(this, pressedScale = 0.97f)
+            UiMotionHelper.attachSpringPress(this, pressedScale = UiMotionHelper.SPRING_SCALE_CARD)
             setOnClickListener {
                 if (!activeToday) return@setOnClickListener
                 if (target > 1) {

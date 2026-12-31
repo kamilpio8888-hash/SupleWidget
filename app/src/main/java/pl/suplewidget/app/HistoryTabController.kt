@@ -316,13 +316,13 @@ internal class HistoryTabController(
             UiMotionHelper.animateSharedAxisX(
                 view = gridContainer,
                 direction = direction,
-                distanceDp = 22f,
+                distanceDp = UiMotionHelper.MONTH_SLIDE_DISTANCE_DP,
                 durationMs = UiMotionHelper.MONTH_SLIDE_DURATION_MS
             )
             UiMotionHelper.animateSharedAxisX(
                 view = tvTitle,
                 direction = direction,
-                distanceDp = 12f,
+                distanceDp = UiMotionHelper.MONTH_TITLE_SLIDE_DISTANCE_DP,
                 durationMs = UiMotionHelper.MONTH_SLIDE_DURATION_MS
             )
             AppHaptics.perform(it, HapticEvent.SUBTLE_TICK)
@@ -335,13 +335,13 @@ internal class HistoryTabController(
             UiMotionHelper.animateSharedAxisX(
                 view = gridContainer,
                 direction = direction,
-                distanceDp = 22f,
+                distanceDp = UiMotionHelper.MONTH_SLIDE_DISTANCE_DP,
                 durationMs = UiMotionHelper.MONTH_SLIDE_DURATION_MS
             )
             UiMotionHelper.animateSharedAxisX(
                 view = tvTitle,
                 direction = direction,
-                distanceDp = 12f,
+                distanceDp = UiMotionHelper.MONTH_TITLE_SLIDE_DISTANCE_DP,
                 durationMs = UiMotionHelper.MONTH_SLIDE_DURATION_MS
             )
             AppHaptics.perform(it, HapticEvent.SUBTLE_TICK)

@@ -13,8 +13,8 @@ import android.transition.TransitionManager
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
-import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import java.time.YearMonth
@@ -30,20 +30,35 @@ object UiMotionHelper {
     const val DIRECTION_NONE = 0
     const val DIRECTION_FORWARD = 1
 
-    const val TAB_SLIDE_DURATION_MS = 220L
-    const val MONTH_SLIDE_DURATION_MS = 200L
-    const val DOCK_PILL_DURATION_MS = 220L
-    const val LAYOUT_TRANSITION_DURATION_MS = 200L
-    const val THEME_CROSSFADE_DURATION_MS = 250L
-    const val SPRING_DOWN_DURATION_MS = 90L
-    const val SPRING_UP_DURATION_MS = 220L
+    const val TAB_SLIDE_DISTANCE_DP = 38f
+    const val TAB_EXIT_DISTANCE_DP = 22f
+    const val TAB_SLIDE_DURATION_MS = 270L
+    const val TAB_EXIT_DURATION_MS = 160L
+
+    const val MONTH_SLIDE_DISTANCE_DP = 36f
+    const val MONTH_TITLE_SLIDE_DISTANCE_DP = 20f
+    const val MONTH_SLIDE_DURATION_MS = 250L
+
+    const val DOCK_PILL_DURATION_MS = 260L
+    const val LAYOUT_TRANSITION_DURATION_MS = 220L
+    const val THEME_CROSSFADE_DURATION_MS = 320L
+
+    const val SPRING_DOWN_DURATION_MS = 75L
+    const val SPRING_QUICK_TAP_DIP_MS = 55L
+    const val SPRING_UP_DURATION_MS = 260L
     const val SPRING_CANCEL_DURATION_MS = 120L
+
+    const val SPRING_SCALE_CARD = 0.94f
+    const val SPRING_SCALE_ADD_FAB = 0.89f
 
     private const val THEME_CROSSFADE_TAG = "suple_theme_crossfade_overlay"
 
-    private val sharedAxisInterpolator by lazy { PathInterpolator(0.2f, 0f, 0f, 1f) }
-    private val pressDownInterpolator by lazy { PathInterpolator(0.2f, 0f, 0.2f, 1f) }
-    private val springUpInterpolator by lazy { OvershootInterpolator(1.55f) }
+    private val tabEnterInterpolator by lazy { DecelerateInterpolator(1.8f) }
+    private val tabExitInterpolator by lazy { DecelerateInterpolator(1.4f) }
+    private val pillSlideInterpolator by lazy { OvershootInterpolator(0.8f) }
+    private val pressDownInterpolator by lazy { DecelerateInterpolator(1.5f) }
+    private val springUpInterpolator by lazy { OvershootInterpolator(1.65f) }
+    private val crossFadeInterpolator by lazy { DecelerateInterpolator(1.4f) }
 
     /**
      * Czysta funkcja decyzyjna kierunku przejścia Shared Axis X między zakładkami (0..3).
@@ -80,20 +95,21 @@ object UiMotionHelper {
     }
 
     /**
-     * Sprawdza systemowe ustawienie animacji (ValueAnimator.areAnimatorsEnabled na API 26+,
-     * z bezpiecznym fallbackiem przez Settings.Global.ANIMATOR_DURATION_SCALE).
+     * Sprawdza systemowe ustawienie animacji: na API 26+ używa bezpośrednio ValueAnimator.areAnimatorsEnabled(),
+     * a na starszych API fallbacku Settings.Global.ANIMATOR_DURATION_SCALE != 0f.
      */
     fun areAnimationsEnabled(context: Context): Boolean {
         return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                if (!ValueAnimator.areAnimatorsEnabled()) return false
+                ValueAnimator.areAnimatorsEnabled()
+            } else {
+                val scale = Settings.Global.getFloat(
+                    context.contentResolver,
+                    Settings.Global.ANIMATOR_DURATION_SCALE,
+                    1f
+                )
+                scale != 0f
             }
-            val scale = Settings.Global.getFloat(
-                context.contentResolver,
-                Settings.Global.ANIMATOR_DURATION_SCALE,
-                1f
-            )
-            scale != 0f
         } catch (_: Exception) {
             true
         }
@@ -110,14 +126,72 @@ object UiMotionHelper {
     }
 
     /**
-     * Kierunkowe przejście Shared Axis X (Slide + Fade) dla zakładki lub kalendarza.
-     * Bezpiecznie anuluje poprzednią animację i natychmiast przeskakuje do celu przy wyłączonych animacjach.
+     * Dwukierunkowe przejście Material Shared Axis X dla zakładek:
+     * wychodzący ekran ucieka krótko w przeciwną stronę i zanika, a wchodzący wjeżdża płynnie
+     * z przesunięciem 38 dp w 270 ms.
+     */
+    fun animateTabSharedAxisX(
+        outgoing: View?,
+        incoming: View,
+        direction: Int
+    ) {
+        incoming.animate().cancel()
+        if (outgoing != null && outgoing !== incoming) {
+            outgoing.animate().cancel()
+        }
+
+        if (direction == DIRECTION_NONE || !areAnimationsEnabled(incoming.context)) {
+            if (outgoing != null && outgoing !== incoming) {
+                resetInactiveTabView(outgoing)
+            }
+            incoming.visibility = View.VISIBLE
+            incoming.alpha = 1f
+            incoming.translationX = 0f
+            return
+        }
+
+        val d = incoming.resources.displayMetrics.density
+        if (outgoing != null && outgoing !== incoming && outgoing.visibility == View.VISIBLE) {
+            val exitTargetX = -direction * TAB_EXIT_DISTANCE_DP * d
+            outgoing.animate()
+                .alpha(0f)
+                .translationX(exitTargetX)
+                .setDuration(TAB_EXIT_DURATION_MS)
+                .setInterpolator(tabExitInterpolator)
+                .withLayer()
+                .withEndAction {
+                    outgoing.visibility = View.GONE
+                    outgoing.alpha = 1f
+                    outgoing.translationX = 0f
+                }
+                .start()
+        }
+
+        val enterStartX = direction * TAB_SLIDE_DISTANCE_DP * d
+        incoming.visibility = View.VISIBLE
+        incoming.alpha = 0f
+        incoming.translationX = enterStartX
+        incoming.animate()
+            .alpha(1f)
+            .translationX(0f)
+            .setDuration(TAB_SLIDE_DURATION_MS)
+            .setInterpolator(tabEnterInterpolator)
+            .withLayer()
+            .withEndAction {
+                incoming.alpha = 1f
+                incoming.translationX = 0f
+            }
+            .start()
+    }
+
+    /**
+     * Kierunkowe przejście Shared Axis X (Slide + Fade) dla pojedynczego widoku (np. zmiana miesiąca w Historii).
      */
     fun animateSharedAxisX(
         view: View,
         direction: Int,
-        distanceDp: Float = 20f,
-        durationMs: Long = TAB_SLIDE_DURATION_MS
+        distanceDp: Float = MONTH_SLIDE_DISTANCE_DP,
+        durationMs: Long = MONTH_SLIDE_DURATION_MS
     ) {
         view.animate().cancel()
         view.visibility = View.VISIBLE
@@ -134,7 +208,8 @@ object UiMotionHelper {
             .alpha(1f)
             .translationX(0f)
             .setDuration(durationMs)
-            .setInterpolator(sharedAxisInterpolator)
+            .setInterpolator(tabEnterInterpolator)
+            .withLayer()
             .withEndAction {
                 view.alpha = 1f
                 view.translationX = 0f
@@ -143,7 +218,7 @@ object UiMotionHelper {
     }
 
     /**
-     * Delikatny podskok ikony wybranej zakładki (scale 0.90 -> 1.05 -> 1.00).
+     * Wyraźny, żywy podskok ikony wybranej zakładki (scale 0.86 -> 1.08 -> 1.00).
      */
     fun animateIconBounce(icon: View) {
         icon.animate().cancel()
@@ -152,19 +227,19 @@ object UiMotionHelper {
             icon.scaleY = 1f
             return
         }
-        icon.scaleX = 0.90f
-        icon.scaleY = 0.90f
+        icon.scaleX = 0.86f
+        icon.scaleY = 0.86f
         icon.animate()
-            .scaleX(1.05f)
-            .scaleY(1.05f)
-            .setDuration(105L)
-            .setInterpolator(sharedAxisInterpolator)
+            .scaleX(1.08f)
+            .scaleY(1.08f)
+            .setDuration(115L)
+            .setInterpolator(tabEnterInterpolator)
             .withEndAction {
                 icon.animate()
                     .scaleX(1f)
                     .scaleY(1f)
-                    .setDuration(115L)
-                    .setInterpolator(sharedAxisInterpolator)
+                    .setDuration(145L)
+                    .setInterpolator(tabEnterInterpolator)
                     .withEndAction {
                         icon.scaleX = 1f
                         icon.scaleY = 1f
@@ -174,8 +249,14 @@ object UiMotionHelper {
             .start()
     }
 
+    fun isDockPillAnimating(pill: View): Boolean {
+        val anim = pill.tag as? Animator ?: return false
+        return anim.isRunning
+    }
+
     /**
-     * Płynnie przesuwa pigułkę aktywnej zakładki w dolnym pasku nawigacji (translationX + width).
+     * Płynnie przesuwa pigułkę aktywnej zakładki w dolnym pasku nawigacji przez translationX
+     * bez wywoływania requestLayout() w trakcie animacji (260 ms, OvershootInterpolator(0.8f)).
      */
     fun moveDockPillTo(pill: View, targetTab: View, animate: Boolean) {
         val targetW = targetTab.width
@@ -188,44 +269,33 @@ object UiMotionHelper {
         val targetX = targetTab.x
         val targetY = targetTab.y
         val lp = pill.layoutParams
+        val wasPositioned = pill.visibility == View.VISIBLE && lp.width > 0
+
+        // Ustaw szerokość/wysokość raz (wszystkie 4 zakładki mają tę samą wagę -> brak requestLayout w trakcie ruchu)
+        if (lp.width != targetW || lp.height != targetH) {
+            lp.width = targetW
+            lp.height = targetH
+            pill.layoutParams = lp
+        }
+        pill.translationY = targetY
 
         val shouldAnimate = animate &&
-            pill.visibility == View.VISIBLE &&
-            lp.width > 0 &&
+            wasPositioned &&
+            kotlin.math.abs(targetX - pill.translationX) > 1f &&
             areAnimationsEnabled(pill.context)
 
         if (!shouldAnimate) {
-            if (lp.width != targetW || lp.height != targetH) {
-                lp.width = targetW
-                lp.height = targetH
-                pill.layoutParams = lp
-            }
             pill.translationX = targetX
-            pill.translationY = targetY
             pill.visibility = View.VISIBLE
             return
         }
 
         val startX = pill.translationX
-        val startW = lp.width
-        pill.translationY = targetY
-        if (lp.height != targetH) {
-            lp.height = targetH
-            pill.layoutParams = lp
-        }
-
-        val animator = ValueAnimator.ofFloat(0f, 1f).apply {
+        val animator = ValueAnimator.ofFloat(startX, targetX).apply {
             duration = DOCK_PILL_DURATION_MS
-            interpolator = sharedAxisInterpolator
+            interpolator = pillSlideInterpolator
             addUpdateListener { anim ->
-                val f = anim.animatedValue as Float
-                pill.translationX = startX + (targetX - startX) * f
-                val curW = (startW + (targetW - startW) * f).toInt().coerceAtLeast(1)
-                val curLp = pill.layoutParams
-                if (curLp.width != curW) {
-                    curLp.width = curW
-                    pill.layoutParams = curLp
-                }
+                pill.translationX = anim.animatedValue as Float
             }
             addListener(object : AnimatorListenerAdapter() {
                 override fun onAnimationEnd(animation: Animator) {
@@ -233,11 +303,6 @@ object UiMotionHelper {
                         pill.tag = null
                     }
                     pill.translationX = targetX
-                    val endLp = pill.layoutParams
-                    if (endLp.width != targetW) {
-                        endLp.width = targetW
-                        pill.layoutParams = endLp
-                    }
                 }
 
                 override fun onAnimationCancel(animation: Animator) {
@@ -252,10 +317,11 @@ object UiMotionHelper {
     }
 
     /**
-     * Miękkie wciśnięcie sprężyste (Spring Press) bez przechwytywania gestów.
+     * Miękkie, wyraźne wciśnięcie sprężyste (Spring Press) bez przechwytywania gestów.
      * ZAWSZE zwraca false, aby nie blokować onClick, onLongClick, drag&drop, Ripple ani przewijania.
+     * Przy szybkim tapnięciu gwarantuje pełny krótki dip przed sprężystym odbiciem.
      */
-    fun attachSpringPress(view: View, pressedScale: Float = 0.97f) {
+    fun attachSpringPress(view: View, pressedScale: Float = SPRING_SCALE_CARD) {
         view.setOnTouchListener { v, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
@@ -272,16 +338,37 @@ object UiMotionHelper {
                 MotionEvent.ACTION_UP -> {
                     v.animate().cancel()
                     if (areAnimationsEnabled(v.context)) {
-                        v.animate()
-                            .scaleX(1f)
-                            .scaleY(1f)
-                            .setDuration(SPRING_UP_DURATION_MS)
-                            .setInterpolator(springUpInterpolator)
-                            .withEndAction {
-                                v.scaleX = 1f
-                                v.scaleY = 1f
-                            }
-                            .start()
+                        if (v.scaleX > pressedScale + 0.02f) {
+                            v.animate()
+                                .scaleX(pressedScale)
+                                .scaleY(pressedScale)
+                                .setDuration(SPRING_QUICK_TAP_DIP_MS)
+                                .setInterpolator(pressDownInterpolator)
+                                .withEndAction {
+                                    v.animate()
+                                        .scaleX(1f)
+                                        .scaleY(1f)
+                                        .setDuration(SPRING_UP_DURATION_MS)
+                                        .setInterpolator(springUpInterpolator)
+                                        .withEndAction {
+                                            v.scaleX = 1f
+                                            v.scaleY = 1f
+                                        }
+                                        .start()
+                                }
+                                .start()
+                        } else {
+                            v.animate()
+                                .scaleX(1f)
+                                .scaleY(1f)
+                                .setDuration(SPRING_UP_DURATION_MS)
+                                .setInterpolator(springUpInterpolator)
+                                .withEndAction {
+                                    v.scaleX = 1f
+                                    v.scaleY = 1f
+                                }
+                                .start()
+                        }
                     } else {
                         v.scaleX = 1f
                         v.scaleY = 1f
@@ -320,7 +407,7 @@ object UiMotionHelper {
             if (!sceneRoot.isLaidOut || !areAnimationsEnabled(sceneRoot.context)) return
             val transition = AutoTransition().apply {
                 duration = durationMs
-                interpolator = sharedAxisInterpolator
+                interpolator = tabEnterInterpolator
             }
             TransitionManager.beginDelayedTransition(sceneRoot, transition)
         } catch (_: Exception) {
@@ -328,9 +415,9 @@ object UiMotionHelper {
     }
 
     /**
-     * Płynny Cross-Fade przy zmianie motywu (np. Jasny <-> Ciemny / Sezonowy) za pomocą
-     * tymczasowego zrzutu poprzedniego stanu na wierzchu głównego kontenera.
-     * Natychmiast usuwa widok nakładki i zwalnia Bitmap po zakończeniu (lub przy błędzie).
+     * Płynny Cross-Fade przy zmianie motywu (Jasny <-> Ciemny / Sezonowy) za pomocą
+     * zrzutu poprzedniego stanu (Bitmap) robionego PRZED zmianą kolorów AppUiPalette,
+     * umieszczanego na wierzchu głównego kontenera na 320 ms (alpha 1 -> 0).
      */
     fun runThemeCrossFade(rootContainer: FrameLayout, applyThemeChange: () -> Unit) {
         if (!areAnimationsEnabled(rootContainer.context) ||
@@ -341,7 +428,6 @@ object UiMotionHelper {
             return
         }
 
-        // Usuń ewentualną poprzednią trwającą nakładkę przed zrobieniem nowego zrzutu
         removeExistingCrossFadeOverlay(rootContainer)
 
         val snapshot: Bitmap? = try {
@@ -355,6 +441,18 @@ object UiMotionHelper {
 
         if (snapshot == null) {
             applyThemeChange()
+            // Awaryjny łagodny fade na zawartości, gdyby alokacja bitmapy się nie powiodła
+            val content = rootContainer.getChildAt(0)
+            if (content != null) {
+                content.animate().cancel()
+                content.alpha = 0.25f
+                content.animate()
+                    .alpha(1f)
+                    .setDuration(260L)
+                    .setInterpolator(crossFadeInterpolator)
+                    .withEndAction { content.alpha = 1f }
+                    .start()
+            }
             return
         }
 
@@ -368,7 +466,7 @@ object UiMotionHelper {
             scaleType = ImageView.ScaleType.FIT_XY
             isClickable = false
             isFocusable = false
-            elevation = 100f * resources.displayMetrics.density
+            elevation = 200f * resources.displayMetrics.density
             setImageBitmap(snapshot)
         }
 
@@ -392,11 +490,14 @@ object UiMotionHelper {
 
         try {
             rootContainer.addView(overlay)
+            overlay.bringToFront()
             applyThemeChange()
+            overlay.bringToFront()
             overlay.animate()
                 .alpha(0f)
                 .setDuration(THEME_CROSSFADE_DURATION_MS)
-                .setInterpolator(sharedAxisInterpolator)
+                .setInterpolator(crossFadeInterpolator)
+                .withLayer()
                 .withEndAction { cleanupOverlay() }
                 .start()
         } catch (_: Throwable) {
