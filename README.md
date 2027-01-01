@@ -1,6 +1,11 @@
-# SupleWidget 10.7 — Przestrzenne Rozwijanie z Ikony (Anchored Container Transform) i Poprawki Pór Dnia
+# SupleWidget 10.8 — Kuloodporne Okna Zakotwiczone (poprawka crasha i zawieszania edytora)
 
 Nowoczesna aplikacja do śledzenia suplementacji z inteligentnie skalowanymi widgetami (4×2 i 4×1), cyklowaniem, sumowaniem składników, szybkim licznikiem wody i podświetlaniem krawędziowym (*OLED Edge Lighting*).
+
+## Co nowego w v10.8
+- **Naprawa crasha / zawieszania po kliknięciu `✎`, `+` i linii pakietu (`AnchoredDialogMotion`):** treść okna ustawiana jest dopiero w `onCreate()` (a nie przed `show()`), motyw `Theme.SupleWidget.AnchoredDialog` dziedziczy po tym samym `Theme.Material3.Dark.NoActionBar` co aplikacja (jawne `windowNoTitle` / `windowActionBar` dla AppCompat i frameworka, przezroczyste okno `MATCH_PARENT`), a z okien zakotwiczonych usunięto `FLAG_BLUR_BEHIND` / `blurBehindRadius` na rzecz niezawodnego, płynnie przyciemnianego scrimu `0 → 0.55`.
+- **Karta zawsze widoczna i klikalna:** zamiast `OnPreDrawListener` z `return false` animacja startuje przez jednorazowe `card.post {}` z natychmiastowym powrotem do stanu spoczynkowego (`alpha = 1`, `scale = 1`, `translation = 0`) przy wymiarach `≤ 0`, odpiętym widoku lub dowolnym wyjątku, oraz z watchdogiem po `280 + 150 ms`.
+- **Bezpieczna geometria i zamykanie:** skala ograniczona do `0.22–1.0`, wszystkie wartości sprawdzane `isFinite()` (`sanitizeTransformParams`), osobne `dismissWithAnimation()` z flagą `isDismissing` i nierekurencyjnym `dismiss()` → `super.dismiss()` w `try/catch`, automatyczne zamknięcie przy niszczeniu Activity, blokada szybkiego podwójnego otwarcia oraz płynne przejście „Edytuj zestaw” → edytor.
 
 ## Co nowego w v10.7
 - **Przestrzenne rozwijanie i chowanie okien z klikniętego elementu (`AnchoredDialogMotion`):** kliknięcie ikony edycji (`✎`) na kafelku suplementu, przycisku dodawania (`+`) na dolnym pasku oraz linii podsumowania pakietu (`4 składniki • Rano/Wieczór ▾`) otwiera teraz pływającą kartę modalną (krycie ~98% + jasny rant *Liquid Glass* + systemowy blur tła na API 31+) rozwijającą się bezpośrednio ze środka klikniętego elementu (`EASE_OUT_EXPO`, `290 ms`) i zwijającą z powrotem dokładnie w jego punkt przy zamknięciu (`230 ms`), z pełną obsługą klawiatury (`SOFT_INPUT_ADJUST_RESIZE` + adaptacyjny `NestedScrollView`) oraz ochroną `isDismissing` i `WeakReference`.

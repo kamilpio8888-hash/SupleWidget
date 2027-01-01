@@ -671,7 +671,7 @@ internal class MainSheets(
                         ).apply { topMargin = (4 * d).toInt() }
                         setOnClickListener {
                             AppHaptics.perform(it, HapticEvent.SUBTLE_TICK)
-                            dialogRef?.dismiss()
+                            AnchoredDialogMotion.dismissAnimated(dialogRef)
                             host.showQuickStockRefillDialog(
                                 StockDisplayEntry(
                                     parentItem = freshItem,
@@ -785,7 +785,7 @@ internal class MainSheets(
                     AlarmScheduler.scheduleAll(activity)
                     host.refreshAll()
                     if (nextVal >= target) {
-                        dialogRef?.dismiss()
+                        AnchoredDialogMotion.dismissAnimated(dialogRef)
                     } else {
                         rebuildBody()
                     }
@@ -799,7 +799,9 @@ internal class MainSheets(
         val countLabel = DashboardCardsRenderer.formatPolishIngredientsCount(initialFresh.bundledItems.size)
         val blocksLabel = initialFresh.orderedTimeBlocks().joinToString("/") { it.shortLabel }
         val sheetActions = listOf(
-            SheetAction("Edytuj zestaw", SheetActionStyle.SECONDARY) {
+            SheetAction("Edytuj zestaw", SheetActionStyle.SECONDARY) { dlg ->
+                // Najpierw zwolnij bieżące okno (zwijanie do kafelka), dopiero potem otwórz edytor — zero nakładania okien
+                AnchoredDialogMotion.dismissAnimated(dlg)
                 host.showSupplementEditor(repo.getSupplementById(item.id) ?: initialFresh, anchorView = anchorView)
             },
             SheetAction("Zamknij", SheetActionStyle.SECONDARY)

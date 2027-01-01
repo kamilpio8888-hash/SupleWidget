@@ -23,10 +23,16 @@
         <item name="android:background">@android:color/transparent</item>
     </style>
 
-    <style name="Theme.SupleWidget.AnchoredDialog" parent="Theme.Material3.Dark.Dialog">
-        <item name="android:windowIsFloating">false</item>
-        <item name="android:windowBackground">@android:color/transparent</item>
+    <!-- v10.8: ten sam bazowy motyw co aplikacja (pełna zgodność atrybutów Material3/AppCompat dla widoków
+         tworzonych z kontekstu Activity), jawnie bez paska tytułu/akcji i bez rozmycia za oknem -->
+    <style name="Theme.SupleWidget.AnchoredDialog" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
         <item name="android:windowNoTitle">true</item>
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowContentOverlay">@null</item>
         <item name="android:windowAnimationStyle">@null</item>
         <item name="android:backgroundDimEnabled">false</item>
         <item name="android:statusBarColor">@android:color/transparent</item>

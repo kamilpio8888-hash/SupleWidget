@@ -60,6 +60,10 @@ internal class SupplementEditorSheet(
             orientation = LinearLayout.VERTICAL
             setPadding((18 * d).toInt(), (4 * d).toInt(), (18 * d).toInt(), (10 * d).toInt())
         }
+        // v10.8: animacje układu tylko, gdy korzeń jest już przypięty i zmierzony w oknie (bezpieczne przy budowie okna)
+        fun animateRootLayout() {
+            if (root.isAttachedToWindow && root.isLaidOut) UiMotionHelper.beginLayoutTransition(root)
+        }
 
         fun addLabel(text: String, target: LinearLayout = root): TextView {
             val tv = TextView(activity).apply {
@@ -935,17 +939,17 @@ internal class SupplementEditorSheet(
         fun updateLiveInteractionPreview() {
             val prevVis = tvLiveInteraction.visibility
             if (!repo.getSettings().interactionHintsEnabled) {
-                if (prevVis != View.GONE) UiMotionHelper.beginLayoutTransition(root)
+                if (prevVis != View.GONE) animateRootLayout()
                 tvLiveInteraction.visibility = View.GONE
                 return
             }
             val draftName = etName.text.toString().trim()
             if (draftName.isBlank() && draftIngredientsNote.isBlank() && draftBundledItems.isEmpty()) {
-                if (prevVis != View.GONE) UiMotionHelper.beginLayoutTransition(root)
+                if (prevVis != View.GONE) animateRootLayout()
                 tvLiveInteraction.visibility = View.GONE
                 return
             }
-            if (prevVis != View.VISIBLE) UiMotionHelper.beginLayoutTransition(root)
+            if (prevVis != View.VISIBLE) animateRootLayout()
             val previewId = existing?.id ?: "__draft_preview__"
             val previewItem = SupplementItem(
                 id = previewId,
@@ -1199,7 +1203,7 @@ internal class SupplementEditorSheet(
         root.addView(etLowDays)
 
         fun refreshBundleListUI() {
-            UiMotionHelper.beginLayoutTransition(root)
+            animateRootLayout()
             bundleListContainer.removeAllViews()
             val hasSubs = draftBundledItems.isNotEmpty()
             tvBundleTitle.text = if (!hasSubs) {
@@ -1381,14 +1385,20 @@ internal class SupplementEditorSheet(
         }
         editorActions.add(SheetAction("Anuluj", SheetActionStyle.SECONDARY))
 
-        SupleSheetUi.createAnchoredOrBottomSheet(
+        if (activity.isFinishing || activity.isDestroyed) return
+        val editorDialog = SupleSheetUi.createAnchoredOrBottomSheet(
             context = activity,
             anchorView = anchorView,
             title = if (isNew) "Nowy suplement" else "Edytuj: ${existing?.name}",
             subtitle = if (isNew) "Dodaj pojedynczy suplement lub zestaw" else "Zmień nazwę, ikony, pory dnia lub zapas",
             bodyView = root,
             actions = editorActions
-        ).show()
+        )
+        try {
+            editorDialog.show()
+        } catch (_: Throwable) {
+            AnchoredDialogMotion.dismissAnimated(editorDialog)
+        }
     }
 
     private fun showConfirmDeleteSupplementSheet(item: SupplementItem) {

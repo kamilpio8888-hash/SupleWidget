@@ -134,7 +134,7 @@ object SupleSheetUi {
             setOnClickListener {
                 action.onClick(dialog)
                 if (action.dismissAfterClick) {
-                    dialog.dismiss()
+                    AnchoredDialogMotion.dismissAnimated(dialog)
                 }
             }
         }

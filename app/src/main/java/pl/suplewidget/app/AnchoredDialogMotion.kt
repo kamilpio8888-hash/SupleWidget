@@ -3,21 +3,24 @@ package pl.suplewidget.app
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
+import android.app.Activity
 import android.app.Dialog
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
-import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewOutlineProvider
-import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
@@ -26,30 +29,51 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatDialog
-import androidx.appcompat.widget.AppCompatButton
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.ImageViewCompat
 import androidx.core.widget.NestedScrollView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
 import java.lang.ref.WeakReference
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
  * Przestrzenne rozwijanie i chowanie okien modalnych bezpośrednio z klikniętego widoku (Anchored Container Transform).
  * Wykorzystuje wyłącznie natywne API Androida, bez zewnętrznych zależności i bez statycznych referencji do View/Activity.
+ *
+ * v10.8 — wersja kuloodporna:
+ *  - treść okna ustawiana dopiero w [Dialog.onCreate] (nie przed show()), motyw bez paska tytułu (AppCompat + framework),
+ *  - brak FLAG_BLUR_BEHIND / blurBehindRadius (czysty, animowany scrim 0 → 0.55),
+ *  - brak OnPreDrawListener z `return false` — start animacji przez jednorazowe `card.post {}` z natychmiastowym
+ *    fallbackiem do stanu spoczynkowego i watchdogiem, więc karta NIGDY nie zostaje niewidoczna,
+ *  - wszystkie wartości geometrii są skończone (isFinite) i skala ograniczona do 0.22–1.0,
+ *  - zamykanie przez osobne [AnchoredModalDialog.dismissWithAnimation] (flaga isDismissing), a `dismiss()`
+ *    wywołuje wyłącznie `super.dismiss()` w try/catch — zero rekurencji,
+ *  - blokada szybkiego podwójnego kliknięcia (jedno aktywne okno naraz).
  */
 object AnchoredDialogMotion {
 
-    const val OPEN_DURATION_MS = 290L
-    const val CLOSE_DURATION_MS = 230L
-    const val MIN_ANCHOR_SCALE = 0.18f
-    const val MAX_ANCHOR_SCALE = 0.86f
+    const val OPEN_DURATION_MS = 280L
+    const val CLOSE_DURATION_MS = 220L
+    const val MIN_ANCHOR_SCALE = 0.22f
+    const val MAX_ANCHOR_SCALE = 1.0f
+    const val FALLBACK_SCALE = 0.90f
     const val MAX_SCALE_ASPECT_RATIO = 1.35f
     const val CARD_FADE_IN_FRACTION = 0.34f
-    private const val BLUR_BEHIND_RADIUS_PX = 22
+    const val MAX_TRANSLATION_PX = 8192f
+    const val WATCHDOG_EXTRA_MS = 150L
+    const val REOPEN_GUARD_MS = 650L
+    const val SCRIM_MAX_ALPHA_DARK = 0.55f
+    const val SCRIM_MAX_ALPHA_LIGHT = 0.40f
 
     private val EASE_COLLAPSE: PathInterpolator by lazy { PathInterpolator(0.32f, 0f, 0.18f, 1f) }
+
+    /** Słaba referencja do aktualnie otwartego okna — blokuje nakładanie dwóch okien przy szybkim podwójnym kliknięciu. */
+    private var activeDialogRef: WeakReference<AnchoredModalDialog>? = null
 
     data class AnchorRect(
         val left: Int,
@@ -67,7 +91,15 @@ object AnchoredDialogMotion {
         val translationY: Float,
         val scaleX: Float,
         val scaleY: Float
-    )
+    ) {
+        /** Wszystkie wartości skończone, a skala w bezpiecznym zakresie — można je bezpiecznie ustawić na widoku. */
+        fun isSafe(minScale: Float = MIN_ANCHOR_SCALE, maxScale: Float = MAX_ANCHOR_SCALE): Boolean {
+            return translationX.isFinite() && translationY.isFinite() &&
+                scaleX.isFinite() && scaleY.isFinite() &&
+                scaleX in minScale..maxScale && scaleY in minScale..maxScale &&
+                abs(translationX) <= MAX_TRANSLATION_PX && abs(translationY) <= MAX_TRANSLATION_PX
+        }
+    }
 
     /**
      * Wybiera aktualne położenie anchorView (jeśli widok nadal jest przypięty i ma dodatni rozmiar),
@@ -83,9 +115,33 @@ object AnchoredDialogMotion {
     }
 
     /**
+     * Zastępuje każdą wartość NaN / ±Infinity bezpiecznym domyślnym odpowiednikiem, ogranicza skalę do
+     * [minScale]..[maxScale] i przesunięcie do ±[MAX_TRANSLATION_PX]. Wynik zawsze spełnia [AnchoredTransformParams.isSafe].
+     */
+    fun sanitizeTransformParams(
+        params: AnchoredTransformParams,
+        minScale: Float = MIN_ANCHOR_SCALE,
+        maxScale: Float = MAX_ANCHOR_SCALE
+    ): AnchoredTransformParams {
+        val lo = if (minScale.isFinite() && minScale > 0f) minScale else MIN_ANCHOR_SCALE
+        val hi = if (maxScale.isFinite() && maxScale >= lo) maxScale else maxOf(lo, MAX_ANCHOR_SCALE)
+        val fallbackScale = FALLBACK_SCALE.coerceIn(lo, hi)
+        fun safeScale(v: Float): Float = if (v.isFinite()) v.coerceIn(lo, hi) else fallbackScale
+        fun safeTranslation(v: Float): Float =
+            if (v.isFinite()) v.coerceIn(-MAX_TRANSLATION_PX, MAX_TRANSLATION_PX) else 0f
+        return AnchoredTransformParams(
+            translationX = safeTranslation(params.translationX),
+            translationY = safeTranslation(params.translationY),
+            scaleX = safeScale(params.scaleX),
+            scaleY = safeScale(params.scaleY)
+        )
+    }
+
+    /**
      * Czysta funkcja wyliczająca parametry geometryczne (translationX, translationY, scaleX, scaleY)
      * od środka pływającej karty do środka klikniętego widoku źródłowego, z bezpiecznym ograniczeniem
      * skali minimalnej/maksymalnej oraz proporcji boków, aby uniknąć deformacji układu.
+     * Przy wymiarach 0 / ujemnych / braku anchora zwraca centralny fallback — nigdy nie dzieli przez 0.
      */
     fun computeTransformParams(
         anchor: AnchorRect?,
@@ -94,11 +150,15 @@ object AnchoredDialogMotion {
         maxScale: Float = MAX_ANCHOR_SCALE
     ): AnchoredTransformParams {
         if (!card.isValid || anchor == null || !anchor.isValid) {
-            return AnchoredTransformParams(
-                translationX = 0f,
-                translationY = 0f,
-                scaleX = 0.90f,
-                scaleY = 0.90f
+            return sanitizeTransformParams(
+                AnchoredTransformParams(
+                    translationX = 0f,
+                    translationY = 0f,
+                    scaleX = FALLBACK_SCALE,
+                    scaleY = FALLBACK_SCALE
+                ),
+                minScale,
+                maxScale
             )
         }
         val dx = anchor.centerX - card.centerX
@@ -107,12 +167,29 @@ object AnchoredDialogMotion {
         val rawY = (anchor.height.toFloat() / card.height.toFloat()).coerceIn(minScale, maxScale)
         val safeX = rawX.coerceAtMost((rawY * MAX_SCALE_ASPECT_RATIO).coerceAtMost(maxScale))
         val safeY = rawY.coerceAtMost((rawX * MAX_SCALE_ASPECT_RATIO).coerceAtMost(maxScale))
-        return AnchoredTransformParams(
-            translationX = dx,
-            translationY = dy,
-            scaleX = safeX,
-            scaleY = safeY
+        return sanitizeTransformParams(
+            AnchoredTransformParams(
+                translationX = dx,
+                translationY = dy,
+                scaleX = safeX,
+                scaleY = safeY
+            ),
+            minScale,
+            maxScale
         )
+    }
+
+    /**
+     * Czy nowe okno powinno zostać zablokowane, bo inne okno zostało otwarte przed chwilą
+     * (szybkie podwójne kliknięcie [✎] / [+] / linii pakietu).
+     */
+    fun shouldBlockReopen(
+        activeIsShowing: Boolean,
+        activeIsDismissing: Boolean,
+        elapsedSinceActiveShownMs: Long
+    ): Boolean {
+        if (!activeIsShowing || activeIsDismissing) return false
+        return elapsedSinceActiveShownMs in 0 until REOPEN_GUARD_MS
     }
 
     /**
@@ -120,7 +197,8 @@ object AnchoredDialogMotion {
      * aby treść okna nie mieszała się z ostrym tekstem spod spodu.
      */
     fun computeOpenCardAlpha(linearFraction: Float): Float {
-        return (linearFraction.coerceIn(0f, 1f) / CARD_FADE_IN_FRACTION).coerceIn(0f, 1f)
+        val t = if (linearFraction.isFinite()) linearFraction else 1f
+        return (t.coerceIn(0f, 1f) / CARD_FADE_IN_FRACTION).coerceIn(0f, 1f)
     }
 
     /**
@@ -128,22 +206,54 @@ object AnchoredDialogMotion {
      * a następnie płynnie wygasa do 0 wraz ze zbliżaniem się do punktu źródłowego.
      */
     fun computeCloseCardAlpha(linearFraction: Float): Float {
-        val t = linearFraction.coerceIn(0f, 1f)
+        val t = (if (linearFraction.isFinite()) linearFraction else 1f).coerceIn(0f, 1f)
         if (t <= 0.14f) return 1f
         return (1f - ((t - 0.14f) / 0.86f)).coerceIn(0f, 1f)
     }
 
     fun captureViewRectOnScreen(view: View?): AnchorRect? {
         val v = view ?: return null
-        if (!v.isAttachedToWindow || !v.isShown || v.width <= 0 || v.height <= 0) return null
-        val loc = IntArray(2)
-        v.getLocationOnScreen(loc)
-        return AnchorRect(
-            left = loc[0],
-            top = loc[1],
-            width = v.width,
-            height = v.height
-        )
+        return try {
+            if (!v.isAttachedToWindow || !v.isShown || v.width <= 0 || v.height <= 0) return null
+            val loc = IntArray(2)
+            v.getLocationOnScreen(loc)
+            AnchorRect(
+                left = loc[0],
+                top = loc[1],
+                width = v.width,
+                height = v.height
+            )
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    /** Bezpieczne zamknięcie dowolnego okna: okna zakotwiczone zwijają się do ikony, pozostałe zamykają się zwykle. */
+    fun dismissAnimated(dialog: Dialog?) {
+        when (dialog) {
+            null -> Unit
+            is AnchoredModalDialog -> dialog.dismissWithAnimation()
+            else -> try {
+                dialog.dismiss()
+            } catch (_: Throwable) {
+            }
+        }
+    }
+
+    internal fun findActivity(context: Context?): Activity? {
+        var ctx = context
+        var depth = 0
+        while (ctx != null && depth < 16) {
+            if (ctx is Activity) return ctx
+            ctx = (ctx as? ContextWrapper)?.baseContext
+            depth++
+        }
+        return null
+    }
+
+    internal fun isActivityAlive(context: Context?): Boolean {
+        val activity = findActivity(context) ?: return true
+        return !activity.isFinishing && !activity.isDestroyed
     }
 
     private fun buildFloatingCardBackground(context: Context, p: AppUiPalette): Drawable {
@@ -175,55 +285,59 @@ object AnchoredDialogMotion {
     }
 
     /**
-     * Kontener pływającej karty, który przy krótkiej zawartości dopasowuje wysokość do treści (WRAP_CONTENT),
-     * a przy długich formularzach lub wysuniętej klawiaturze (SOFT_INPUT_ADJUST_RESIZE / IME insets)
-     * utrzymuje widoczny nagłówek i dolne przyciski, przewijając środek w NestedScrollView.
+     * NestedScrollView z górnym limitem wysokości. Limit jest nakładany wyłącznie przez przycięcie
+     * heightMeasureSpec, a pomiar zawsze przechodzi przez standardowe `super.onMeasure`.
      */
-    private class AdaptiveFloatingCardLayout(context: Context) : LinearLayout(context) {
-        var headerChild: View? = null
-        var scrollChild: NestedScrollView? = null
-        var footerChild: View? = null
+    private class MaxHeightNestedScrollView(context: Context) : NestedScrollView(context) {
+        var maxHeightPx: Int = 0
 
         override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-            val hMode = MeasureSpec.getMode(heightMeasureSpec)
-            val hSize = MeasureSpec.getSize(heightMeasureSpec)
-            val scroll = scrollChild
-            if (hMode == MeasureSpec.UNSPECIFIED || hSize <= 0 || scroll == null) {
+            val limit = maxHeightPx
+            if (limit <= 0) {
                 super.onMeasure(widthMeasureSpec, heightMeasureSpec)
                 return
             }
+            val mode = MeasureSpec.getMode(heightMeasureSpec)
+            val size = MeasureSpec.getSize(heightMeasureSpec)
+            val capped = if (mode == MeasureSpec.UNSPECIFIED || size <= 0) limit else minOf(size, limit)
+            super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(capped, MeasureSpec.AT_MOST))
+        }
+    }
 
-            val padV = paddingTop + paddingBottom
-            var fixedHeight = padV
-            headerChild?.takeIf { it.visibility != View.GONE }?.let { hdr ->
-                measureChildWithMargins(hdr, widthMeasureSpec, 0, MeasureSpec.makeMeasureSpec(hSize, MeasureSpec.AT_MOST), 0)
-                val lp = hdr.layoutParams as MarginLayoutParams
-                fixedHeight += hdr.measuredHeight + lp.topMargin + lp.bottomMargin
+    /**
+     * Pływająca karta: standardowy pionowy LinearLayout. Przed `super.onMeasure` wylicza jedynie maksymalną wysokość
+     * środkowej przewijanej sekcji (nagłówek i przyciski zawsze widoczne, także przy klawiaturze).
+     */
+    private class FloatingCardLayout(context: Context) : LinearLayout(context) {
+        var headerChild: View? = null
+        var scrollChild: MaxHeightNestedScrollView? = null
+        var footerChild: View? = null
+
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            val scroll = scrollChild
+            val hMode = MeasureSpec.getMode(heightMeasureSpec)
+            val hSize = MeasureSpec.getSize(heightMeasureSpec)
+            if (scroll != null) {
+                if (hMode == MeasureSpec.UNSPECIFIED || hSize <= 0) {
+                    scroll.maxHeightPx = 0
+                } else {
+                    var fixed = paddingTop + paddingBottom
+                    val probeSpec = MeasureSpec.makeMeasureSpec(hSize, MeasureSpec.AT_MOST)
+                    listOf(headerChild, footerChild).forEach { child ->
+                        if (child != null && child.visibility != View.GONE) {
+                            try {
+                                measureChildWithMargins(child, widthMeasureSpec, 0, probeSpec, 0)
+                                val lp = child.layoutParams as? MarginLayoutParams
+                                fixed += child.measuredHeight + (lp?.topMargin ?: 0) + (lp?.bottomMargin ?: 0)
+                            } catch (_: Throwable) {
+                            }
+                        }
+                    }
+                    val minScrollPx = (110 * resources.displayMetrics.density).toInt()
+                    scroll.maxHeightPx = (hSize - fixed).coerceAtLeast(minScrollPx)
+                }
             }
-            footerChild?.takeIf { it.visibility != View.GONE }?.let { ftr ->
-                measureChildWithMargins(ftr, widthMeasureSpec, 0, MeasureSpec.makeMeasureSpec(hSize, MeasureSpec.AT_MOST), 0)
-                val lp = ftr.layoutParams as MarginLayoutParams
-                fixedHeight += ftr.measuredHeight + lp.topMargin + lp.bottomMargin
-            }
-
-            val minScrollPx = (84 * resources.displayMetrics.density).toInt()
-            val maxScrollH = (hSize - fixedHeight).coerceAtLeast(minScrollPx)
-            val childWidthSpec = getChildMeasureSpec(
-                widthMeasureSpec,
-                paddingLeft + paddingRight,
-                scroll.layoutParams.width
-            )
-            scroll.measure(
-                childWidthSpec,
-                MeasureSpec.makeMeasureSpec(maxScrollH, MeasureSpec.AT_MOST)
-            )
-            val scrollLp = scroll.layoutParams as MarginLayoutParams
-            val totalHeight = (fixedHeight + scroll.measuredHeight + scrollLp.topMargin + scrollLp.bottomMargin)
-                .coerceAtMost(hSize)
-
-            val resolvedW = resolveSize(MeasureSpec.getSize(widthMeasureSpec), widthMeasureSpec)
-            val resolvedH = if (hMode == MeasureSpec.EXACTLY) hSize else totalHeight
-            setMeasuredDimension(resolvedW, resolvedH)
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
         }
     }
 
@@ -259,7 +373,7 @@ object AnchoredDialogMotion {
                 FrameLayout.LayoutParams.MATCH_PARENT
             )
             if (cancelable) {
-                setOnClickListener { dialog.dismiss() }
+                setOnClickListener { dialog.dismissWithAnimation() }
             }
         }
 
@@ -268,7 +382,7 @@ object AnchoredDialogMotion {
         val sideMarginPx = (14 * d).toInt()
         val cardWidthPx = (screenWidthPx - sideMarginPx * 2).coerceAtLeast((260 * d).toInt()).coerceAtMost(maxCardWidthPx)
 
-        val card = AdaptiveFloatingCardLayout(context).apply {
+        val card = FloatingCardLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = FrameLayout.LayoutParams(
                 cardWidthPx,
@@ -365,22 +479,26 @@ object AnchoredDialogMotion {
                 setTypeface(null, Typeface.BOLD)
                 setTextColor(if (p.isLight) p.textSecondary else Color.parseColor("#CBD5E1"))
                 AppUiPalette.applySurface(this, R.drawable.bg_sheet_close_btn, p)
-                setOnClickListener { dialog.dismiss() }
+                contentDescription = "Zamknij"
+                setOnClickListener { dialog.dismissWithAnimation() }
             })
         }
         card.addView(header)
         card.headerChild = header
 
-        val scroll = NestedScrollView(context).apply {
-            isFillViewport = false
-            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
-            isVerticalScrollBarEnabled = false
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-        }
+        // Zabezpieczenie przed IllegalStateException „The specified child already has a parent”
+        (bodyView.parent as? ViewGroup)?.removeView(bodyView)
+
         if (wrapInScroll) {
+            val scroll = MaxHeightNestedScrollView(context).apply {
+                isFillViewport = false
+                overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+                isVerticalScrollBarEnabled = false
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+            }
             scroll.addView(
                 bodyView,
                 FrameLayout.LayoutParams(
@@ -458,7 +576,8 @@ object AnchoredDialogMotion {
         }
 
         scrimContainer.addView(card)
-        dialog.bindViews(scrimContainer, card)
+        // Treść zostanie ustawiona dopiero w onCreate() (po super.onCreate) — NIE przed show()
+        dialog.attachPendingContent(scrimContainer, card)
         return dialog
     }
 
@@ -472,235 +591,351 @@ object AnchoredDialogMotion {
         private var scrimView: FrameLayout? = null
         private var cardView: View? = null
         private var activeAnimator: ValueAnimator? = null
-        private var isDismissing: Boolean = false
-        private var forceImmediateDismiss: Boolean = false
+        private var shownAtUptimeMs: Long = 0L
+        private var hostLifecycleObserver: LifecycleEventObserver? = null
+        private var hostLifecycle: WeakReference<Lifecycle>? = null
 
-        private val maxScrimAlpha: Int
-            get() = if (AppUiPalette.current.isLight) 108 else 164 // ~0.42f Jasny, ~0.64f Ciemny
+        var isDismissing: Boolean = false
+            private set
 
-        fun bindViews(scrim: FrameLayout, card: View) {
+        private val maxScrimFraction: Float
+            get() = if (AppUiPalette.current.isLight) SCRIM_MAX_ALPHA_LIGHT else SCRIM_MAX_ALPHA_DARK
+
+        private val openWatchdog = Runnable {
+            val card = cardView ?: return@Runnable
+            if (isShowing && !isDismissing && activeAnimator?.isRunning != true && card.alpha < 0.99f) {
+                resetCardToVisibleRestState(card)
+            }
+        }
+
+        fun attachPendingContent(scrim: FrameLayout, card: View) {
             this.scrimView = scrim
             this.cardView = card
-            setContentView(scrim)
         }
 
         override fun onCreate(savedInstanceState: Bundle?) {
             super.onCreate(savedInstanceState)
             setCancelable(isCancelableModal)
-            setCanceledOnTouchOutside(isCancelableModal)
+            setCanceledOnTouchOutside(false) // dotknięcie scrimu obsługujemy sami (animowane zwinięcie)
+
+            scrimView?.let { scrim ->
+                (scrim.parent as? ViewGroup)?.removeView(scrim)
+                setContentView(scrim)
+            }
 
             onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(isCancelableModal) {
                 override fun handleOnBackPressed() {
-                    if (isCancelableModal) {
-                        dismiss()
-                    }
+                    dismissWithAnimation()
                 }
             })
 
             window?.let { win ->
-                win.setWindowAnimations(0)
-                WindowCompat.setDecorFitsSystemWindows(win, false)
-                win.setLayout(
-                    WindowManager.LayoutParams.MATCH_PARENT,
-                    WindowManager.LayoutParams.MATCH_PARENT
-                )
-                win.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-                @Suppress("DEPRECATION")
-                win.setSoftInputMode(
-                    WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
-                        WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN
-                )
-                @Suppress("DEPRECATION")
-                win.statusBarColor = Color.TRANSPARENT
-                @Suppress("DEPRECATION")
-                win.navigationBarColor = Color.TRANSPARENT
-                val isLight = AppUiPalette.current.isLight
-                WindowCompat.getInsetsController(win, win.decorView).apply {
-                    isAppearanceLightStatusBars = isLight
-                    isAppearanceLightNavigationBars = isLight
+                try {
+                    win.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+                    win.setWindowAnimations(0)
+                    WindowCompat.setDecorFitsSystemWindows(win, false)
+                    win.setLayout(
+                        WindowManager.LayoutParams.MATCH_PARENT,
+                        WindowManager.LayoutParams.MATCH_PARENT
+                    )
+                    win.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+                    @Suppress("DEPRECATION")
+                    win.setSoftInputMode(
+                        WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
+                            WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN
+                    )
+                    @Suppress("DEPRECATION")
+                    win.statusBarColor = Color.TRANSPARENT
+                    @Suppress("DEPRECATION")
+                    win.navigationBarColor = Color.TRANSPARENT
+                    val isLight = AppUiPalette.current.isLight
+                    WindowCompat.getInsetsController(win, win.decorView).apply {
+                        isAppearanceLightStatusBars = isLight
+                        isAppearanceLightNavigationBars = isLight
+                    }
+                } catch (_: Throwable) {
                 }
             }
         }
 
         override fun show() {
-            // Odczytaj najświeższe współrzędne anchorView tuż przed pokazaniem okna
-            captureViewRectOnScreen(anchorRef.get())?.let { fresh ->
-                initialAnchorBounds = fresh
-            }
-            super.show()
+            if (!isActivityAlive(context)) return
 
-            val scrim = scrimView ?: return
-            val card = cardView ?: return
-            ViewCompat.requestApplyInsets(scrim)
-
-            if (!UiMotionHelper.areAnimationsEnabled(context)) {
-                applyScrimFraction(1f)
-                applyBehindBlurRadius(BLUR_BEHIND_RADIUS_PX)
-                card.alpha = 1f
-                card.scaleX = 1f
-                card.scaleY = 1f
-                card.translationX = 0f
-                card.translationY = 0f
+            val active = activeDialogRef?.get()
+            if (active != null && active !== this && shouldBlockReopen(
+                    activeIsShowing = active.isShowing,
+                    activeIsDismissing = active.isDismissing,
+                    elapsedSinceActiveShownMs = SystemClock.uptimeMillis() - active.shownAtUptimeMs
+                )
+            ) {
                 return
             }
 
-            applyScrimFraction(0f)
-            card.alpha = 0f
+            // Najświeższe współrzędne anchorView tuż przed pokazaniem okna
+            captureViewRectOnScreen(anchorRef.get())?.let { fresh -> initialAnchorBounds = fresh }
 
-            card.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
-                override fun onPreDraw(): Boolean {
-                    if (card.viewTreeObserver.isAlive) {
-                        card.viewTreeObserver.removeOnPreDrawListener(this)
-                    }
-                    if (isDismissing) return true
-
-                    card.translationX = 0f
-                    card.translationY = 0f
-                    card.scaleX = 1f
-                    card.scaleY = 1f
-                    card.pivotX = card.width * 0.5f
-                    card.pivotY = card.height * 0.5f
-
-                    val cardLoc = IntArray(2)
-                    card.getLocationOnScreen(cardLoc)
-                    val cardRect = AnchorRect(cardLoc[0], cardLoc[1], card.width, card.height)
-                    val activeAnchor = resolveActiveAnchorRect(
-                        liveAnchor = captureViewRectOnScreen(anchorRef.get()),
-                        fallbackAnchor = initialAnchorBounds
-                    )
-                    val startParams = computeTransformParams(activeAnchor, cardRect)
-
-                    card.translationX = startParams.translationX
-                    card.translationY = startParams.translationY
-                    card.scaleX = startParams.scaleX
-                    card.scaleY = startParams.scaleY
+            val card = cardView
+            val animate = card != null && UiMotionHelper.areAnimationsEnabled(context)
+            if (card != null) {
+                if (animate) {
                     card.alpha = 0f
-
-                    applyBehindBlurRadius(BLUR_BEHIND_RADIUS_PX)
-
-                    activeAnimator?.cancel()
-                    activeAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-                        duration = OPEN_DURATION_MS
-                        addUpdateListener { anim ->
-                            val linearT = anim.animatedFraction.coerceIn(0f, 1f)
-                            val geomT = UiMotionHelper.EASE_OUT_EXPO.getInterpolation(linearT)
-                            val inv = 1f - geomT
-
-                            card.translationX = startParams.translationX * inv
-                            card.translationY = startParams.translationY * inv
-                            card.scaleX = startParams.scaleX + (1f - startParams.scaleX) * geomT
-                            card.scaleY = startParams.scaleY + (1f - startParams.scaleY) * geomT
-                            card.alpha = computeOpenCardAlpha(linearT)
-                            applyScrimFraction(geomT)
-                        }
-                        addListener(object : AnimatorListenerAdapter() {
-                            override fun onAnimationEnd(animation: Animator) {
-                                if (!isDismissing) {
-                                    card.translationX = 0f
-                                    card.translationY = 0f
-                                    card.scaleX = 1f
-                                    card.scaleY = 1f
-                                    card.alpha = 1f
-                                    applyScrimFraction(1f)
-                                }
-                            }
-                        })
-                        start()
-                    }
-                    return false
+                    applyScrimFraction(0f)
+                } else {
+                    resetCardToVisibleRestState(card)
                 }
-            })
+            }
+
+            try {
+                super.show()
+            } catch (_: Throwable) {
+                releaseActiveSlot()
+                cleanupReferences()
+                return
+            }
+
+            shownAtUptimeMs = SystemClock.uptimeMillis()
+            activeDialogRef = WeakReference(this)
+            observeHostLifecycle()
+
+            val scrim = scrimView
+            if (scrim != null) ViewCompat.requestApplyInsets(scrim)
+            if (card == null || !animate) return
+
+            // Jednorazowy start po pierwszym pomiarze — bez blokowania rysowania (zero return false)
+            card.post { startOpenAnimationSafely(card) }
+            card.postDelayed(openWatchdog, OPEN_DURATION_MS + WATCHDOG_EXTRA_MS)
+        }
+
+        private fun startOpenAnimationSafely(card: View) {
+            try {
+                if (!isShowing || isDismissing) return
+                if (!card.isAttachedToWindow || card.width <= 0 || card.height <= 0) {
+                    resetCardToVisibleRestState(card)
+                    return
+                }
+
+                card.translationX = 0f
+                card.translationY = 0f
+                card.scaleX = 1f
+                card.scaleY = 1f
+                card.pivotX = card.width * 0.5f
+                card.pivotY = card.height * 0.5f
+
+                val cardLoc = IntArray(2)
+                card.getLocationOnScreen(cardLoc)
+                val cardRect = AnchorRect(cardLoc[0], cardLoc[1], card.width, card.height)
+                val activeAnchor = resolveActiveAnchorRect(
+                    liveAnchor = captureViewRectOnScreen(anchorRef.get()),
+                    fallbackAnchor = initialAnchorBounds
+                )
+                val startParams = sanitizeTransformParams(computeTransformParams(activeAnchor, cardRect))
+                if (!startParams.isSafe()) {
+                    resetCardToVisibleRestState(card)
+                    return
+                }
+
+                card.translationX = startParams.translationX
+                card.translationY = startParams.translationY
+                card.scaleX = startParams.scaleX
+                card.scaleY = startParams.scaleY
+                card.alpha = 0f
+
+                activeAnimator?.removeAllListeners()
+                activeAnimator?.cancel()
+                activeAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+                    duration = OPEN_DURATION_MS
+                    addUpdateListener { anim ->
+                        val linearT = anim.animatedFraction.coerceIn(0f, 1f)
+                        val geomT = UiMotionHelper.EASE_OUT_EXPO.getInterpolation(linearT)
+                        val inv = 1f - geomT
+                        card.translationX = startParams.translationX * inv
+                        card.translationY = startParams.translationY * inv
+                        card.scaleX = startParams.scaleX + (1f - startParams.scaleX) * geomT
+                        card.scaleY = startParams.scaleY + (1f - startParams.scaleY) * geomT
+                        card.alpha = computeOpenCardAlpha(linearT)
+                        applyScrimFraction(geomT)
+                    }
+                    addListener(object : AnimatorListenerAdapter() {
+                        override fun onAnimationCancel(animation: Animator) {
+                            if (!isDismissing) resetCardToVisibleRestState(card)
+                        }
+
+                        override fun onAnimationEnd(animation: Animator) {
+                            if (!isDismissing) resetCardToVisibleRestState(card)
+                        }
+                    })
+                    start()
+                }
+            } catch (_: Throwable) {
+                activeAnimator?.removeAllListeners()
+                activeAnimator?.cancel()
+                activeAnimator = null
+                resetCardToVisibleRestState(card)
+            }
+        }
+
+        /** Karta ZAWSZE widoczna i klikalna — używane jako fallback przy każdym nietypowym stanie. */
+        private fun resetCardToVisibleRestState(card: View) {
+            card.alpha = 1f
+            card.scaleX = 1f
+            card.scaleY = 1f
+            card.translationX = 0f
+            card.translationY = 0f
+            applyScrimFraction(1f)
         }
 
         override fun cancel() {
-            dismiss()
+            dismissWithAnimation()
         }
 
-        override fun dismiss() {
-            if (forceImmediateDismiss || !isShowing) {
-                cleanupReferences()
-                super.dismiss()
+        /** Animowane zwinięcie karty do ikony źródłowej. Kończy się wyłącznie wywołaniem [dismiss] (super.dismiss()). */
+        fun dismissWithAnimation() {
+            if (isDismissing) return
+            if (!isShowing || !isActivityAlive(context)) {
+                dismiss()
                 return
             }
-            if (isDismissing) return
+            isDismissing = true
+            releaseActiveSlot() // pozwala natychmiast otworzyć kolejne okno (np. „Edytuj zestaw”)
+            cardView?.removeCallbacks(openWatchdog)
+            activeAnimator?.removeAllListeners()
+            activeAnimator?.cancel()
+            activeAnimator = null
+
+            try {
+                currentFocus?.let { focused ->
+                    val imm = context.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                    imm?.hideSoftInputFromWindow(focused.windowToken, 0)
+                }
+            } catch (_: Throwable) {
+            }
 
             val card = cardView
-            if (card == null || card.width <= 0 || card.height <= 0 || !UiMotionHelper.areAnimationsEnabled(context)) {
-                forceImmediateDismiss = true
-                cleanupReferences()
-                super.dismiss()
+            val scrim = scrimView
+            if (card == null || scrim == null || !card.isAttachedToWindow || card.width <= 0 || card.height <= 0 ||
+                !UiMotionHelper.areAnimationsEnabled(context)
+            ) {
+                dismiss()
                 return
             }
 
-            isDismissing = true
-            activeAnimator?.cancel()
+            try {
+                val startTx = card.translationX.takeIf { it.isFinite() } ?: 0f
+                val startTy = card.translationY.takeIf { it.isFinite() } ?: 0f
+                val startSx = card.scaleX.takeIf { it.isFinite() && it > 0f } ?: 1f
+                val startSy = card.scaleY.takeIf { it.isFinite() && it > 0f } ?: 1f
+                val startAlpha = card.alpha.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 1f
 
-            // Ukryj klawiaturę przed zwinięciem karty z powrotem do ikony
-            currentFocus?.let { focused ->
-                val imm = context.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
-                imm?.hideSoftInputFromWindow(focused.windowToken, 0)
-            }
+                card.pivotX = card.width * 0.5f
+                card.pivotY = card.height * 0.5f
 
-            val startTx = card.translationX
-            val startTy = card.translationY
-            val startSx = card.scaleX
-            val startSy = card.scaleY
-            val startAlpha = card.alpha.coerceIn(0f, 1f)
+                // Pozycja spoczynkowa karty = położenie scrimu (bez transformacji) + left/top karty w scrimie
+                val scrimLoc = IntArray(2)
+                scrim.getLocationOnScreen(scrimLoc)
+                val restCardRect = AnchorRect(
+                    left = scrimLoc[0] + card.left,
+                    top = scrimLoc[1] + card.top,
+                    width = card.width,
+                    height = card.height
+                )
+                val targetAnchor = resolveActiveAnchorRect(
+                    liveAnchor = captureViewRectOnScreen(anchorRef.get()),
+                    fallbackAnchor = initialAnchorBounds
+                )
+                val endParams = sanitizeTransformParams(computeTransformParams(targetAnchor, restCardRect))
 
-            card.pivotX = card.width * 0.5f
-            card.pivotY = card.height * 0.5f
-
-            val cardLoc = IntArray(2)
-            card.getLocationOnScreen(cardLoc)
-            // getLocationOnScreen uwzględnia bieżące translation i scale wokół pivotu — wyznacz bazowy środek spoczynkowy
-            val restCenterX = cardLoc[0] - startTx + (card.width * startSx) * 0.5f
-            val restCenterY = cardLoc[1] - startTy + (card.height * startSy) * 0.5f
-            val restCardRect = AnchorRect(
-                left = (restCenterX - card.width * 0.5f).roundToInt(),
-                top = (restCenterY - card.height * 0.5f).roundToInt(),
-                width = card.width,
-                height = card.height
-            )
-
-            val targetAnchor = resolveActiveAnchorRect(
-                liveAnchor = captureViewRectOnScreen(anchorRef.get()),
-                fallbackAnchor = initialAnchorBounds
-            )
-            val endParams = computeTransformParams(targetAnchor, restCardRect)
-
-            activeAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-                duration = CLOSE_DURATION_MS
-                addUpdateListener { anim ->
-                    val linearT = anim.animatedFraction.coerceIn(0f, 1f)
-                    val geomT = EASE_COLLAPSE.getInterpolation(linearT)
-
-                    card.translationX = startTx + (endParams.translationX - startTx) * geomT
-                    card.translationY = startTy + (endParams.translationY - startTy) * geomT
-                    card.scaleX = startSx + (endParams.scaleX - startSx) * geomT
-                    card.scaleY = startSy + (endParams.scaleY - startSy) * geomT
-                    card.alpha = startAlpha * computeCloseCardAlpha(linearT)
-                    applyScrimFraction(1f - geomT)
-                }
-                addListener(object : AnimatorListenerAdapter() {
-                    override fun onAnimationEnd(animation: Animator) {
-                        applyBehindBlurRadius(0)
-                        forceImmediateDismiss = true
-                        cleanupReferences()
-                        try {
-                            super@AnchoredModalDialog.dismiss()
-                        } catch (_: Throwable) {
-                        }
+                activeAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+                    duration = CLOSE_DURATION_MS
+                    addUpdateListener { anim ->
+                        val linearT = anim.animatedFraction.coerceIn(0f, 1f)
+                        val geomT = EASE_COLLAPSE.getInterpolation(linearT)
+                        card.translationX = startTx + (endParams.translationX - startTx) * geomT
+                        card.translationY = startTy + (endParams.translationY - startTy) * geomT
+                        card.scaleX = startSx + (endParams.scaleX - startSx) * geomT
+                        card.scaleY = startSy + (endParams.scaleY - startSy) * geomT
+                        card.alpha = startAlpha * computeCloseCardAlpha(linearT)
+                        applyScrimFraction(1f - geomT)
                     }
-                })
-                start()
+                    addListener(object : AnimatorListenerAdapter() {
+                        private var finished = false
+                        override fun onAnimationCancel(animation: Animator) {
+                            if (!finished) {
+                                finished = true
+                                dismiss()
+                            }
+                        }
+
+                        override fun onAnimationEnd(animation: Animator) {
+                            if (!finished) {
+                                finished = true
+                                dismiss()
+                            }
+                        }
+                    })
+                    start()
+                }
+                // Watchdog zamykania: okno nigdy nie zostanie „zawieszone” w połowie zwijania
+                card.postDelayed({ if (isShowing) dismiss() }, CLOSE_DURATION_MS + WATCHDOG_EXTRA_MS)
+            } catch (_: Throwable) {
+                dismiss()
+            }
+        }
+
+        /**
+         * Natychmiastowe zamknięcie. NIE zawiera logiki animacji i NIE wywołuje samego siebie —
+         * wyłącznie sprząta i woła super.dismiss() w try/catch (bezpieczne przy zamykanej Activity).
+         */
+        override fun dismiss() {
+            isDismissing = true
+            cardView?.removeCallbacks(openWatchdog)
+            activeAnimator?.removeAllListeners()
+            activeAnimator?.cancel()
+            activeAnimator = null
+            releaseActiveSlot()
+            removeHostLifecycleObserver()
+            cleanupReferences()
+            try {
+                super.dismiss()
+            } catch (_: Throwable) {
             }
         }
 
         override fun onStop() {
+            cardView?.removeCallbacks(openWatchdog)
+            activeAnimator?.removeAllListeners()
             activeAnimator?.cancel()
             activeAnimator = null
+            releaseActiveSlot()
+            removeHostLifecycleObserver()
             cleanupReferences()
             super.onStop()
+        }
+
+        private fun observeHostLifecycle() {
+            val owner = findActivity(context) as? LifecycleOwner ?: return
+            val observer = LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_DESTROY) dismiss()
+            }
+            try {
+                owner.lifecycle.addObserver(observer)
+                hostLifecycleObserver = observer
+                hostLifecycle = WeakReference(owner.lifecycle)
+            } catch (_: Throwable) {
+            }
+        }
+
+        private fun removeHostLifecycleObserver() {
+            val observer = hostLifecycleObserver ?: return
+            hostLifecycleObserver = null
+            try {
+                hostLifecycle?.get()?.removeObserver(observer)
+            } catch (_: Throwable) {
+            }
+            hostLifecycle = null
+        }
+
+        private fun releaseActiveSlot() {
+            if (activeDialogRef?.get() === this) activeDialogRef = null
         }
 
         private fun cleanupReferences() {
@@ -709,26 +944,9 @@ object AnchoredDialogMotion {
 
         private fun applyScrimFraction(fraction: Float) {
             val scrim = scrimView ?: return
-            val a = (maxScrimAlpha * fraction.coerceIn(0f, 1f)).roundToInt().coerceIn(0, 255)
+            val f = if (fraction.isFinite()) fraction.coerceIn(0f, 1f) else 1f
+            val a = (255f * maxScrimFraction * f).roundToInt().coerceIn(0, 255)
             scrim.setBackgroundColor(Color.argb(a, 3, 7, 16))
-        }
-
-        private fun applyBehindBlurRadius(radiusPx: Int) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-            try {
-                val wm = context.getSystemService(WindowManager::class.java) ?: return
-                if (!wm.isCrossWindowBlurEnabled) return
-                val win = window ?: return
-                if (radiusPx > 0) {
-                    win.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-                } else {
-                    win.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-                }
-                win.attributes = win.attributes.apply {
-                    blurBehindRadius = radiusPx.coerceAtLeast(0)
-                }
-            } catch (_: Throwable) {
-            }
         }
     }
 }

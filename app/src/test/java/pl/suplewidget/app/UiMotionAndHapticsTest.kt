@@ -703,7 +703,7 @@ class UiMotionAndHapticsTest {
         // Srodek ikony: (297, 437), srodek karty: (190, 440) -> delta = (+107, -3)
         assertEquals(107f, params.translationX, 0.01f)
         assertEquals(-3f, params.translationY, 0.01f)
-        // Surowa skala (0.10, 0.065) zostaje bezpiecznie ograniczona do MIN_ANCHOR_SCALE (0.18f)
+        // Surowa skala (0.10, 0.065) zostaje bezpiecznie ograniczona do MIN_ANCHOR_SCALE (0.22f)
         assertEquals(AnchoredDialogMotion.MIN_ANCHOR_SCALE, params.scaleX, 0.001f)
         assertEquals(AnchoredDialogMotion.MIN_ANCHOR_SCALE, params.scaleY, 0.001f)
 
@@ -727,11 +727,120 @@ class UiMotionAndHapticsTest {
         val fallbackParams = AnchoredDialogMotion.computeTransformParams(null, modalCardRect)
         assertEquals(0f, fallbackParams.translationX, 0.001f)
         assertEquals(0f, fallbackParams.translationY, 0.001f)
-        assertEquals(0.90f, fallbackParams.scaleX, 0.001f)
+        assertEquals(AnchoredDialogMotion.FALLBACK_SCALE, fallbackParams.scaleX, 0.001f)
 
         // Karta osiaga pelna nieprzezroczystosc w pierwszych ~34% ruchu
         assertEquals(0f, AnchoredDialogMotion.computeOpenCardAlpha(0f), 0.001f)
         assertEquals(1f, AnchoredDialogMotion.computeOpenCardAlpha(AnchoredDialogMotion.CARD_FADE_IN_FRACTION), 0.001f)
         assertEquals(1f, AnchoredDialogMotion.computeOpenCardAlpha(0.8f), 0.001f)
+    }
+    private fun assertSafeParams(params: AnchoredDialogMotion.AnchoredTransformParams) {
+        assertTrue(params.translationX.isFinite())
+        assertTrue(params.translationY.isFinite())
+        assertTrue(params.scaleX.isFinite())
+        assertTrue(params.scaleY.isFinite())
+        assertTrue(params.scaleX in 0.22f..1.0f)
+        assertTrue(params.scaleY in 0.22f..1.0f)
+        assertTrue(params.isSafe())
+    }
+
+    @Test
+    fun anchoredDialogMotion_handlesZeroNegativeAndDetachedDimensionsWithoutNaNOrInfinity() {
+        assertEquals(0.22f, AnchoredDialogMotion.MIN_ANCHOR_SCALE, 0.0001f)
+        assertEquals(1.0f, AnchoredDialogMotion.MAX_ANCHOR_SCALE, 0.0001f)
+        val anchor = AnchoredDialogMotion.AnchorRect(left = 280, top = 420, width = 34, height = 34)
+
+        // Karta o wymiarach 0 lub ujemnych (jeszcze niezmierzona) -> centralny, skonczony fallback bez dzielenia przez 0
+        listOf(
+            AnchoredDialogMotion.AnchorRect(0, 0, 0, 0),
+            AnchoredDialogMotion.AnchorRect(10, 10, -10, -10),
+            AnchoredDialogMotion.AnchorRect(10, 10, 340, 0),
+            AnchoredDialogMotion.AnchorRect(10, 10, 0, 520)
+        ).forEach { badCard ->
+            val p = AnchoredDialogMotion.computeTransformParams(anchor, badCard)
+            assertSafeParams(p)
+            assertEquals(0f, p.translationX, 0.0001f)
+            assertEquals(0f, p.translationY, 0.0001f)
+        }
+
+        // Odpiety anchor / wymiary 0 albo ujemne -> fallback bez NaN i Infinity
+        val card = AnchoredDialogMotion.AnchorRect(left = 20, top = 180, width = 340, height = 500)
+        listOf(
+            null,
+            AnchoredDialogMotion.AnchorRect(0, 0, 0, 0),
+            AnchoredDialogMotion.AnchorRect(50, 50, -5, -5),
+            AnchoredDialogMotion.AnchorRect(50, 50, 40, 0)
+        ).forEach { badAnchor ->
+            val p = AnchoredDialogMotion.computeTransformParams(badAnchor, card)
+            assertSafeParams(p)
+            assertEquals(0f, p.translationX, 0.0001f)
+            assertEquals(0f, p.translationY, 0.0001f)
+        }
+        assertEquals(null, AnchoredDialogMotion.resolveActiveAnchorRect(null, AnchoredDialogMotion.AnchorRect(0, 0, -1, 0)))
+        assertEquals(null, AnchoredDialogMotion.captureViewRectOnScreen(null))
+
+        // Anchor wiekszy od karty -> skala ograniczona do <= 1.0
+        val huge = AnchoredDialogMotion.computeTransformParams(AnchoredDialogMotion.AnchorRect(0, 0, 800, 1200), card)
+        assertSafeParams(huge)
+        assertTrue(huge.scaleX <= 1.0f && huge.scaleY <= 1.0f)
+
+        // Malenki anchor 1x1 przy karcie 1000x1000 -> skala ograniczona do >= 0.22
+        val tiny = AnchoredDialogMotion.computeTransformParams(
+            AnchoredDialogMotion.AnchorRect(5, 5, 1, 1),
+            AnchoredDialogMotion.AnchorRect(0, 0, 1000, 1000)
+        )
+        assertSafeParams(tiny)
+        assertEquals(0.22f, tiny.scaleX, 0.0001f)
+        assertEquals(0.22f, tiny.scaleY, 0.0001f)
+
+        // Ekstremalne wspolrzedne nie daja nieskonczonych przesuniec
+        val far = AnchoredDialogMotion.computeTransformParams(
+            AnchoredDialogMotion.AnchorRect(Int.MAX_VALUE / 2, Int.MIN_VALUE / 2, 40, 40),
+            card
+        )
+        assertSafeParams(far)
+
+        // Sanityzacja zastepuje NaN / +-Infinity i skale spoza zakresu bezpiecznymi wartosciami
+        val sanitized = AnchoredDialogMotion.sanitizeTransformParams(
+            AnchoredDialogMotion.AnchoredTransformParams(
+                translationX = Float.NaN,
+                translationY = Float.POSITIVE_INFINITY,
+                scaleX = Float.NEGATIVE_INFINITY,
+                scaleY = Float.NaN
+            )
+        )
+        assertSafeParams(sanitized)
+        assertEquals(0f, sanitized.translationX, 0.0001f)
+        assertEquals(0f, sanitized.translationY, 0.0001f)
+        assertEquals(AnchoredDialogMotion.FALLBACK_SCALE, sanitized.scaleX, 0.0001f)
+        assertEquals(AnchoredDialogMotion.FALLBACK_SCALE, sanitized.scaleY, 0.0001f)
+
+        val outOfRange = AnchoredDialogMotion.sanitizeTransformParams(
+            AnchoredDialogMotion.AnchoredTransformParams(12f, -8f, 0f, 7.5f)
+        )
+        assertSafeParams(outOfRange)
+        assertEquals(0.22f, outOfRange.scaleX, 0.0001f)
+        assertEquals(1.0f, outOfRange.scaleY, 0.0001f)
+        assertEquals(12f, outOfRange.translationX, 0.0001f)
+        assertEquals(-8f, outOfRange.translationY, 0.0001f)
+        assertTrue(!AnchoredDialogMotion.AnchoredTransformParams(Float.NaN, 0f, 1f, 1f).isSafe())
+
+        // Krycie karty zawsze w 0..1, rowniez dla NaN
+        assertEquals(1f, AnchoredDialogMotion.computeOpenCardAlpha(Float.NaN), 0.0001f)
+        assertEquals(0f, AnchoredDialogMotion.computeCloseCardAlpha(Float.NaN), 0.0001f)
+        assertEquals(1f, AnchoredDialogMotion.computeCloseCardAlpha(0f), 0.0001f)
+    }
+
+    @Test
+    fun anchoredDialogMotion_blocksOnlyRapidDoubleOpenWhileActiveDialogIsShowing() {
+        // Szybkie podwojne klikniecie [✎] / [+] / linii pakietu -> drugie okno zablokowane
+        assertTrue(AnchoredDialogMotion.shouldBlockReopen(activeIsShowing = true, activeIsDismissing = false, elapsedSinceActiveShownMs = 80L))
+        // Aktywne okno jest juz zamykane (np. „Edytuj zestaw”) -> kolejne okno moze sie otworzyc
+        assertTrue(!AnchoredDialogMotion.shouldBlockReopen(activeIsShowing = true, activeIsDismissing = true, elapsedSinceActiveShownMs = 80L))
+        // Brak aktywnego okna lub uplynal czas blokady -> brak blokady
+        assertTrue(!AnchoredDialogMotion.shouldBlockReopen(activeIsShowing = false, activeIsDismissing = false, elapsedSinceActiveShownMs = 10L))
+        assertTrue(!AnchoredDialogMotion.shouldBlockReopen(activeIsShowing = true, activeIsDismissing = false, elapsedSinceActiveShownMs = AnchoredDialogMotion.REOPEN_GUARD_MS))
+        // Cofniety zegar (ujemny czas) nigdy nie blokuje na stale
+        assertTrue(!AnchoredDialogMotion.shouldBlockReopen(activeIsShowing = true, activeIsDismissing = false, elapsedSinceActiveShownMs = -5L))
     }
 }
