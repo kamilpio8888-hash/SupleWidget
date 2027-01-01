@@ -839,4 +839,48 @@ class SupplementRepositoryTest {
         assertTrue(reloadedRepo.isWidgetPromptDismissed())
         assertTrue(reloadedRepo.wasNotificationPermissionPromptShown())
     }
+
+    @Test
+    fun getTimeBlockStatuses_marksMorningCompletedAfterFirstBundleDoseAndLeavesEveningPending() {
+        val today = LocalDate.now()
+        val vitamins = SupplementItem(
+            id = "vit_bundle",
+            name = "Witaminy",
+            icon = "capsule",
+            targetPerDay = 2,
+            timeBlocks = setOf(TimeOfDayBlock.MORNING),
+            bundledItems = listOf(
+                BundledSupplement(id = "s1", name = "Multivitamin", doseHint = "Rano • Wieczór"),
+                BundledSupplement(id = "s2", name = "Witamina D3", doseHint = "1 kaps.")
+            )
+        )
+        val creatine = SupplementItem(
+            id = "cre_eve",
+            name = "Kreatyna",
+            icon = "powder",
+            targetPerDay = 1,
+            timeBlocks = setOf(TimeOfDayBlock.EVENING)
+        )
+        repo.saveSupplements(listOf(vitamins, creatine))
+
+        // Przed zaliczeniem: Rano 0/1, Wieczór 0/2
+        val before = repo.getTimeBlockStatuses(today)
+        assertEquals(2, before.size)
+        assertEquals(TimeOfDayBlock.MORNING, before[0].block)
+        assertEquals(0, before[0].doneCount)
+        assertEquals(1, before[0].totalCount)
+        assertEquals(TimeOfDayBlock.EVENING, before[1].block)
+        assertEquals(0, before[1].doneCount)
+        assertEquals(2, before[1].totalCount)
+
+        // Po odhaczeniu 1. dawki Witamin: Rano 1/1 (zaliczone), Wieczór nadal 0/2
+        repo.setCount("vit_bundle", 1, today)
+        val afterFirst = repo.getTimeBlockStatuses(today)
+        assertTrue(afterFirst[0].isCompleted)
+        assertEquals(1, afterFirst[0].doneCount)
+        assertEquals(1, afterFirst[0].totalCount)
+        assertFalse(afterFirst[1].isCompleted)
+        assertEquals(0, afterFirst[1].doneCount)
+        assertEquals(2, afterFirst[1].totalCount)
+    }
 }

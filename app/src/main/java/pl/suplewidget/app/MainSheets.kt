@@ -550,10 +550,10 @@ internal class MainSheets(
         }
     }
 
-    fun showBundleContentsDialog(item: SupplementItem) {
+    fun showBundleContentsDialog(item: SupplementItem, anchorView: View? = null) {
         val d = activity.resources.displayMetrics.density
         val today = LocalDate.now()
-        var dialogRef: BottomSheetDialog? = null
+        var dialogRef: android.app.Dialog? = null
 
         val root = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
@@ -800,13 +800,14 @@ internal class MainSheets(
         val blocksLabel = initialFresh.orderedTimeBlocks().joinToString("/") { it.shortLabel }
         val sheetActions = listOf(
             SheetAction("Edytuj zestaw", SheetActionStyle.SECONDARY) {
-                host.showSupplementEditor(repo.getSupplementById(item.id) ?: initialFresh)
+                host.showSupplementEditor(repo.getSupplementById(item.id) ?: initialFresh, anchorView = anchorView)
             },
             SheetAction("Zamknij", SheetActionStyle.SECONDARY)
         )
 
-        val dialog = SupleSheetUi.createSheet(
+        val dialog = SupleSheetUi.createAnchoredOrBottomSheet(
             context = activity,
+            anchorView = anchorView,
             title = "Zestaw: ${initialFresh.name}",
             subtitle = "$countLabel • $blocksLabel",
             bodyView = root,

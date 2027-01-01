@@ -36,7 +36,7 @@ data class SheetAction(
     val label: String,
     val style: SheetActionStyle = SheetActionStyle.SECONDARY,
     val dismissAfterClick: Boolean = true,
-    val onClick: (BottomSheetDialog) -> Unit = {}
+    val onClick: (android.app.Dialog) -> Unit = {}
 )
 
 object SupleSheetUi {
@@ -112,7 +112,7 @@ object SupleSheetUi {
     fun makeActionButton(
         context: Context,
         action: SheetAction,
-        dialog: BottomSheetDialog,
+        dialog: android.app.Dialog,
         heightDp: Int = 44
     ): AppCompatButton {
         val p = AppUiPalette.current
@@ -214,6 +214,51 @@ object SupleSheetUi {
         chrome.actionButtons.forEach { (btn, style) ->
             styleActionButton(btn, style, p)
         }
+    }
+
+    fun createAnchoredOrBottomSheet(
+        context: Context,
+        anchorView: View?,
+        title: String,
+        subtitle: String? = null,
+        badgeText: String? = null,
+        bodyView: View,
+        actions: List<SheetAction> = emptyList(),
+        cancelable: Boolean = true,
+        wrapInScroll: Boolean = true,
+        showCloseButton: Boolean = true,
+        titleIconRes: Int? = null,
+        titleIconTintHex: String = "#34D399"
+    ): android.app.Dialog {
+        if (anchorView != null) {
+            return AnchoredDialogMotion.createAnchoredDialog(
+                context = context,
+                anchorView = anchorView,
+                title = title,
+                subtitle = subtitle,
+                badgeText = badgeText,
+                bodyView = bodyView,
+                actions = actions,
+                cancelable = cancelable,
+                wrapInScroll = wrapInScroll,
+                showCloseButton = showCloseButton,
+                titleIconRes = titleIconRes,
+                titleIconTintHex = titleIconTintHex
+            )
+        }
+        return createSheet(
+            context = context,
+            title = title,
+            subtitle = subtitle,
+            badgeText = badgeText,
+            bodyView = bodyView,
+            actions = actions,
+            cancelable = cancelable,
+            wrapInScroll = wrapInScroll,
+            showCloseButton = showCloseButton,
+            titleIconRes = titleIconRes,
+            titleIconTintHex = titleIconTintHex
+        )
     }
 
     fun createSheet(

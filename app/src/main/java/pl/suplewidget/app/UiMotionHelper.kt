@@ -32,10 +32,10 @@ object UiMotionHelper {
     const val DIRECTION_NONE = 0
     const val DIRECTION_FORWARD = 1
 
-    const val TAB_SLIDE_DISTANCE_DP = 34f
-    const val TAB_EXIT_DISTANCE_DP = 18f
-    const val TAB_SLIDE_DURATION_MS = 240L
-    const val TAB_EXIT_DURATION_MS = 95L
+    const val TAB_SLIDE_DISTANCE_DP = 30f
+    const val TAB_EXIT_DISTANCE_DP = 16f
+    const val TAB_SLIDE_DURATION_MS = 175L
+    const val TAB_EXIT_DURATION_MS = 85L
     const val TAB_ENTER_DELAY_MS = 55L
 
     const val MONTH_SLIDE_DISTANCE_DP = 36f
@@ -61,6 +61,7 @@ object UiMotionHelper {
     const val SPRING_SCALE_ADD_FAB = 0.89f
 
     private const val THEME_CROSSFADE_TAG = "suple_theme_crossfade_overlay"
+    private const val TAB_ENTER_ANIM_TAG_KEY = 0x53555054 // "SUPT"
 
     /** Główna krzywa wejścia, zakładek, przesuwania kart, zmiany miesięcy, licznika % i pierścienia. */
     val EASE_OUT_EXPO: PathInterpolator by lazy { PathInterpolator(0.22f, 1f, 0.36f, 1f) }
@@ -70,6 +71,12 @@ object UiMotionHelper {
 
     /** Szybkie, zdecydowane wciśnięcie (Spring Press / zwijanie przycisku). */
     val EASE_PRESS: PathInterpolator by lazy { PathInterpolator(0.4f, 0f, 1f, 1f) }
+
+    /** Natychmiastowe wygaszanie wychodzącej zakładki (szybki spadek alpha na starcie). */
+    private val EASE_TAB_FADE_OUT: PathInterpolator by lazy { PathInterpolator(0f, 0f, 0.55f, 1f) }
+
+    /** Łagodny start widoczności wchodzącej zakładki, eliminujący nakładanie dużych nagłówków. */
+    private val EASE_TAB_FADE_IN: PathInterpolator by lazy { PathInterpolator(0.30f, 0f, 0.35f, 1f) }
 
     /**
      * Czysta funkcja decyzyjna kierunku przejścia Shared Axis X między zakładkami (0..3).
@@ -141,10 +148,16 @@ object UiMotionHelper {
         }
     }
 
+    private fun cancelTabEnterAnimator(view: View) {
+        (view.getTag(TAB_ENTER_ANIM_TAG_KEY) as? Animator)?.cancel()
+        view.setTag(TAB_ENTER_ANIM_TAG_KEY, null)
+    }
+
     /**
      * Anuluje bieżącą animację nieaktywnego kontenera zakładki i czysto go chowa.
      */
     fun resetInactiveTabView(view: View) {
+        cancelTabEnterAnimator(view)
         view.animate().cancel()
         view.alpha = 1f
         view.translationX = 0f
@@ -152,17 +165,20 @@ object UiMotionHelper {
     }
 
     /**
-     * Dwukierunkowe przejście Material Shared Axis X dla zakładek na krzywej EASE_OUT_EXPO:
-     * wychodzący ekran ucieka krótko w przeciwną stronę i zanika, a wchodzący wjeżdża płynnie
-     * z przesunięciem 38 dp w 270 ms.
+     * Dwukierunkowe przejście Material Shared Axis X dla zakładek (~230 ms łącznie):
+     * wychodzący ekran szybko wygasa w 85 ms z krótkim przesunięciem, a wchodzący startuje
+     * z opóźnieniem 55 ms (ruch przestrzenny na EASE_OUT_EXPO + łagodne narastanie alpha),
+     * dzięki czemu duże nagłówki zakładek nigdy nie nakładają się czytelnie (także w motywie Jasny).
      */
     fun animateTabSharedAxisX(
         outgoing: View?,
         incoming: View,
         direction: Int
     ) {
+        cancelTabEnterAnimator(incoming)
         incoming.animate().cancel()
         if (outgoing != null && outgoing !== incoming) {
+            cancelTabEnterAnimator(outgoing)
             outgoing.animate().cancel()
         }
 
@@ -185,7 +201,7 @@ object UiMotionHelper {
                 .translationX(exitTargetX)
                 .setStartDelay(0L)
                 .setDuration(TAB_EXIT_DURATION_MS)
-                .setInterpolator(EASE_PRESS)
+                .setInterpolator(EASE_TAB_FADE_OUT)
                 .withLayer()
                 .withEndAction {
                     outgoing.visibility = View.GONE
@@ -199,18 +215,35 @@ object UiMotionHelper {
         incoming.visibility = View.VISIBLE
         incoming.alpha = 0f
         incoming.translationX = enterStartX
-        incoming.animate()
-            .alpha(1f)
-            .translationX(0f)
-            .setStartDelay(if (hasOutgoing) TAB_ENTER_DELAY_MS else 0L)
-            .setDuration(TAB_SLIDE_DURATION_MS)
-            .setInterpolator(EASE_OUT_EXPO)
-            .withLayer()
-            .withEndAction {
-                incoming.alpha = 1f
-                incoming.translationX = 0f
+
+        val enterAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            startDelay = if (hasOutgoing) TAB_ENTER_DELAY_MS else 0L
+            duration = TAB_SLIDE_DURATION_MS
+            addUpdateListener { anim ->
+                val rawT = anim.animatedFraction.coerceIn(0f, 1f)
+                val slideT = EASE_OUT_EXPO.getInterpolation(rawT)
+                val alphaT = EASE_TAB_FADE_IN.getInterpolation(rawT)
+                incoming.translationX = enterStartX * (1f - slideT)
+                incoming.alpha = alphaT
             }
-            .start()
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    if (incoming.getTag(TAB_ENTER_ANIM_TAG_KEY) === animation) {
+                        incoming.setTag(TAB_ENTER_ANIM_TAG_KEY, null)
+                        incoming.alpha = 1f
+                        incoming.translationX = 0f
+                    }
+                }
+
+                override fun onAnimationCancel(animation: Animator) {
+                    if (incoming.getTag(TAB_ENTER_ANIM_TAG_KEY) === animation) {
+                        incoming.setTag(TAB_ENTER_ANIM_TAG_KEY, null)
+                    }
+                }
+            })
+        }
+        incoming.setTag(TAB_ENTER_ANIM_TAG_KEY, enterAnimator)
+        enterAnimator.start()
     }
 
     /**

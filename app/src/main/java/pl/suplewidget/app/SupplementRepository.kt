@@ -1091,19 +1091,23 @@ class SupplementRepository(context: Context) {
             if (itemsInBlock.isEmpty()) {
                 null
             } else {
-                var done = 0
+                var doneDoses = 0
+                var totalDoses = 0
                 itemsInBlock.forEach { item ->
                     val target = getTargetForDate(item, date)
-                    val required = item.expectedCountAfterBlock(block, target)
-                    if (getCount(item.id, date) >= required) {
-                        done++
-                    }
+                    val before = item.expectedCountBeforeBlock(block, target)
+                    val after = item.expectedCountAfterBlock(block, target)
+                    val blockRequired = (after - before).coerceAtLeast(1)
+                    val current = getCount(item.id, date)
+                    val blockTaken = (current - before).coerceIn(0, blockRequired)
+                    doneDoses += blockTaken
+                    totalDoses += blockRequired
                 }
                 TimeBlockStatus(
                     block = block,
                     items = itemsInBlock,
-                    doneCount = done,
-                    totalCount = itemsInBlock.size
+                    doneCount = doneDoses,
+                    totalCount = totalDoses
                 )
             }
         }

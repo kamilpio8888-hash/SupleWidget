@@ -35,7 +35,7 @@ internal class SupplementEditorSheet(
     private val activity get() = host.activity
     private val repo get() = host.repo
 
-    fun show(existing: SupplementItem?) {
+    fun show(existing: SupplementItem?, anchorView: View? = null) {
         val d = activity.resources.displayMetrics.density
         val isNew = existing == null
         var draftTarget = existing?.targetPerDay ?: 1
@@ -570,6 +570,9 @@ internal class SupplementEditorSheet(
                         } else if (draftBundledItems.size < SupplementRepository.MAX_BUNDLED_ITEMS) {
                             draftBundledItems.add(built)
                         }
+                        draftBlocks.addAll(
+                            SupplementItem.detectExplicitTimeBlocksInText("${built.name} ${built.doseHint}")
+                        )
                         if (!userPickedIconManually) {
                             val detectedForm = scannedDraft?.icon
                                 ?: BarcodeProductLookup.inferIcon("${built.name} ${built.ingredientsNote}", built.stockUnit)
@@ -732,6 +735,7 @@ internal class SupplementEditorSheet(
                         )
                     )
                 }
+                draftBlocks.addAll(chosen.orderedTimeBlocks())
                 idsToMergeOnSave.add(chosen.id)
                 tvBundleScanProgress.visibility = View.VISIBLE
                 tvBundleScanProgress.text = "✓ Dodano „${chosen.name}” do tego kafelka (osobny kafelek zniknie po Zapisz)."
@@ -1313,6 +1317,7 @@ internal class SupplementEditorSheet(
 
         onBundleChangedCallback = {
             refreshBundleListUI()
+            refreshBlockButtons()
             updateLiveInteractionPreview()
         }
         refreshBundleListUI()
@@ -1376,8 +1381,9 @@ internal class SupplementEditorSheet(
         }
         editorActions.add(SheetAction("Anuluj", SheetActionStyle.SECONDARY))
 
-        SupleSheetUi.createSheet(
+        SupleSheetUi.createAnchoredOrBottomSheet(
             context = activity,
+            anchorView = anchorView,
             title = if (isNew) "Nowy suplement" else "Edytuj: ${existing?.name}",
             subtitle = if (isNew) "Dodaj pojedynczy suplement lub zestaw" else "Zmień nazwę, ikony, pory dnia lub zapas",
             bodyView = root,

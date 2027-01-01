@@ -46,7 +46,7 @@ internal interface MainUiHost {
     fun launchImportBackup()
     fun pinWidget(providerClass: Class<*>, label: String)
 
-    fun showSupplementEditor(existing: SupplementItem?)
+    fun showSupplementEditor(existing: SupplementItem?, anchorView: android.view.View? = null)
     fun showPinWidgetsSheet()
     fun showWaterSettingsSheet(onChanged: () -> Unit = {})
     fun showBackupSheet()
@@ -58,7 +58,7 @@ internal interface MainUiHost {
     fun showAppUpdateSheet(onChanged: () -> Unit)
     fun showUpdateAvailableDialog(info: ReleaseUpdateInfo)
     fun showResetLearnedTimesSheet()
-    fun showBundleContentsDialog(item: SupplementItem)
+    fun showBundleContentsDialog(item: SupplementItem, anchorView: android.view.View? = null)
     fun showQuickStockRefillDialog(entry: StockDisplayEntry)
     fun showStreakFreezeDialog()
     fun showThemePickerSheet(onChanged: () -> Unit)

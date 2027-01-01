@@ -544,7 +544,32 @@ data class SupplementItem(
     }
 
     fun orderedTimeBlocks(): List<TimeOfDayBlock> {
-        val ordered = TimeOfDayBlock.entries.filter { timeBlocks.contains(it) }
+        val combined = mutableSetOf<TimeOfDayBlock>()
+        combined.addAll(timeBlocks)
+
+        if (bundledItems.isNotEmpty() || targetPerDay > 1) {
+            combined.addAll(detectExplicitTimeBlocksInText(hints))
+            bundledItems.forEach { sub ->
+                combined.addAll(detectExplicitTimeBlocksInText(sub.doseHint))
+                combined.addAll(detectExplicitTimeBlocksInText(sub.name))
+            }
+            val manualTimes = parsedReminderTimes()
+            if (targetPerDay > 1 && combined.size < targetPerDay && manualTimes.size > 1) {
+                manualTimes.forEach { (h, _) ->
+                    when {
+                        h < 12 -> combined.add(TimeOfDayBlock.MORNING)
+                        h < 18 -> if (targetPerDay >= 3) {
+                            combined.add(TimeOfDayBlock.POST_WORKOUT)
+                        } else {
+                            combined.add(TimeOfDayBlock.EVENING)
+                        }
+                        else -> combined.add(TimeOfDayBlock.EVENING)
+                    }
+                }
+            }
+        }
+
+        val ordered = TimeOfDayBlock.entries.filter { combined.contains(it) }
         return if (ordered.isEmpty()) listOf(TimeOfDayBlock.MORNING) else ordered
     }
 
@@ -788,6 +813,29 @@ data class SupplementItem(
     }
 
     companion object {
+        private val MORNING_TEXT_REGEX = Regex("""(?i)\b(?:rano|porann\w*|śniad\w*|sniad\w*)\b""")
+        private val POST_WORKOUT_TEXT_REGEX = Regex("""(?i)\b(?:po\s+trening\w*|po\s+tren\.?|przed\s+trening\w*|okołotrening\w*|okolotrening\w*)(?=\s|$|[•,/);-])""")
+        private val EVENING_TEXT_REGEX = Regex("""(?i)\b(?:wiecz[oó]r\w*|na\s+noc|przed\s+snem|do\s+kolacji|kolacj\w*)\b""")
+
+        /**
+         * Wykrywa jawne wzmianki o porach dnia (Rano / Po treningu / Wieczór) w opisach składników
+         * i dawek pakietu, używając bezpiecznych granic słów.
+         */
+        fun detectExplicitTimeBlocksInText(raw: String): Set<TimeOfDayBlock> {
+            if (raw.isBlank()) return emptySet()
+            val found = mutableSetOf<TimeOfDayBlock>()
+            if (MORNING_TEXT_REGEX.containsMatchIn(raw)) {
+                found.add(TimeOfDayBlock.MORNING)
+            }
+            if (POST_WORKOUT_TEXT_REGEX.containsMatchIn(raw)) {
+                found.add(TimeOfDayBlock.POST_WORKOUT)
+            }
+            if (EVENING_TEXT_REGEX.containsMatchIn(raw)) {
+                found.add(TimeOfDayBlock.EVENING)
+            }
+            return found
+        }
+
         fun inferDefaultTimeBlocks(
             id: String,
             name: String,

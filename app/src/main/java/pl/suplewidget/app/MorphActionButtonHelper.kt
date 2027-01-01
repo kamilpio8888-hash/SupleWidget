@@ -36,6 +36,23 @@ object MorphActionButtonHelper {
     /** Czysta reguła blokady wielokrotnego tapnięcia w trakcie trwającego morfingu. */
     fun canStartMorph(state: MorphButtonState): Boolean = state == MorphButtonState.IDLE
 
+    /**
+     * Wylicza docelową szerokość pigułki potwierdzenia („✓ Gotowe”) tak, aby nawet wąski przycisk
+     * (np. „Wyślij”) rozszerzył się do pełnej szerokości tekstu wraz z paddingiem bez ucinania do „✓ Got...”.
+     */
+    fun computeDoneTargetWidthPx(
+        originalWidthPx: Int,
+        circleSizePx: Int,
+        measuredTextWidthPx: Float,
+        horizontalPaddingPx: Int,
+        extraSafetyPx: Float
+    ): Int {
+        val requiredForText = kotlin.math.ceil(
+            (measuredTextWidthPx + horizontalPaddingPx + extraSafetyPx).toDouble()
+        ).toInt()
+        return maxOf(originalWidthPx, circleSizePx * 2, requiredForText)
+    }
+
     fun isMorphing(button: TextView): Boolean {
         val controller = button.getTag(CONTROLLER_TAG_KEY) as? MorphController ?: return false
         return !canStartMorph(controller.state)
@@ -77,6 +94,8 @@ object MorphActionButtonHelper {
         private val originalWidthPx: Int = button.width
         private val originalHeightPx: Int = button.height
         private val originalMinWidth: Int = button.minWidth
+        private val originalMinimumWidth: Int = button.minimumWidth
+        private val originalEllipsize = button.ellipsize
 
         private var activeAnimator: ValueAnimator? = null
         private var pendingRunnable: Runnable? = null
@@ -96,8 +115,25 @@ object MorphActionButtonHelper {
                 cornerRadius = 999f * d
             }
 
+            val circleSize = originalHeightPx.coerceAtLeast((34 * d).toInt()).coerceAtMost((48 * d).toInt())
+            val desiredLayoutW = android.text.Layout.getDesiredWidth(doneLabel, button.paint)
+            val measuredDoneText = maxOf(button.paint.measureText(doneLabel), desiredLayoutW)
+            val horizontalPad = maxOf(
+                button.paddingLeft + button.paddingRight,
+                button.compoundPaddingLeft + button.compoundPaddingRight
+            )
+            val doneTargetW = computeDoneTargetWidthPx(
+                originalWidthPx = originalWidthPx,
+                circleSizePx = circleSize,
+                measuredTextWidthPx = measuredDoneText,
+                horizontalPaddingPx = horizontalPad,
+                extraSafetyPx = 18f * d
+            )
+
             if (!UiMotionHelper.areAnimationsEnabled(button.context) || originalWidthPx <= 0 || originalHeightPx <= 0) {
                 state = MorphButtonState.HOLDING_DONE
+                button.ellipsize = null
+                setButtonWidth(doneTargetW)
                 button.text = doneLabel
                 button.setTextColor(p.onPrimaryButton)
                 button.background = doneDrawable
@@ -105,16 +141,9 @@ object MorphActionButtonHelper {
                 return
             }
 
-            val circleSize = originalHeightPx.coerceIn((34 * d).toInt(), (48 * d).toInt())
-            val measuredDoneText = button.paint.measureText(doneLabel)
-            val horizontalPad = button.paddingLeft + button.paddingRight
-            val doneTargetW = maxOf(
-                circleSize * 2,
-                (measuredDoneText + horizontalPad + 14f * d).roundToInt()
-            ).coerceAtMost(maxOf(originalWidthPx, (132 * d).toInt()))
-
             state = MorphButtonState.COLLAPSING
             button.minWidth = 0
+            button.minimumWidth = 0
             (button.layoutParams as? LinearLayout.LayoutParams)?.let { lp ->
                 if (lp.weight > 0f) {
                     lp.weight = 0f
@@ -174,6 +203,7 @@ object MorphActionButtonHelper {
             doneTextColor: Int
         ) {
             state = MorphButtonState.EXPANDING_DONE
+            button.ellipsize = null
             button.background = doneDrawable
             button.text = doneLabel
             button.setTextColor(doneTextColor and 0x00FFFFFF)
@@ -192,6 +222,7 @@ object MorphActionButtonHelper {
                 addListener(object : AnimatorListenerAdapter() {
                     override fun onAnimationEnd(animation: Animator) {
                         if (cleanedUp) return
+                        setButtonWidth(doneTargetW)
                         button.setTextColor(doneTextColor)
                         state = MorphButtonState.HOLDING_DONE
                         scheduleHoldAndRestore(animateRestore = true)
@@ -209,7 +240,7 @@ object MorphActionButtonHelper {
                     return@Runnable
                 }
                 state = MorphButtonState.RESTORING
-                val startW = button.width.coerceAtLeast(1)
+                val startW = button.width.coerceAtLeast(doneTargetWidthFallback())
                 activeAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
                     duration = RESTORE_DURATION_MS
                     interpolator = UiMotionHelper.EASE_OUT_EXPO
@@ -218,6 +249,7 @@ object MorphActionButtonHelper {
                         val curW = (startW + (originalWidthPx - startW) * t).roundToInt()
                         setButtonWidth(curW)
                         if (t > 0.55f && button.text != originalText) {
+                            button.ellipsize = originalEllipsize
                             button.text = originalText
                             button.background = originalBackground
                         }
@@ -237,6 +269,8 @@ object MorphActionButtonHelper {
             pendingRunnable = runnable
             button.postDelayed(runnable, holdMs)
         }
+
+        private fun doneTargetWidthFallback(): Int = maxOf(button.width, 1)
 
         private fun setButtonWidth(widthPx: Int) {
             val lp = button.layoutParams ?: return
@@ -258,6 +292,8 @@ object MorphActionButtonHelper {
             button.scaleX = 1f
             button.scaleY = 1f
             button.minWidth = originalMinWidth
+            button.minimumWidth = originalMinimumWidth
+            button.ellipsize = originalEllipsize
             button.text = originalText
             button.setTextColor(originalTextColor)
             button.background = originalBackground

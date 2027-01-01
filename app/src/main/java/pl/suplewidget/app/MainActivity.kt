@@ -639,7 +639,7 @@ class MainActivity : AppCompatActivity(), MainUiHost {
             if (repo.getSupplements().size >= SupplementRepository.MAX_SUPPLEMENTS) {
                 Toast.makeText(this, "Osiągnięto limit ${SupplementRepository.MAX_SUPPLEMENTS} suplementów", Toast.LENGTH_SHORT).show()
             } else {
-                showSupplementEditor(null)
+                showSupplementEditor(null, anchorView = it)
             }
         }
 
@@ -1345,7 +1345,8 @@ class MainActivity : AppCompatActivity(), MainUiHost {
         importBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
     }
 
-    override fun showSupplementEditor(existing: SupplementItem?) = supplementEditorSheet.show(existing)
+    override fun showSupplementEditor(existing: SupplementItem?, anchorView: View?) =
+        supplementEditorSheet.show(existing, anchorView)
 
     override fun showPinWidgetsSheet() = mainSheets.showPinWidgetsSheet()
 
@@ -1369,7 +1370,8 @@ class MainActivity : AppCompatActivity(), MainUiHost {
 
     override fun showResetLearnedTimesSheet() = settingsTabController.showResetLearnedTimesSheet()
 
-    override fun showBundleContentsDialog(item: SupplementItem) = mainSheets.showBundleContentsDialog(item)
+    override fun showBundleContentsDialog(item: SupplementItem, anchorView: View?) =
+        mainSheets.showBundleContentsDialog(item, anchorView)
 
     override fun showQuickStockRefillDialog(entry: StockDisplayEntry) = mainSheets.showQuickStockRefillDialog(entry)
 

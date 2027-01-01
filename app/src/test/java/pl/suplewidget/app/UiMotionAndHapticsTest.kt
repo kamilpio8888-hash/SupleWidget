@@ -570,4 +570,168 @@ class UiMotionAndHapticsTest {
         assertTrue(lines[2].startsWith("⊘ Omega-3 Gold") && lines[2].endsWith("(pominięto)"))
         assertEquals("+1 kolejne", lines[3])
     }
+
+    @Test
+    fun bundleTimeBlocksAndDoseSlotLabels_collectUniqueBlocksFromBundledItemsAndReminders() {
+        val vitaminsBundle = SupplementItem(
+            id = "vit",
+            name = "Witaminy",
+            icon = "capsule",
+            targetPerDay = 2,
+            // Domyslny pojedynczy blok z edytora, gdy pory dnia wynikaja ze skladnikow zestawu
+            timeBlocks = setOf(TimeOfDayBlock.MORNING),
+            bundledItems = listOf(
+                BundledSupplement(id = "s1", name = "Multivitamin", doseHint = "1 kaps. Rano"),
+                BundledSupplement(id = "s2", name = "Witamina D3", doseHint = "1 kaps."),
+                BundledSupplement(id = "s3", name = "Omega-3", doseHint = "Rano • Wieczór"),
+                BundledSupplement(id = "s4", name = "Magnez B6", doseHint = "2 tabl. przed snem")
+            )
+        )
+        assertEquals(
+            listOf(TimeOfDayBlock.MORNING, TimeOfDayBlock.EVENING),
+            vitaminsBundle.orderedTimeBlocks()
+        )
+        assertEquals("4 składniki • Rano/Wieczór ▾", DashboardCardsRenderer.formatBundleSummaryLine(vitaminsBundle))
+        assertEquals("Rano", DashboardCardsRenderer.resolveDoseBlockLabel(vitaminsBundle, 0))
+        assertEquals("Wieczór", DashboardCardsRenderer.resolveDoseBlockLabel(vitaminsBundle, 1))
+
+        val manualAfternoon = ResolvedReminder(
+            doseIndex = 1,
+            habitTime = java.time.LocalTime.of(15, 38),
+            triggerTime = java.time.LocalTime.of(15, 38),
+            source = ReminderSource.MANUAL,
+            sampleCount = 0
+        )
+        assertEquals(
+            "○ 2. Wieczór • 15:38",
+            DashboardCardsRenderer.formatVerticalDoseButtonLabel(
+                item = vitaminsBundle,
+                doseIndex = 1,
+                target = 2,
+                confirmed = false,
+                takenAt = null,
+                resolvedReminder = manualAfternoon
+            )
+        )
+
+        val reminderOnlyMulti = SupplementItem(
+            id = "rem_multi",
+            name = "Zestaw dzienny",
+            icon = "capsule",
+            targetPerDay = 2,
+            reminderTimes = "08:30, 15:38",
+            timeBlocks = setOf(TimeOfDayBlock.MORNING)
+        )
+        assertEquals(
+            listOf(TimeOfDayBlock.MORNING, TimeOfDayBlock.EVENING),
+            reminderOnlyMulti.orderedTimeBlocks()
+        )
+        assertEquals("Rano", DashboardCardsRenderer.resolveDoseBlockLabel(reminderOnlyMulti, 0))
+        assertEquals("Wieczór", DashboardCardsRenderer.resolveDoseBlockLabel(reminderOnlyMulti, 1))
+    }
+
+    @Test
+    fun conciseCardDoseFormatter_stripsRedundantDailyWordsWithoutBreakingUnits() {
+        assertEquals(
+            "1 porcja (5 g)",
+            DashboardCardsRenderer.formatConciseCardDoseText("1 porcja (5 g dziennie)")
+        )
+        assertEquals(
+            "1 kaps. (4000 IU)",
+            DashboardCardsRenderer.formatConciseCardDoseText("1 kaps. dziennie (4000 IU)")
+        )
+        assertEquals(
+            "1 porcja",
+            DashboardCardsRenderer.formatConciseCardDoseText("1 porcja (dziennie)")
+        )
+        assertEquals(
+            "2 tabl.",
+            DashboardCardsRenderer.formatConciseCardDoseText("2 tabl. na dobę")
+        )
+
+        val creatine = SupplementItem(
+            id = "cre",
+            name = "Kreatyna",
+            icon = "powder",
+            targetPerDay = 1,
+            timeBlocks = setOf(TimeOfDayBlock.EVENING),
+            bundledItems = listOf(
+                BundledSupplement(
+                    id = "c_sub",
+                    name = "WK DZIK Kreatyna",
+                    doseHint = "1 porcja (5 g dziennie)"
+                )
+            )
+        )
+        val cycleInfo = creatine.cyclePhaseOn(java.time.LocalDate.of(2027, 1, 1))
+        assertEquals(
+            "Wieczór • 1 porcja (5\u00A0g)",
+            DashboardCardsRenderer.formatSingleSupplementSubtitle(creatine, activeToday = true, cycleInfo = cycleInfo)
+        )
+    }
+
+    @Test
+    fun morphButtonDoneWidth_expandsNarrowSendButtonToFitFullDoneLabel() {
+        // Waski przycisk "Wyślij" (74px) rozszerza sie do pelnego wymiaru "✓ Gotowe" (np. 82 + 24 + 18 = 124px)
+        val expanded = MorphActionButtonHelper.computeDoneTargetWidthPx(
+            originalWidthPx = 74,
+            circleSizePx = 36,
+            measuredTextWidthPx = 81.4f,
+            horizontalPaddingPx = 24,
+            extraSafetyPx = 18f
+        )
+        assertEquals(124, expanded)
+        assertTrue(expanded > 74)
+
+        // Szeroki przycisk nie kurczy sie ponizej swojej oryginalnej szerokosci
+        val widePreserved = MorphActionButtonHelper.computeDoneTargetWidthPx(
+            originalWidthPx = 210,
+            circleSizePx = 40,
+            measuredTextWidthPx = 82f,
+            horizontalPaddingPx = 28,
+            extraSafetyPx = 18f
+        )
+        assertEquals(210, widePreserved)
+    }
+
+    @Test
+    fun anchoredDialogMotion_computesCenterOffsetClampedScaleAndDetachedFallback() {
+        val editIconRect = AnchoredDialogMotion.AnchorRect(left = 280, top = 420, width = 34, height = 34)
+        val modalCardRect = AnchoredDialogMotion.AnchorRect(left = 20, top = 180, width = 340, height = 520)
+
+        val params = AnchoredDialogMotion.computeTransformParams(editIconRect, modalCardRect)
+        // Srodek ikony: (297, 437), srodek karty: (190, 440) -> delta = (+107, -3)
+        assertEquals(107f, params.translationX, 0.01f)
+        assertEquals(-3f, params.translationY, 0.01f)
+        // Surowa skala (0.10, 0.065) zostaje bezpiecznie ograniczona do MIN_ANCHOR_SCALE (0.18f)
+        assertEquals(AnchoredDialogMotion.MIN_ANCHOR_SCALE, params.scaleX, 0.001f)
+        assertEquals(AnchoredDialogMotion.MIN_ANCHOR_SCALE, params.scaleY, 0.001f)
+
+        // Szeroki, niski element zrodlowy nie deformuje przesadnie proporcji karty
+        val thinWideAnchor = AnchoredDialogMotion.AnchorRect(left = 30, top = 300, width = 220, height = 22)
+        val thinParams = AnchoredDialogMotion.computeTransformParams(thinWideAnchor, modalCardRect)
+        assertTrue(thinParams.scaleX / thinParams.scaleY <= AnchoredDialogMotion.MAX_SCALE_ASPECT_RATIO + 0.001f)
+
+        // Gdy widok zrodlowy zostal odpiety (np. po Zapisz i przebudowie siatki), uzywamy zapamietanych wspolrzednych
+        val detachedRect = AnchoredDialogMotion.AnchorRect(left = 0, top = 0, width = 0, height = 0)
+        assertEquals(
+            editIconRect,
+            AnchoredDialogMotion.resolveActiveAnchorRect(liveAnchor = detachedRect, fallbackAnchor = editIconRect)
+        )
+        assertEquals(
+            editIconRect,
+            AnchoredDialogMotion.resolveActiveAnchorRect(liveAnchor = null, fallbackAnchor = editIconRect)
+        )
+
+        // Brak jakiegokolwiek punktu zakotwiczenia daje bezpieczny centralny fallback bez NaN/Infinity
+        val fallbackParams = AnchoredDialogMotion.computeTransformParams(null, modalCardRect)
+        assertEquals(0f, fallbackParams.translationX, 0.001f)
+        assertEquals(0f, fallbackParams.translationY, 0.001f)
+        assertEquals(0.90f, fallbackParams.scaleX, 0.001f)
+
+        // Karta osiaga pelna nieprzezroczystosc w pierwszych ~34% ruchu
+        assertEquals(0f, AnchoredDialogMotion.computeOpenCardAlpha(0f), 0.001f)
+        assertEquals(1f, AnchoredDialogMotion.computeOpenCardAlpha(AnchoredDialogMotion.CARD_FADE_IN_FRACTION), 0.001f)
+        assertEquals(1f, AnchoredDialogMotion.computeOpenCardAlpha(0.8f), 0.001f)
+    }
 }

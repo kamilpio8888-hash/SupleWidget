@@ -394,7 +394,7 @@ internal class DashboardCardsRenderer(
             setTextColor(themedColor("#E2E8F0"))
             setThemedBackgroundResource(R.drawable.bg_sheet_btn_secondary)
             setOnClickListener {
-                host.showSupplementEditor(null)
+                host.showSupplementEditor(null, anchorView = it)
             }
         })
 
@@ -596,7 +596,7 @@ internal class DashboardCardsRenderer(
             })
             setOnClickListener {
                 AppHaptics.perform(it, HapticEvent.SUBTLE_TICK)
-                host.showSupplementEditor(item)
+                host.showSupplementEditor(item, anchorView = it)
             }
         }
         topRow.addView(btnEdit)
@@ -619,7 +619,7 @@ internal class DashboardCardsRenderer(
             }
         })
 
-        // 3. Zwiezly podtytul: dla pakietu klikalna linia "4 składniki • Rano/Wieczór ▾" -> Bottom Sheet;
+        // 3. Zwiezly podtytul: dla pakietu klikalna linia "4 składniki • Rano/Wieczór ▾" -> okno rozwijane z kafelka;
         //    dla pojedynczego suplementu pora i dawka + maks. 1–2 linie nazwy produktu
         if (isMultiBundle) {
             card.addView(TextView(activity).apply {
@@ -635,7 +635,7 @@ internal class DashboardCardsRenderer(
                 ellipsize = TextUtils.TruncateAt.END
                 setOnClickListener {
                     AppHaptics.perform(it, HapticEvent.SUBTLE_TICK)
-                    host.showBundleContentsDialog(item)
+                    host.showBundleContentsDialog(item, anchorView = card)
                 }
             })
             if (!activeToday) {
@@ -1105,6 +1105,27 @@ internal class DashboardCardsRenderer(
             return "Dzień wolny"
         }
 
+        private val REDUNDANT_DAILY_WORD_REGEX = Regex(
+            """(?i)(?:^|\s+|(?<=[(\[]))(?:dziennie|na\s+dob[eę]|na\s+dzie[nń]|/\s*dzie[nń]|daily|per\s+day)(?=\s|$|[)\],•/;])"""
+        )
+        private val EMPTY_PARENS_REGEX = Regex("""\(\s*\)""")
+        private val SPACE_BEFORE_CLOSE_PAREN_REGEX = Regex("""\s+\)""")
+        private val MULTI_SPACE_REGEX = Regex("""\s{2,}""")
+
+        /**
+         * Skraca nadmiarowe dopiski typu „dziennie” / „na dobę” w wąskiej 2-kolumnowej karcie
+         * (np. „1 porcja (5 g dziennie)” -> „1 porcja (5 g)”), aby opis nie urywał się w pół słowa.
+         */
+        fun formatConciseCardDoseText(raw: String): String {
+            if (raw.isBlank()) return ""
+            var cleaned = LEADING_NON_TEXT_PREFIX_REGEX.replace(raw.trim(), "").trim().ifEmpty { raw.trim() }
+            cleaned = REDUNDANT_DAILY_WORD_REGEX.replace(cleaned, "")
+            cleaned = SPACE_BEFORE_CLOSE_PAREN_REGEX.replace(cleaned, ")")
+            cleaned = EMPTY_PARENS_REGEX.replace(cleaned, "")
+            cleaned = MULTI_SPACE_REGEX.replace(cleaned, " ").trim()
+            return cleaned
+        }
+
         fun formatSingleSupplementSubtitle(
             item: SupplementItem,
             activeToday: Boolean,
@@ -1121,7 +1142,9 @@ internal class DashboardCardsRenderer(
                 ?: rawHintFirst
                 ?: singleSub?.displayDose()
                 ?: if (item.targetPerDay > 1) "${item.targetPerDay} porcje" else "1 porcja"
-            val cleanDose = LEADING_NON_TEXT_PREFIX_REGEX.replace(rawDose, "").trim().ifEmpty { rawDose.trim() }
+            val cleanDose = formatConciseCardDoseText(rawDose).ifEmpty {
+                if (item.targetPerDay > 1) "${item.targetPerDay} porcje" else "1 porcja"
+            }
             val blockAlreadyInDose = blocks.any {
                 cleanDose.contains(it.label, ignoreCase = true) || cleanDose.contains(it.shortLabel, ignoreCase = true)
             }
@@ -1130,23 +1153,28 @@ internal class DashboardCardsRenderer(
         }
 
         fun resolveDoseBlockLabel(item: SupplementItem, doseIndex: Int): String {
+            val hintParts = item.hints.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+            if (hintParts.size >= 2 && doseIndex in hintParts.indices) {
+                val explicitAtHint = SupplementItem.detectExplicitTimeBlocksInText(hintParts[doseIndex])
+                if (explicitAtHint.size == 1) {
+                    return explicitAtHint.first().shortLabel
+                }
+            }
+
             val blocks = item.orderedTimeBlocks()
-            if (doseIndex in blocks.indices) {
+            if (blocks.size == 1) return blocks[0].shortLabel
+
+            val safeTarget = item.targetPerDay.coerceAtLeast(1)
+            if (safeTarget == blocks.size && doseIndex in blocks.indices) {
                 return blocks[doseIndex].shortLabel
             }
-            val hintAtIdx = item.hints.split(",")
-                .map { it.trim().lowercase() }
-                .getOrNull(doseIndex)
-                .orEmpty()
-            return when {
-                hintAtIdx.contains("wiecz") || hintAtIdx.contains("noc") || hintAtIdx.contains("snem") ->
-                    TimeOfDayBlock.EVENING.shortLabel
-                hintAtIdx.contains("tren") ->
-                    TimeOfDayBlock.POST_WORKOUT.shortLabel
-                hintAtIdx.contains("rano") || hintAtIdx.contains("śniad") || hintAtIdx.contains("sniad") ->
-                    TimeOfDayBlock.MORNING.shortLabel
-                else -> blocks.last().shortLabel
-            }
+            if (doseIndex <= 0) return blocks.first().shortLabel
+            if (doseIndex >= safeTarget - 1) return blocks.last().shortLabel
+
+            val matched = blocks.firstOrNull { block ->
+                item.expectedCountAfterBlock(block, safeTarget) > doseIndex
+            } ?: blocks.last()
+            return matched.shortLabel
         }
 
         /**
