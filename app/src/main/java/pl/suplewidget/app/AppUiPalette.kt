@@ -357,6 +357,44 @@ data class AppUiPalette(
             )
         }
 
+        /**
+         * Buduje zaokrąglony pasek postępu karty „Woda” z zawsze widocznym, stonowanym neutralnym torem
+         * (również przy 0% / 0 ml) dopasowanym do aktualnej palety (Jasny vs ciemne i sezonowe).
+         */
+        fun buildWaterProgressDrawable(
+            context: Context,
+            reached: Boolean,
+            palette: AppUiPalette = current
+        ): LayerDrawable {
+            val radius = context.resources.getDimension(R.dimen.radius_pill)
+            val trackColor = if (palette.isLight) 0xFFD5E3F0.toInt() else palette.seekTrackBg
+            val fillColor = when {
+                reached -> palette.primaryButtonBg
+                palette.isLight -> 0xFF0284C7.toInt()
+                else -> palette.accentBlue
+            }
+
+            val trackShape = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = radius
+                setColor(trackColor)
+            }
+            val fillShape = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = radius
+                setColor(fillColor)
+            }
+            val clipProgress = android.graphics.drawable.ClipDrawable(
+                fillShape,
+                android.view.Gravity.START,
+                android.graphics.drawable.ClipDrawable.HORIZONTAL
+            )
+            return LayerDrawable(arrayOf(trackShape, clipProgress)).apply {
+                setId(0, android.R.id.background)
+                setId(1, android.R.id.progress)
+            }
+        }
+
         private fun makeRounded(
             context: Context,
             fillColor: Int,

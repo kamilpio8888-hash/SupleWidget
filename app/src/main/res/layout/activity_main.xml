@@ -88,7 +88,7 @@
                         android:paddingTop="4dp"
                         android:paddingRight="10dp"
                         android:paddingBottom="4dp"
-                        android:text="v10.5 ✓"
+                        android:text="v10.6 ✓"
                         android:textColor="#68C9A6"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -352,12 +352,17 @@
                             android:textSize="10sp"
                             android:visibility="gone" />
 
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="0dp"
+                            android:layout_weight="0.6" />
+
                         <ProgressBar
                             android:id="@+id/pb_water_progress"
                             style="?android:attr/progressBarStyleHorizontal"
                             android:layout_width="match_parent"
-                            android:layout_height="5dp"
-                            android:layout_marginTop="12dp"
+                            android:layout_height="6dp"
+                            android:layout_marginTop="8dp"
                             android:max="100"
                             android:progress="0"
                             android:progressDrawable="@drawable/progress_fluid_cyan" />
@@ -365,12 +370,12 @@
                         <View
                             android:layout_width="match_parent"
                             android:layout_height="0dp"
-                            android:layout_weight="1" />
+                            android:layout_weight="0.6" />
 
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
+                            android:layout_marginTop="8dp"
                             android:gravity="center_vertical"
                             android:orientation="horizontal">
 

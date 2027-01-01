@@ -39,6 +39,7 @@ internal class HistoryTabController(
 
     fun populateLast7RingRow(container: LinearLayout, today: LocalDate, ringSizeDp: Int = 38) {
         container.removeAllViews()
+        container.isBaselineAligned = false
         val days = repo.getLast7Days(today)
         val d = activity.resources.displayMetrics.density
         val dotSize = (ringSizeDp * d).toInt()
@@ -46,20 +47,29 @@ internal class HistoryTabController(
         days.forEach { day ->
             val col = LinearLayout(activity).apply {
                 orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER
+                gravity = Gravity.CENTER_HORIZONTAL
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 setOnClickListener { showDayDetailsSheet(day.date) }
             }
 
             val tvDay = TextView(activity).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+                gravity = Gravity.CENTER_HORIZONTAL
+                textAlignment = View.TEXT_ALIGNMENT_CENTER
+                includeFontPadding = false
+                maxLines = 1
                 text = day.dayShort
                 textSize = 11f
-                setTypeface(null, if (day.isToday) Typeface.BOLD else Typeface.NORMAL)
+                applyDisplayHeading(bold = day.isToday)
                 setTextColor(if (day.isToday) themedColor("#F8FAFC") else themedColor("#94A3B8"))
             }
 
             val ringView = ImageView(activity).apply {
                 layoutParams = LinearLayout.LayoutParams(dotSize, dotSize).apply {
+                    gravity = Gravity.CENTER_HORIZONTAL
                     topMargin = (6 * d).toInt()
                 }
                 scaleType = ImageView.ScaleType.FIT_CENTER

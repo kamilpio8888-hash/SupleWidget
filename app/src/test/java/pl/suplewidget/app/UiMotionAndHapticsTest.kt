@@ -319,7 +319,7 @@ class UiMotionAndHapticsTest {
     }
 
     @Test
-    fun adaptiveBentoLayout_givesFullWidthToComplexBundlesAndPairsShortSingles() {
+    fun twoColumnBentoLayout_pairsAllCardsInTwoColumnsRespectingWidgetSlotBoundary() {
         val bundle4 = SupplementItem(
             id = "b1",
             name = "Witaminy",
@@ -334,26 +334,204 @@ class UiMotionAndHapticsTest {
         )
         val short1 = SupplementItem(id = "c1", name = "Kreatyna", icon = "powder", targetPerDay = 1)
         val short2 = SupplementItem(id = "c2", name = "Magnez", icon = "pill", targetPerDay = 1)
-        val short3 = SupplementItem(id = "c3", name = "Witamina D3", icon = "drop", targetPerDay = 1)
-        val short4 = SupplementItem(id = "c4", name = "Omega-3", icon = "omega", targetPerDay = 1)
         val longName = SupplementItem(id = "l1", name = "Kompleks Elektrolitów B", icon = "powder", targetPerDay = 1)
+        val short4 = SupplementItem(id = "c4", name = "Omega-3", icon = "omega", targetPerDay = 1)
 
-        assertTrue(DashboardCardsRenderer.shouldRenderCardFullWidth(bundle4))
-        assertTrue(DashboardCardsRenderer.shouldRenderCardFullWidth(longName))
-        assertFalse(DashboardCardsRenderer.shouldRenderCardFullWidth(short1))
-        assertFalse(DashboardCardsRenderer.shouldRenderCardFullWidth(short2))
-
-        // Granica slotow widgetu (0..3) nie moze mieszac sie ze slotem 4+ w jednym wierszu
         val rows = DashboardCardsRenderer.groupSupplementsIntoRows(
-            listOf(bundle4, short1, short2, short3, short4),
+            listOf(bundle4, short1, short2, longName, short4),
             widgetSlotLimit = 4
         )
-        assertEquals(4, rows.size)
-        assertEquals(listOf("b1"), rows[0].map { it.value.id })
-        assertEquals(listOf("c1", "c2"), rows[1].map { it.value.id })
-        assertEquals(listOf("c3"), rows[2].map { it.value.id })
-        assertEquals(listOf("c4"), rows[3].map { it.value.id })
-        assertEquals(4, rows[3].first().index)
+        assertEquals(3, rows.size)
+        assertEquals(listOf("b1", "c1"), rows[0].map { it.value.id })
+        assertEquals(listOf("c2", "l1"), rows[1].map { it.value.id })
+        assertEquals(listOf("c4"), rows[2].map { it.value.id })
+        assertEquals(4, rows[2].first().index)
+
+        // Przy nieparzystym limicie granica slotow widgetu nadal nie miesza sie w jednym wierszu
+        val oddBoundaryRows = DashboardCardsRenderer.groupSupplementsIntoRows(
+            listOf(bundle4, short1, short2, longName),
+            widgetSlotLimit = 3
+        )
+        assertEquals(3, oddBoundaryRows.size)
+        assertEquals(listOf("b1", "c1"), oddBoundaryRows[0].map { it.value.id })
+        assertEquals(listOf("c2"), oddBoundaryRows[1].map { it.value.id })
+        assertEquals(listOf("l1"), oddBoundaryRows[2].map { it.value.id })
+    }
+
+    @Test
+    fun bundleSummaryLine_formatsPolishPluralsAndOrderedTimeBlocks() {
+        assertEquals("1 składnik", DashboardCardsRenderer.formatPolishIngredientsCount(1))
+        assertEquals("2 składniki", DashboardCardsRenderer.formatPolishIngredientsCount(2))
+        assertEquals("4 składniki", DashboardCardsRenderer.formatPolishIngredientsCount(4))
+        assertEquals("5 składników", DashboardCardsRenderer.formatPolishIngredientsCount(5))
+        assertEquals("12 składników", DashboardCardsRenderer.formatPolishIngredientsCount(12))
+        assertEquals("22 składniki", DashboardCardsRenderer.formatPolishIngredientsCount(22))
+
+        val bundle4 = SupplementItem(
+            id = "vit",
+            name = "Witaminy",
+            icon = "capsule",
+            targetPerDay = 2,
+            timeBlocks = setOf(TimeOfDayBlock.EVENING, TimeOfDayBlock.MORNING),
+            bundledItems = listOf(
+                BundledSupplement(id = "s1", name = "Multivitamin"),
+                BundledSupplement(id = "s2", name = "Witamina D3"),
+                BundledSupplement(id = "s3", name = "Omega-3"),
+                BundledSupplement(id = "s4", name = "Testoxx")
+            )
+        )
+        assertEquals("4 składniki • Rano/Wieczór ▾", DashboardCardsRenderer.formatBundleSummaryLine(bundle4))
+
+        val bundle5 = bundle4.copy(
+            timeBlocks = setOf(TimeOfDayBlock.MORNING, TimeOfDayBlock.POST_WORKOUT, TimeOfDayBlock.EVENING),
+            bundledItems = bundle4.bundledItems + BundledSupplement(id = "s5", name = "Magnez")
+        )
+        assertEquals("5 składników • Rano/Po tren./Wieczór ▾", DashboardCardsRenderer.formatBundleSummaryLine(bundle5))
+    }
+
+    @Test
+    fun compactLowStockPill_selectsLowestCriticalStockAcrossParentAndBundledSubs() {
+        val healthyBundle = SupplementItem(
+            id = "b_ok",
+            name = "Witaminy",
+            icon = "capsule",
+            targetPerDay = 1,
+            lowStockDays = 7,
+            bundledItems = listOf(
+                BundledSupplement(id = "s1", name = "Witamina D3", stockEnabled = true, stockRemaining = 45),
+                BundledSupplement(id = "s2", name = "Omega-3", stockEnabled = false, stockRemaining = 2)
+            )
+        )
+        org.junit.Assert.assertNull(DashboardCardsRenderer.resolveLowestCriticalStock(healthyBundle))
+        org.junit.Assert.assertNull(DashboardCardsRenderer.formatCompactLowStockPill(healthyBundle))
+
+        val oneCriticalBundle = SupplementItem(
+            id = "b_24",
+            name = "Witaminy",
+            icon = "capsule",
+            targetPerDay = 1,
+            lowStockDays = 7,
+            bundledItems = listOf(
+                BundledSupplement(id = "s1", name = "Multivitamin", stockEnabled = true, stockRemaining = 50, unitsPerIntake = 1),
+                BundledSupplement(id = "s2", name = "Trec Testoxx ziołowy booster", stockEnabled = true, stockRemaining = 24, unitsPerIntake = 4, stockUnit = "kaps.")
+            )
+        )
+        assertEquals(24, DashboardCardsRenderer.resolveLowestCriticalStock(oneCriticalBundle))
+        assertEquals("Zapas: 24 szt.", DashboardCardsRenderer.formatCompactLowStockPill(oneCriticalBundle))
+
+        val multiCriticalBundle = oneCriticalBundle.copy(
+            bundledItems = oneCriticalBundle.bundledItems + BundledSupplement(
+                id = "s3",
+                name = "Magnez B6",
+                stockEnabled = true,
+                stockRemaining = 9,
+                unitsPerIntake = 2,
+                stockUnit = "tabl."
+            )
+        )
+        assertEquals(9, DashboardCardsRenderer.resolveLowestCriticalStock(multiCriticalBundle))
+        assertEquals("Zapas: 9 szt.", DashboardCardsRenderer.formatCompactLowStockPill(multiCriticalBundle))
+        assertEquals("s3", multiCriticalBundle.lowStockBundledItem()?.id)
+
+        val singleLow = SupplementItem(
+            id = "c1",
+            name = "Kreatyna",
+            icon = "powder",
+            targetPerDay = 1,
+            lowStockDays = 7,
+            stockEnabled = true,
+            stockRemaining = 6,
+            stockUnit = "porcji"
+        )
+        assertEquals("Zapas: 6 szt.", DashboardCardsRenderer.formatCompactLowStockPill(singleLow))
+    }
+
+    @Test
+    fun verticalDoseButtonLabel_formatsPendingLearnedManualAndConfirmedTimes() {
+        val vitamins = SupplementItem(
+            id = "vit",
+            name = "Witaminy",
+            icon = "capsule",
+            targetPerDay = 2,
+            timeBlocks = setOf(TimeOfDayBlock.MORNING, TimeOfDayBlock.EVENING)
+        )
+        val learnedMorning = ResolvedReminder(
+            doseIndex = 0,
+            habitTime = java.time.LocalTime.of(9, 47),
+            triggerTime = java.time.LocalTime.of(10, 17),
+            source = ReminderSource.LEARNED_WEEKDAY,
+            sampleCount = 6
+        )
+        assertEquals(
+            "○ 1. Rano • ~09:47",
+            DashboardCardsRenderer.formatVerticalDoseButtonLabel(
+                item = vitamins,
+                doseIndex = 0,
+                target = 2,
+                confirmed = false,
+                takenAt = null,
+                resolvedReminder = learnedMorning
+            )
+        )
+        assertEquals(
+            "○ 2. Wieczór",
+            DashboardCardsRenderer.formatVerticalDoseButtonLabel(
+                item = vitamins,
+                doseIndex = 1,
+                target = 2,
+                confirmed = false,
+                takenAt = null,
+                resolvedReminder = null
+            )
+        )
+        assertEquals(
+            "✓ 1. 14:21",
+            DashboardCardsRenderer.formatVerticalDoseButtonLabel(
+                item = vitamins,
+                doseIndex = 0,
+                target = 2,
+                confirmed = true,
+                takenAt = "14:21",
+                resolvedReminder = null
+            )
+        )
+
+        val creatine = SupplementItem(
+            id = "cre",
+            name = "Kreatyna",
+            icon = "powder",
+            targetPerDay = 1,
+            timeBlocks = setOf(TimeOfDayBlock.EVENING)
+        )
+        val learnedEvening = ResolvedReminder(
+            doseIndex = 0,
+            habitTime = java.time.LocalTime.of(20, 12),
+            triggerTime = java.time.LocalTime.of(20, 42),
+            source = ReminderSource.LEARNED_OVERALL,
+            sampleCount = 5
+        )
+        assertEquals(
+            "○ 1. Wieczór • ~20:12",
+            DashboardCardsRenderer.formatVerticalDoseButtonLabel(
+                item = creatine,
+                doseIndex = 0,
+                target = 1,
+                confirmed = false,
+                takenAt = null,
+                resolvedReminder = learnedEvening
+            )
+        )
+        assertEquals(
+            "✓ 14:28",
+            DashboardCardsRenderer.formatVerticalDoseButtonLabel(
+                item = creatine,
+                doseIndex = 0,
+                target = 1,
+                confirmed = true,
+                takenAt = "14:28",
+                resolvedReminder = null
+            )
+        )
     }
 
     @Test

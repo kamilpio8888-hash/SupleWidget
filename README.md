@@ -1,6 +1,12 @@
-# SupleWidget 10.5 — Czysta Typografia, Zwarte Karty i Matowy Kontrast
+# SupleWidget 10.6 — Czysta Siatka 2-Kolumnowa, Pionowe Dawki i Dopracowany Pulpit
 
 Nowoczesna aplikacja do śledzenia suplementacji z inteligentnie skalowanymi widgetami (4×2 i 4×1), cyklowaniem, sumowaniem składników, szybkim licznikiem wody i podświetlaniem krawędziowym (*OLED Edge Lighting*).
+
+## Co nowego w v10.6
+- **Dwukolumnowa siatka kart o równej wysokości (`DashboardCardsRenderer`):** przywrócono przejrzysty układ 2-kolumnowy kart suplementów na Pulpicie (z zachowaniem przeciągania *drag & drop* dla widgetu i granicy slotów `1–4`), wymuszono równą wysokość par w wierszu oraz przypięto blok przycisków dawek elastycznym spacerem do samego dołu każdego kafelka.
+- **Czysty górny wiersz i zwięzły podgląd pakietu w Bottom Sheecie:** górny pasek kafelka zawiera wyłącznie ikonę suplementu (`30 dp`), opcjonalną pigułkę `● TERAZ` i przycisk edycji (`34 dp`, wektor `ic_ui_edit` bez spadania do drugiego wiersza); pod tytułem pakietu widnieje jedna klikalna linia podsumowania (np. `4 składniki • Rano/Wieczór ▾`) otwierająca odświeżany na żywo Bottom Sheet ze wszystkimi składnikami, zapasami i akcjami (bez rozpychania 2-kolumnowej siatki).
+- **Kompaktowy wskaźnik niskiego zapasu i pełnoszerokościowe pionowe przyciski dawek:** zastąpiono ucinane komunikaty o brakach jednoliniową pigułką `Zapas: X szt.` (`ic_ui_package`, najniższy krytyczny zapas z suplementu lub pakietu) płynnie przewijającą Pulpit do sekcji „Zapasy w opakowaniach”, a na dole kafelków wprowadzono wygodne pionowe przyciski poszczególnych dawek (`min. 42 dp`, bezpośrednie odhaczanie i cofanie z wyuczonymi godzinami `~HH:MM` oraz rzeczywistym czasem wzięcia `✓ 1. 14:21`).
+- **Idealne wyśrodkowanie „Ostatnie 7 dni” i widoczny tor paska w karcie „Woda”:** wyśrodkowano etykiety dni tygodnia (`So`–`Pt`) centralnie nad kółkami `DayProgressRingRenderer` (z zachowaniem znaczników `✓` i licznika w dzisiejszym kółku) oraz wprowadzono zawsze widoczny, zaokrąglony tor paska postępu (`6 dp`, neutralny kolor z `AppUiPalette` z zachowaniem wymiarów `Drawable` przy `0%` / `0 ml`).
 
 ## Co nowego w v10.5
 - **Usunięcie fontu monospace (wyłącznie czysta typografia bezszeryfowa + `tnum`):** usunięto pliki `jetbrains_mono_*.ttf` z `res/font/` oraz wszystkie użycia monospace z ekranów, przycisków, badge’y (`v10.5`, `4 w 1`, `Rekord`, `Miesiąc`, `Cel 2500 ml`, `+250 ml`, alerty zapasów) i `OdometerPercentView`; zostawiono fizyczne pliki `Plus Jakarta Sans` (`res/font/plus_jakarta_sans_*.ttf`) dla nagłówków oraz czystą systemową czcionkę `sans-serif-medium` z `fontFeatureSettings="tnum"` dla równych szerokości cyfr.

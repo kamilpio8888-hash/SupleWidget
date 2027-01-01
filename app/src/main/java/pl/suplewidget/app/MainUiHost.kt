@@ -35,6 +35,7 @@ internal interface MainUiHost {
     fun renderWaterTrackerCard(today: LocalDate)
     fun renderSettingsTab()
     fun populateLast7RingRow(container: LinearLayout, today: LocalDate)
+    fun scrollToStockPanel()
 
     fun ensureNotificationPermissionIfNeeded()
     fun maybePromptNotificationPermissionAfterFirstSupplement()

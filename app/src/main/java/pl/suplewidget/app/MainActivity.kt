@@ -1278,11 +1278,18 @@ class MainActivity : AppCompatActivity(), MainUiHost {
         tvWaterBadge.text = if (reached) "✓ $ml ml" else "$ml ml"
         tvWaterBadge.setTextColor(if (reached) p.accentEmerald else p.textPrimary)
 
+        val waterDrawable = AppUiPalette.buildWaterProgressDrawable(this, reached, p)
+        val availW = pbWaterProgress.width - pbWaterProgress.paddingLeft - pbWaterProgress.paddingRight
+        val availH = pbWaterProgress.height - pbWaterProgress.paddingTop - pbWaterProgress.paddingBottom
+        if (availW > 0 && availH > 0) {
+            waterDrawable.setBounds(0, 0, availW, availH)
+        }
+        waterDrawable.level = (pct * 100).coerceIn(0, 10_000)
+        pbWaterProgress.max = 100
+        pbWaterProgress.progressDrawable = waterDrawable
+        pbWaterProgress.progress = 0
         pbWaterProgress.progress = pct
-        pbWaterProgress.progressDrawable = ContextCompat.getDrawable(
-            this,
-            if (reached) R.drawable.progress_fluid_emerald else R.drawable.progress_fluid_cyan
-        )
+        pbWaterProgress.invalidate()
 
         btnWaterAddStep.text = "+$step ml"
         btnWaterMinus.alpha = if (ml > 0) 1f else 0.4f
@@ -1297,6 +1304,37 @@ class MainActivity : AppCompatActivity(), MainUiHost {
 
     override fun populateLast7RingRow(container: LinearLayout, today: LocalDate) =
         historyTabController.populateLast7RingRow(container, today)
+
+    override fun scrollToStockPanel() {
+        if (activeTab != AppTab.HOME) {
+            selectTab(AppTab.HOME)
+        }
+        mainScrollView.post {
+            val targetView = if (panelStockCard.visibility == View.VISIBLE) panelStockCard else tvStockEmptyHint
+            if (targetView.visibility == View.VISIBLE) {
+                val d = resources.displayMetrics.density
+                val targetY = (targetView.top - (12 * d).toInt()).coerceAtLeast(0)
+                mainScrollView.smoothScrollTo(0, targetY)
+                if (targetView === panelStockCard && UiMotionHelper.areAnimationsEnabled(this)) {
+                    panelStockCard.animate().cancel()
+                    panelStockCard.animate()
+                        .scaleX(1.015f)
+                        .scaleY(1.015f)
+                        .setDuration(120L)
+                        .setInterpolator(UiMotionHelper.EASE_OUT_EXPO)
+                        .withEndAction {
+                            panelStockCard.animate()
+                                .scaleX(1f)
+                                .scaleY(1f)
+                                .setDuration(220L)
+                                .setInterpolator(UiMotionHelper.EASE_SPRING_SOFT)
+                                .start()
+                        }
+                        .start()
+                }
+            }
+        }
+    }
 
     override fun launchExportBackup(suggestedFilename: String, onSuccess: (() -> Unit)?) {
         pendingExportSuccessCallback = onSuccess

@@ -426,7 +426,9 @@ data class SupplementItem(
 
     fun lowStockBundledItem(): BundledSupplement? {
         val dailyNeed = targetPerDay.coerceAtLeast(1)
-        return bundledItems.firstOrNull { it.isLowStock(dailyNeed, lowStockDays) }
+        return bundledItems
+            .filter { it.isLowStock(dailyNeed, lowStockDays) }
+            .minByOrNull { it.stockRemaining }
     }
 
     fun lowStockSummary(): String? {

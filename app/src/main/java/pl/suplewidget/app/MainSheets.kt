@@ -553,11 +553,6 @@ internal class MainSheets(
     fun showBundleContentsDialog(item: SupplementItem) {
         val d = activity.resources.displayMetrics.density
         val today = LocalDate.now()
-        val freshItem = repo.getSupplementById(item.id) ?: item
-        val count = repo.getCount(freshItem.id, today)
-        val target = repo.getTargetForDate(freshItem, today)
-        val isDone = count >= target
-        val subStatuses = repo.getBundledSubStatuses(freshItem, today)
         var dialogRef: BottomSheetDialog? = null
 
         val root = LinearLayout(activity).apply {
@@ -565,191 +560,255 @@ internal class MainSheets(
             setPadding((16 * d).toInt(), (2 * d).toInt(), (16 * d).toInt(), (8 * d).toInt())
         }
 
-        root.addView(TextView(activity).apply {
-            text = if (isDone) {
-                "✓ Zestaw „${freshItem.name}” jest dziś zaliczony. Możesz poniżej zmienić status pojedynczego składnika."
-            } else {
-                "Zalicz cały zestaw 1 kliknięciem albo odhacz / pomiń wybrane pozycje (np. gdy konkretny składnik się skończył):"
-            }
-            textSize = 11.5f
-            setTextColor(if (isDone) themedColor("#34D399") else themedColor("#CBD5E1"))
-        })
+        fun rebuildBody() {
+            root.removeAllViews()
+            val freshItem = repo.getSupplementById(item.id) ?: item
+            val count = repo.getCount(freshItem.id, today)
+            val target = repo.getTargetForDate(freshItem, today)
+            val isDone = count >= target
+            val subStatuses = repo.getBundledSubStatuses(freshItem, today)
 
-        freshItem.bundledItems.forEach { sub ->
-            val st = subStatuses[sub.id] ?: BundledSubStatus.PENDING
-            val subCard = LinearLayout(activity).apply {
-                orientation = LinearLayout.VERTICAL
-                setThemedBackgroundResource(
-                    when (st) {
-                        BundledSubStatus.TAKEN -> R.drawable.bg_group_chip_done
-                        BundledSubStatus.SKIPPED -> R.drawable.bg_fluid_glass_panel
-                        BundledSubStatus.PENDING -> R.drawable.bg_fluid_glass_panel
-                    }
-                )
-                setPadding((11 * d).toInt(), (8 * d).toInt(), (11 * d).toInt(), (8 * d).toInt())
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = (7 * d).toInt() }
-            }
-            val subIconKey = BarcodeProductLookup.inferIcon("${sub.name} ${sub.ingredientsNote}", sub.stockUnit)
-            val subHeaderRow = LinearLayout(activity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-            }
-            subHeaderRow.addView(ImageView(activity).apply {
-                layoutParams = LinearLayout.LayoutParams((22 * d).toInt(), (22 * d).toInt()).apply {
-                    marginEnd = (7 * d).toInt()
-                }
-                setImageResource(SupplementIcons.drawableForIcon(subIconKey))
-            })
-            subHeaderRow.addView(TextView(activity).apply {
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                val statusPrefix = when (st) {
-                    BundledSubStatus.TAKEN -> "✓ "
-                    BundledSubStatus.SKIPPED -> "⊘ "
-                    BundledSubStatus.PENDING -> ""
-                }
-                text = "$statusPrefix${sub.name}"
-                textSize = 13f
-                setTypeface(null, Typeface.BOLD)
-                setTextColor(
-                    when (st) {
-                        BundledSubStatus.TAKEN -> themedColor("#A7F3D0")
-                        BundledSubStatus.SKIPPED -> themedColor("#94A3B8")
-                        BundledSubStatus.PENDING -> themedColor("#F8FAFC")
-                    }
-                )
-            })
-            subCard.addView(subHeaderRow)
-            subCard.addView(TextView(activity).apply {
-                val unitNote = if (sub.effectiveUnitsPerIntake() > 1) " (−${sub.effectiveUnitsPerIntake()} z zapasu)" else ""
-                text = if (st == BundledSubStatus.SKIPPED) {
-                    "Pominięto dziś (zapas bez zmian)"
+            root.addView(TextView(activity).apply {
+                text = if (isDone) {
+                    "✓ Zestaw „${freshItem.name}” jest dziś zaliczony ($count/$target). Możesz poniżej zmienić status pojedynczego składnika."
                 } else {
-                    "Dawka: ${sub.displayDose()}$unitNote"
+                    "Zalicz cały zestaw jednym kliknięciem albo odhacz / pomiń wybrane pozycje (np. gdy konkretny składnik się skończył):"
                 }
                 textSize = 11.5f
-                gravity = Gravity.CENTER_VERTICAL
-                setTypeface(null, Typeface.BOLD)
-                setTextColor(if (st == BundledSubStatus.SKIPPED) themedColor("#FDE68A") else themedColor("#7DD3FC"))
-                if (st != BundledSubStatus.SKIPPED) {
-                    SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_pill, "#7DD3FC", sizeDp = 13, paddingDp = 5)
-                }
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = (3 * d).toInt() }
+                setTextColor(if (isDone) themedColor("#68C9A6") else themedColor("#CBD5E1"))
             })
-            val details = mutableListOf<String>()
-            if (sub.stockEnabled) {
-                val cap = maxOf(sub.stockCapacity, sub.stockRemaining, 1)
-                val lowFlag = if (sub.isLowStock(freshItem.targetPerDay, freshItem.lowStockDays)) "Kończy się: " else "Zapas: "
-                details.add("$lowFlag${sub.stockRemaining}/$cap ${sub.stockUnit}")
-            }
-            val tags = SupplementInteractionEngine.detectTagsForSubItem(sub)
-            if (tags.isNotEmpty()) {
-                details.add("Skład: " + tags.take(3).joinToString(", ") { it.displayName })
-            }
-            if (details.isNotEmpty()) {
-                subCard.addView(TextView(activity).apply {
-                    text = details.joinToString(" • ")
-                    textSize = 11f
-                    setTextColor(
-                        if (sub.isLowStock(freshItem.targetPerDay, freshItem.lowStockDays)) {
-                            themedColor("#FBBF24")
-                        } else {
-                            themedColor("#94A3B8")
+
+            freshItem.bundledItems.forEach { sub ->
+                val st = subStatuses[sub.id] ?: BundledSubStatus.PENDING
+                val isSubLow = sub.isLowStock(freshItem.targetPerDay, freshItem.lowStockDays)
+                val subIconKey = BarcodeProductLookup.inferIcon("${sub.name} ${sub.ingredientsNote}", sub.stockUnit)
+
+                val subCard = LinearLayout(activity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setThemedBackgroundResource(
+                        when (st) {
+                            BundledSubStatus.TAKEN -> R.drawable.bg_group_chip_done
+                            BundledSubStatus.SKIPPED -> R.drawable.bg_fluid_glass_panel
+                            BundledSubStatus.PENDING -> R.drawable.bg_fluid_glass_panel
                         }
                     )
+                    setPadding((11 * d).toInt(), (9 * d).toInt(), (11 * d).toInt(), (9 * d).toInt())
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { topMargin = (7 * d).toInt() }
+                }
+
+                val subHeaderRow = LinearLayout(activity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                subHeaderRow.addView(ImageView(activity).apply {
+                    layoutParams = LinearLayout.LayoutParams((22 * d).toInt(), (22 * d).toInt()).apply {
+                        marginEnd = (8 * d).toInt()
+                    }
+                    setImageResource(SupplementIcons.drawableForIcon(subIconKey))
+                })
+                subHeaderRow.addView(TextView(activity).apply {
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                    val statusPrefix = when (st) {
+                        BundledSubStatus.TAKEN -> "✓ "
+                        BundledSubStatus.SKIPPED -> "⊘ "
+                        BundledSubStatus.PENDING -> ""
+                    }
+                    text = "$statusPrefix${sub.name}"
+                    textSize = 13f
+                    applyDisplayHeading(bold = true)
+                    setTextColor(
+                        when (st) {
+                            BundledSubStatus.TAKEN -> themedColor("#A7F3D0")
+                            BundledSubStatus.SKIPPED -> themedColor("#94A3B8")
+                            BundledSubStatus.PENDING -> themedColor("#F8FAFC")
+                        }
+                    )
+                })
+                subCard.addView(subHeaderRow)
+
+                subCard.addView(TextView(activity).apply {
+                    val unitNote = if (sub.effectiveUnitsPerIntake() > 1) " (−${sub.effectiveUnitsPerIntake()} z zapasu)" else ""
+                    text = if (st == BundledSubStatus.SKIPPED) {
+                        "Pominięto dziś (zapas bez zmian)"
+                    } else {
+                        "Dawka: ${sub.displayDose()}$unitNote"
+                    }
+                    textSize = 11.5f
+                    gravity = Gravity.CENTER_VERTICAL
+                    applyTabularNumbers(bold = true)
+                    setTextColor(if (st == BundledSubStatus.SKIPPED) themedColor("#FDE68A") else themedColor("#7DD3FC"))
+                    if (st != BundledSubStatus.SKIPPED) {
+                        SupleSheetUi.setCompoundIconStart(this, R.drawable.ic_ui_pill, "#7DD3FC", sizeDp = 13, paddingDp = 5)
+                    }
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
                     ).apply { topMargin = (3 * d).toInt() }
                 })
+
+                if (sub.stockEnabled) {
+                    val cap = maxOf(sub.stockCapacity, sub.stockRemaining, 1)
+                    val stockPrefix = if (isSubLow) "Kończy się: " else "Zapas: "
+                    subCard.addView(TextView(activity).apply {
+                        text = "$stockPrefix${sub.stockRemaining}/$cap ${sub.stockUnit} • Uzupełnij ›"
+                        textSize = 11f
+                        gravity = Gravity.CENTER_VERTICAL
+                        applyTabularNumbers(bold = isSubLow)
+                        setTextColor(if (isSubLow) themedColor("#FBBF24") else themedColor("#94A3B8"))
+                        SupleSheetUi.setCompoundIconStart(
+                            this,
+                            R.drawable.ic_ui_package,
+                            if (isSubLow) "#FBBF24" else "#94A3B8",
+                            sizeDp = 12,
+                            paddingDp = 4
+                        )
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { topMargin = (4 * d).toInt() }
+                        setOnClickListener {
+                            AppHaptics.perform(it, HapticEvent.SUBTLE_TICK)
+                            dialogRef?.dismiss()
+                            host.showQuickStockRefillDialog(
+                                StockDisplayEntry(
+                                    parentItem = freshItem,
+                                    bundledSubId = sub.id,
+                                    label = formatStockEntryLabel(sub.name, freshItem.name),
+                                    icon = subIconKey,
+                                    remaining = sub.stockRemaining,
+                                    capacity = cap,
+                                    unit = sub.stockUnit,
+                                    isLow = isSubLow,
+                                    percent = sub.stockPercent()
+                                )
+                            )
+                        }
+                    })
+                }
+
+                val tags = SupplementInteractionEngine.detectTagsForSubItem(sub)
+                if (tags.isNotEmpty()) {
+                    subCard.addView(TextView(activity).apply {
+                        text = "Skład: " + tags.take(3).joinToString(", ") { it.displayName }
+                        textSize = 10.5f
+                        setTextColor(themedColor("#94A3B8"))
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { topMargin = (3 * d).toInt() }
+                    })
+                }
+
+                // Przyciski pojedynczej pozycji: Wziete / Pomin (odswiezane na zywo bez migniecia arkusza)
+                val subActRow = LinearLayout(activity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { topMargin = (7 * d).toInt() }
+                }
+                subActRow.addView(AppCompatButton(activity).apply {
+                    layoutParams = LinearLayout.LayoutParams(0, (34 * d).toInt(), 1f).apply {
+                        marginEnd = (5 * d).toInt()
+                    }
+                    text = if (st == BundledSubStatus.TAKEN) "✓ Wzięte" else "Odhacz"
+                    textSize = 11f
+                    isAllCaps = false
+                    applyDisplayHeading(bold = true)
+                    setTextColor(if (st == BundledSubStatus.TAKEN) themedColor("#041614") else themedColor("#E2E8F0"))
+                    setThemedBackgroundResource(if (st == BundledSubStatus.TAKEN) R.drawable.bg_sheet_btn_primary else R.drawable.bg_sheet_btn_secondary)
+                    setOnClickListener {
+                        val nextSt = if (st == BundledSubStatus.TAKEN) BundledSubStatus.PENDING else BundledSubStatus.TAKEN
+                        repo.setBundledSubStatus(freshItem.id, sub.id, nextSt, today)
+                        AppHaptics.perform(
+                            it,
+                            if (nextSt == BundledSubStatus.TAKEN) HapticEvent.DOSE_CHECK else HapticEvent.SUBTLE_TICK
+                        )
+                        if (repo.getCount(freshItem.id, today) >= target) {
+                            NotificationHelper.cancelAllForSupplement(activity, freshItem.id)
+                        }
+                        AlarmScheduler.scheduleAll(activity)
+                        host.refreshAll()
+                        rebuildBody()
+                    }
+                })
+                subActRow.addView(AppCompatButton(activity).apply {
+                    layoutParams = LinearLayout.LayoutParams(0, (34 * d).toInt(), 1f).apply {
+                        marginStart = (5 * d).toInt()
+                    }
+                    text = if (st == BundledSubStatus.SKIPPED) "Przywróć" else "Pomiń dziś"
+                    textSize = 11f
+                    isAllCaps = false
+                    applyDisplayHeading(bold = true)
+                    setTextColor(if (st == BundledSubStatus.SKIPPED) themedColor("#FDE68A") else themedColor("#CBD5E1"))
+                    setThemedBackgroundResource(R.drawable.bg_sheet_btn_secondary)
+                    setOnClickListener {
+                        val nextSt = if (st == BundledSubStatus.SKIPPED) BundledSubStatus.PENDING else BundledSubStatus.SKIPPED
+                        repo.setBundledSubStatus(freshItem.id, sub.id, nextSt, today)
+                        AppHaptics.perform(it, HapticEvent.SUBTLE_TICK)
+                        if (repo.getCount(freshItem.id, today) >= target) {
+                            NotificationHelper.cancelAllForSupplement(activity, freshItem.id)
+                        }
+                        AlarmScheduler.scheduleAll(activity)
+                        host.refreshAll()
+                        rebuildBody()
+                    }
+                })
+                subCard.addView(subActRow)
+                root.addView(subCard)
             }
 
-            // Przyciski pojedynczej pozycji: Wziete / Pomin
-            val subActRow = LinearLayout(activity).apply {
-                orientation = LinearLayout.HORIZONTAL
+            // Dolny przycisk szybkiego zaliczenia lub cofniecia calego zestawu na zywo
+            root.addView(AppCompatButton(activity).apply {
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = (7 * d).toInt() }
-            }
-            subActRow.addView(AppCompatButton(activity).apply {
-                layoutParams = LinearLayout.LayoutParams(0, (32 * d).toInt(), 1f).apply {
-                    marginEnd = (5 * d).toInt()
-                }
-                text = if (st == BundledSubStatus.TAKEN) "✓ Wzięte" else "Odhacz"
-                textSize = 11f
+                ).apply { topMargin = (10 * d).toInt() }
+                minHeight = (42 * d).toInt()
+                minimumHeight = (42 * d).toInt()
+                text = if (isDone) "Cofnij cały zestaw" else "✓ Zalicz cały zestaw"
+                textSize = 12.5f
                 isAllCaps = false
-                setTypeface(null, Typeface.BOLD)
-                setTextColor(if (st == BundledSubStatus.TAKEN) themedColor("#041614") else themedColor("#E2E8F0"))
-                setThemedBackgroundResource(if (st == BundledSubStatus.TAKEN) R.drawable.bg_sheet_btn_primary else R.drawable.bg_sheet_btn_secondary)
+                applyDisplayHeading(bold = true)
+                setTextColor(if (isDone) themedColor("#E2E8F0") else themedColor("#041614"))
+                setThemedBackgroundResource(if (isDone) R.drawable.bg_sheet_btn_secondary else R.drawable.bg_sheet_btn_primary)
                 setOnClickListener {
-                    val nextSt = if (st == BundledSubStatus.TAKEN) BundledSubStatus.PENDING else BundledSubStatus.TAKEN
-                    repo.setBundledSubStatus(freshItem.id, sub.id, nextSt, today)
-                    HapticHelper.triggerClick(activity)
-                    if (repo.getCount(freshItem.id, today) >= target) {
+                    val nextVal = if (isDone) 0 else target
+                    repo.setCount(freshItem.id, nextVal, today)
+                    AppHaptics.perform(it, if (isDone) HapticEvent.SUBTLE_TICK else HapticEvent.DOSE_CHECK)
+                    if (nextVal >= target) {
                         NotificationHelper.cancelAllForSupplement(activity, freshItem.id)
                     }
                     AlarmScheduler.scheduleAll(activity)
                     host.refreshAll()
-                    dialogRef?.dismiss()
-                    showBundleContentsDialog(freshItem)
-                }
-            })
-            subActRow.addView(AppCompatButton(activity).apply {
-                layoutParams = LinearLayout.LayoutParams(0, (32 * d).toInt(), 1f).apply {
-                    marginStart = (5 * d).toInt()
-                }
-                text = if (st == BundledSubStatus.SKIPPED) "Przywróć" else "Pomiń dziś"
-                textSize = 11f
-                isAllCaps = false
-                setTypeface(null, Typeface.BOLD)
-                setTextColor(if (st == BundledSubStatus.SKIPPED) themedColor("#FDE68A") else themedColor("#CBD5E1"))
-                setThemedBackgroundResource(R.drawable.bg_sheet_btn_secondary)
-                setOnClickListener {
-                    val nextSt = if (st == BundledSubStatus.SKIPPED) BundledSubStatus.PENDING else BundledSubStatus.SKIPPED
-                    repo.setBundledSubStatus(freshItem.id, sub.id, nextSt, today)
-                    HapticHelper.triggerClick(activity)
-                    if (repo.getCount(freshItem.id, today) >= target) {
-                        NotificationHelper.cancelAllForSupplement(activity, freshItem.id)
+                    if (nextVal >= target) {
+                        dialogRef?.dismiss()
+                    } else {
+                        rebuildBody()
                     }
-                    AlarmScheduler.scheduleAll(activity)
-                    host.refreshAll()
-                    dialogRef?.dismiss()
-                    showBundleContentsDialog(freshItem)
                 }
             })
-            subCard.addView(subActRow)
-            root.addView(subCard)
         }
 
-        val sheetActions = mutableListOf<SheetAction>()
-        if (!isDone) {
-            sheetActions.add(
-                SheetAction("Zalicz cały zestaw", SheetActionStyle.PRIMARY) {
-                    repo.setCount(freshItem.id, target, today)
-                    HapticHelper.triggerClick(activity)
-                    NotificationHelper.cancelAllForSupplement(activity, freshItem.id)
-                    AlarmScheduler.scheduleAll(activity)
-                    host.refreshAll()
-                }
-            )
-        }
-        sheetActions.add(
-            SheetAction("Edytuj zestaw", if (isDone) SheetActionStyle.PRIMARY else SheetActionStyle.SECONDARY) {
-                host.showSupplementEditor(freshItem)
-            }
+        rebuildBody()
+
+        val initialFresh = repo.getSupplementById(item.id) ?: item
+        val countLabel = DashboardCardsRenderer.formatPolishIngredientsCount(initialFresh.bundledItems.size)
+        val blocksLabel = initialFresh.orderedTimeBlocks().joinToString("/") { it.shortLabel }
+        val sheetActions = listOf(
+            SheetAction("Edytuj zestaw", SheetActionStyle.SECONDARY) {
+                host.showSupplementEditor(repo.getSupplementById(item.id) ?: initialFresh)
+            },
+            SheetAction("Zamknij", SheetActionStyle.SECONDARY)
         )
-        sheetActions.add(SheetAction("Zamknij", SheetActionStyle.SECONDARY))
 
         val dialog = SupleSheetUi.createSheet(
             context = activity,
-            title = "Zestaw: ${freshItem.name}",
-            subtitle = "${freshItem.bundledItems.size} składników • zestaw lub pojedynczo",
+            title = "Zestaw: ${initialFresh.name}",
+            subtitle = "$countLabel • $blocksLabel",
             bodyView = root,
             actions = sheetActions,
             titleIconRes = R.drawable.ic_ui_package,
