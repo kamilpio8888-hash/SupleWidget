@@ -98,6 +98,7 @@ internal class SettingsTabController(
         lateinit var tvThemeBadge: TextView
         lateinit var tvScaleBadge: TextView
         lateinit var tvOpacityVal: TextView
+        var seekOpacityRef: SeekBar? = null
         var tvUpdateSub: TextView? = null
         var tvUpdatePill: TextView? = null
 
@@ -121,7 +122,13 @@ internal class SettingsTabController(
             tvThemeValue.text = currentSettings.formatThemeEntrySummary()
             tvThemeBadge.text = if (seasonalMode == SeasonalThemeMode.AUTO) "Auto sezonowy" else "Motyw ręczny"
             tvScaleBadge.text = currentSettings.widgetScaleMode.label
-            tvOpacityVal.text = "${currentSettings.opacityPercent}%"
+            val clampedOpacity = currentSettings.opacityPercent.coerceIn(0, 100)
+            tvOpacityVal.text = "$clampedOpacity%"
+            seekOpacityRef?.let { sb ->
+                if (sb.progress != clampedOpacity) {
+                    sb.progress = clampedOpacity
+                }
+            }
 
             if (BuildConfig.ENABLE_SELF_UPDATE) {
                 val pending = host.latestAvailableUpdate
@@ -226,10 +233,12 @@ internal class SettingsTabController(
             gravity = Gravity.CENTER_VERTICAL
         }
         scaleTop.addView(TextView(activity).apply {
-            text = "Skala"
+            text = "Widget"
             textSize = 13.5f
             applyDisplayHeading(bold = true)
             setTextColor(themedColor("#F8FAFC"))
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
         tvScaleBadge = TextView(activity).apply {
@@ -284,7 +293,7 @@ internal class SettingsTabController(
         cardScale.addView(miniGrid)
 
         cardScale.addView(TextView(activity).apply {
-            text = "Ikony i nazwy 4×2 / 4×1"
+            text = "Styl, skala i pasek 4×2"
             textSize = 10.5f
             setTextColor(themedColor("#94A3B8"))
             maxLines = 1
@@ -325,7 +334,7 @@ internal class SettingsTabController(
             setTextColor(themedColor("#F8FAFC"))
         })
         tvOpacityVal = TextView(activity).apply {
-            text = "${currentSettings.opacityPercent}%"
+            text = "${currentSettings.opacityPercent.coerceIn(0, 100)}%"
             textSize = 24f
             applyTabularNumbers(bold = true)
             setTextColor(themedColor("#F8FAFC"))
@@ -337,8 +346,8 @@ internal class SettingsTabController(
         cardOpacity.addView(tvOpacityVal)
 
         val seek = SeekBar(activity).apply {
-            max = 80
-            progress = (currentSettings.opacityPercent - 20).coerceIn(0, 80)
+            max = 100
+            progress = currentSettings.opacityPercent.coerceIn(0, 100)
             SupleSheetUi.styleSeekBar(activity, this)
             setPadding((6 * d).toInt(), 0, (6 * d).toInt(), 0)
             layoutParams = LinearLayout.LayoutParams(
@@ -347,20 +356,22 @@ internal class SettingsTabController(
             ).apply { topMargin = (4 * d).toInt() }
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                    tvOpacityVal.text = "${progress + 20}%"
+                    tvOpacityVal.text = "${progress.coerceIn(0, 100)}%"
                 }
                 override fun onStartTrackingTouch(seekBar: SeekBar?) {}
                 override fun onStopTrackingTouch(seekBar: SeekBar?) {
-                    val pct = (seekBar?.progress ?: 72) + 20
+                    val pct = (seekBar?.progress ?: 85).coerceIn(0, 100)
                     currentSettings = repo.getSettings().copy(opacityPercent = pct)
                     repo.saveSettings(currentSettings)
+                    AppHaptics.perform(activity, HapticEvent.SUBTLE_TICK)
                     WidgetUpdater.updateAll(activity)
                 }
             })
         }
+        seekOpacityRef = seek
         cardOpacity.addView(seek)
         cardOpacity.addView(TextView(activity).apply {
-            text = "Przezroczystość widgetu"
+            text = "Przezroczystość 0–100%"
             textSize = 10f
             setTextColor(themedColor("#94A3B8"))
             maxLines = 1
@@ -967,9 +978,236 @@ internal class SettingsTabController(
     fun showWidgetScaleSheet(anchorView: View? = null, onChanged: () -> Unit) {
         val d = activity.resources.displayMetrics.density
         var currentSettings = repo.getSettings()
+        val p = AppUiPalette.current
         val root = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setPadding((16 * d).toInt(), (2 * d).toInt(), (16 * d).toInt(), (6 * d).toInt())
+        }
+
+        // 1. TŁO I STYL WIDGETÓW (4×2 ORAZ 4×1): Przezroczystość 0–100%, Bez ramki, Material You (API 31+)
+        val styleGroup = SupleSheetUi.createGroupCard(activity, "Tło i styl (4×2 i 4×1)")
+
+        val opacityHeader = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (2 * d).toInt() }
+        }
+        opacityHeader.addView(TextView(activity).apply {
+            text = "Przezroczystość tła"
+            textSize = 13.5f
+            applyDisplayHeading(bold = true)
+            setTextColor(p.textPrimary)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        })
+        val tvSheetOpacityVal = TextView(activity).apply {
+            text = "${currentSettings.opacityPercent.coerceIn(0, 100)}%"
+            textSize = 13.5f
+            applyTabularNumbers(bold = true)
+            setTextColor(themedColor("#34D399"))
+        }
+        opacityHeader.addView(tvSheetOpacityVal)
+        styleGroup.addView(opacityHeader)
+
+        styleGroup.addView(TextView(activity).apply {
+            text = "0% — całkowicie przezroczyste • 100% — pełne krycie"
+            textSize = 11f
+            setTextColor(p.textSecondary)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (1 * d).toInt() }
+        })
+
+        val sheetOpacitySeek = SeekBar(activity).apply {
+            max = 100
+            progress = currentSettings.opacityPercent.coerceIn(0, 100)
+            SupleSheetUi.styleSeekBar(activity, this)
+            setPadding((6 * d).toInt(), 0, (6 * d).toInt(), 0)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                (30 * d).toInt()
+            ).apply {
+                topMargin = (6 * d).toInt()
+                bottomMargin = (4 * d).toInt()
+            }
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    val pct = progress.coerceIn(0, 100)
+                    tvSheetOpacityVal.text = "$pct%"
+                }
+
+                override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+
+                override fun onStopTrackingTouch(seekBar: SeekBar?) {
+                    val pct = (seekBar?.progress ?: 85).coerceIn(0, 100)
+                    currentSettings = repo.getSettings().copy(opacityPercent = pct)
+                    repo.saveSettings(currentSettings)
+                    AppHaptics.perform(activity, HapticEvent.SUBTLE_TICK)
+                    WidgetUpdater.updateAll(activity)
+                    onChanged()
+                }
+            })
+        }
+        styleGroup.addView(sheetOpacitySeek)
+
+        styleGroup.addView(SupleSheetUi.createDivider(activity))
+        val (rowBorderless, _) = SupleSheetUi.createToggleRow(
+            context = activity,
+            title = "Bez ramki",
+            subtitle = "Usuwa zewnętrzny obrys widgetu, dając czysty wygląd One UI",
+            checked = currentSettings.widgetBorderless,
+            iconRes = R.drawable.ic_ui_widget,
+            iconTintHex = "#34D399"
+        ) { checked ->
+            currentSettings = repo.getSettings().copy(widgetBorderless = checked)
+            repo.saveSettings(currentSettings)
+            WidgetUpdater.updateAll(activity)
+            onChanged()
+        }
+        styleGroup.addView(rowBorderless)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            styleGroup.addView(SupleSheetUi.createDivider(activity))
+            val (rowDynamic, _) = SupleSheetUi.createToggleRow(
+                context = activity,
+                title = "Dopasuj do tapety (Material You)",
+                subtitle = "Kolory Dynamic Color dopasowane do trybu jasnego i ciemnego",
+                checked = currentSettings.isWidgetDynamicColorChecked(),
+                iconRes = R.drawable.ic_ui_palette,
+                iconTintHex = "#A78BFA"
+            ) { checked ->
+                val latest = repo.getSettings()
+                currentSettings = if (checked) {
+                    latest.copy(widgetDynamicColorsEnabled = true)
+                } else {
+                    latest.copy(
+                        widgetDynamicColorsEnabled = false,
+                        themeMode = if (latest.themeMode == AppThemeMode.MATERIAL_YOU) {
+                            AppThemeMode.DARK
+                        } else {
+                            latest.themeMode
+                        }
+                    )
+                }
+                repo.saveSettings(currentSettings)
+                WidgetUpdater.updateAll(activity)
+                onChanged()
+            }
+            styleGroup.addView(rowDynamic)
+        }
+        root.addView(styleGroup)
+
+        // 2. DOLNY PASEK WIDGETU 4×2 (3-stanowy wybór: Ostatnie 7 dni / Nawodnienie (+250 ml) / Ukryj)
+        val bottomGroup = SupleSheetUi.createGroupCard(activity, "Dolny pasek widgetu 4×2").apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (12 * d).toInt() }
+        }
+        val bottomModeBadges = mutableMapOf<WidgetBottomBarMode, TextView>()
+        val bottomModeRows = mutableMapOf<WidgetBottomBarMode, LinearLayout>()
+
+        fun refreshBottomModeUi() {
+            val active = currentSettings.widgetBottomBarMode
+            bottomModeBadges.forEach { (mode, badge) ->
+                val sel = mode == active
+                badge.visibility = if (sel) View.VISIBLE else View.INVISIBLE
+            }
+            bottomModeRows.forEach { (mode, row) ->
+                row.alpha = if (mode == active) 1.0f else 0.86f
+            }
+        }
+
+        val stepMl = currentSettings.waterStepMl.coerceIn(50, 2000)
+        val goalMl = currentSettings.waterDailyGoalMl.coerceIn(1000, 5000)
+        val bottomModesSpec = listOf(
+            Triple(
+                WidgetBottomBarMode.LAST_7_DAYS,
+                "Ostatnie 7 dni",
+                "Wyśrodkowane dni tygodnia i kółka postępu • klik otwiera Historię"
+            ) to Pair(R.drawable.ic_ui_chart, "#34D399"),
+            Triple(
+                WidgetBottomBarMode.HYDRATION,
+                "Nawodnienie (+$stepMl ml)",
+                "Stan wody (cel $goalMl ml), pasek postępu i przycisk +$stepMl ml"
+            ) to Pair(R.drawable.ic_ui_water, "#38BDF8"),
+            Triple(
+                WidgetBottomBarMode.HIDDEN,
+                "Ukryj (tryb kompaktowy)",
+                "Całkowicie chowa dolny pasek, dając pełną wysokość kafelkom"
+            ) to Pair(R.drawable.ic_ui_widget, "#94A3B8")
+        )
+
+        bottomModesSpec.forEachIndexed { idx, (meta, iconSpec) ->
+            val (mode, titleText, subText) = meta
+            if (idx > 0) {
+                bottomGroup.addView(SupleSheetUi.createDivider(activity))
+            }
+            val row = LinearLayout(activity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = (50 * d).toInt()
+                setPadding(0, (8 * d).toInt(), 0, (8 * d).toInt())
+            }
+            row.addView(SupleSheetUi.createIconBadge(activity, iconSpec.first, iconSpec.second))
+            val textCol = LinearLayout(activity).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginEnd = (10 * d).toInt()
+                }
+            }
+            textCol.addView(TextView(activity).apply {
+                text = titleText
+                textSize = 13.5f
+                applyDisplayHeading(bold = true)
+                setTextColor(p.textPrimary)
+            })
+            textCol.addView(TextView(activity).apply {
+                text = subText
+                textSize = 11f
+                setTextColor(p.textSecondary)
+                breakStrategy = android.text.Layout.BREAK_STRATEGY_SIMPLE
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = (1 * d).toInt() }
+            })
+            row.addView(textCol)
+
+            val checkBadge = TextView(activity).apply {
+                layoutParams = LinearLayout.LayoutParams((22 * d).toInt(), (22 * d).toInt())
+                gravity = Gravity.CENTER
+                text = "✓"
+                textSize = 12f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(p.onPrimaryButton)
+                setThemedBackgroundResource(R.drawable.bg_day_full)
+            }
+            bottomModeBadges[mode] = checkBadge
+            bottomModeRows[mode] = row
+            row.addView(checkBadge)
+
+            row.setOnClickListener {
+                currentSettings = repo.getSettings().copy(widgetBottomBarMode = mode)
+                repo.saveSettings(currentSettings)
+                AppHaptics.perform(it, HapticEvent.SUBTLE_TICK)
+                refreshBottomModeUi()
+                WidgetUpdater.updateAll(activity)
+                onChanged()
+            }
+            bottomGroup.addView(row)
+        }
+        root.addView(bottomGroup)
+
+        // 3. SKALA KAFELKÓW WIDGETU (4×2 I 4×1)
+        val scaleGroup = SupleSheetUi.createGroupCard(activity, "Skala kafelków (4×2 i 4×1)").apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (12 * d).toInt() }
         }
 
         val segTrack = LinearLayout(activity).apply {
@@ -985,16 +1223,16 @@ internal class SettingsTabController(
                 val sel = currentSettings.widgetScaleMode == smode
                 if (sel) {
                     btn.setThemedBackgroundResource(R.drawable.bg_segmented_active)
-                    btn.setTextColor(themedColor("#041614"))
+                    btn.setTextColor(p.onPrimaryButton)
                 } else {
                     btn.setBackgroundColor(Color.TRANSPARENT)
                     btn.setTextColor(themedColor("#94A3B8"))
                 }
             }
             tvScaleInfo.text = when (currentSettings.widgetScaleMode) {
-                WidgetScaleMode.AUTO -> "Polecane: ikony 3D i nazwy same powiększają się przy 1–2 suplementach i dopasowują przy 3–4 kafelkach na 4×2 i 4×1."
-                WidgetScaleMode.MEDIUM -> "Kompaktowy, równy rozmiar — idealny, jeśli używasz małego widgetu i dłuższych nazw suplementów."
-                WidgetScaleMode.LARGE -> "Maksymalna czytelność — wyraźnie większe ikony 3D i nazwy w każdym wariancie widgetu."
+                WidgetScaleMode.AUTO -> "Polecane: ikony i nazwy same powiększają się przy 1–2 suplementach i dopasowują przy 3–4 kafelkach."
+                WidgetScaleMode.MEDIUM -> "Kompaktowy, równy rozmiar — dobry przy mniejszej siatce ekranu i dłuższych nazwach."
+                WidgetScaleMode.LARGE -> "Maksymalna czytelność — wyraźnie większe ikony i nazwy na każdym widgecie."
             }
         }
 
@@ -1017,29 +1255,28 @@ internal class SettingsTabController(
             scaleBtns[smode] = btn
             segTrack.addView(btn)
         }
-        root.addView(segTrack)
+        scaleGroup.addView(segTrack)
 
-        val infoCard = SupleSheetUi.createGroupCard(activity, "Jak to działa").apply {
+        tvScaleInfo = TextView(activity).apply {
+            textSize = 11.5f
+            setLineSpacing(2 * d, 1.0f)
+            setTextColor(p.textSecondary)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = (12 * d).toInt() }
+            ).apply { topMargin = (8 * d).toInt() }
         }
-        tvScaleInfo = TextView(activity).apply {
-            textSize = 12.5f
-            setLineSpacing(2 * d, 1.0f)
-            setTextColor(themedColor("#CBD5E1"))
-        }
-        infoCard.addView(tvScaleInfo)
-        root.addView(infoCard)
+        scaleGroup.addView(tvScaleInfo)
+        root.addView(scaleGroup)
 
+        refreshBottomModeUi()
         refreshScaleUi()
 
         val dialog = SupleSheetUi.createAnchoredOrBottomSheet(
             context = activity,
             anchorView = anchorView,
-            title = "Skala widgetu",
-            subtitle = "Rozmiar ikon 3D i nazw na ekranie głównym",
+            title = "Wygląd i skala widgetu",
+            subtitle = "Styl, przezroczystość, skala i dolny pasek 4×2 / 4×1",
             bodyView = root,
             actions = listOf(SheetAction("Gotowe", SheetActionStyle.PRIMARY)),
             titleIconRes = R.drawable.ic_ui_scale,

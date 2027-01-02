@@ -1243,7 +1243,7 @@ internal class MainSheets(
             makeWidgetCard(
                 icon = "⊞",
                 title = "Pełny 4×2",
-                desc = "Kafelki 3D, postęp dnia, historia 7 dni i przycisk pory dnia.",
+                desc = "Kafelki suplementów, postęp dnia oraz pasek 7 dni lub wody (+250 ml).",
                 isPrimary = true
             ) {
                 AnchoredDialogMotion.dismissAnimated(dialogRef)
@@ -1254,7 +1254,7 @@ internal class MainSheets(
             makeWidgetCard(
                 icon = "▬",
                 title = "Kompakt 4×1",
-                desc = "Wąski pasek szybkiego odhaczania z passą obok.",
+                desc = "Wąski pasek szybkiego odhaczania z passą i przejściem do Historii.",
                 isPrimary = false
             ) {
                 AnchoredDialogMotion.dismissAnimated(dialogRef)
@@ -1262,6 +1262,28 @@ internal class MainSheets(
             }
         )
         root.addView(row)
+
+        val appearanceShortcutGroup = SupleSheetUi.createGroupCard(activity, "Konfiguracja").apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (12 * d).toInt() }
+        }
+        appearanceShortcutGroup.addView(
+            SupleSheetUi.createChevronRow(
+                context = activity,
+                title = "Wygląd i skala widgetu",
+                subtitle = "Przezroczystość 0–100%, ramka, Material You i dolny pasek 4×2",
+                iconRes = R.drawable.ic_ui_scale,
+                iconTintHex = "#34D399"
+            ) {
+                AnchoredDialogMotion.dismissAnimated(dialogRef)
+                host.showWidgetScaleSheet(anchorView = anchorView) {
+                    host.refreshAll(rebuildSettingsTab = true)
+                }
+            }
+        )
+        root.addView(appearanceShortcutGroup)
 
         val dialog = SupleSheetUi.createAnchoredOrBottomSheet(
             context = activity,

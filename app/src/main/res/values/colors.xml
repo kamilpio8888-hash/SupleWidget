@@ -1,9 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="dynamic_widget_bg">#1C1B1F</color>
-    <color name="dynamic_widget_stroke">#49454F</color>
-    <color name="dynamic_card_bg">#2B2930</color>
-    <color name="dynamic_accent">#D0BCFF</color>
-    <color name="dynamic_text_primary">#E6E1E5</color>
-    <color name="dynamic_text_secondary">#CAC4D0</color>
+    <color name="dynamic_widget_bg">#111827</color>
+    <color name="dynamic_widget_stroke">#475569</color>
+    <color name="dynamic_card_bg">#1E293B</color>
+    <color name="dynamic_card_done_bg">#0F2D27</color>
+    <color name="dynamic_card_partial_bg">#232533</color>
+    <color name="dynamic_accent">#34D399</color>
+    <color name="dynamic_streak_bg">#26F97316</color>
+    <color name="dynamic_streak_text">#FDBA74</color>
+    <color name="dynamic_text_primary">#F8FAFC</color>
+    <color name="dynamic_text_secondary">#CBD5E1</color>
+    <color name="dynamic_divider">#2464748B</color>
 </resources>

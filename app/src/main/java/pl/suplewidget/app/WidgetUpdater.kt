@@ -6,6 +6,7 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
 import android.util.TypedValue
@@ -14,11 +15,9 @@ import android.widget.RemoteViews
 import androidx.core.content.ContextCompat
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.YearMonth
-import java.time.temporal.ChronoUnit
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicLong
-import kotlin.math.abs
+import kotlin.math.roundToInt
 
 object WidgetUpdater {
 
@@ -30,11 +29,20 @@ object WidgetUpdater {
     const val ACTION_UNDO_LAST = "pl.suplewidget.app.ACTION_UNDO_LAST"
     const val ACTION_OPEN_DAY_DETAILS = "pl.suplewidget.app.ACTION_OPEN_DAY_DETAILS"
     const val EXTRA_OPEN_DAY_DATE = "extra_open_day_date"
+    const val ACTION_OPEN_TAB = "pl.suplewidget.app.ACTION_OPEN_TAB"
+    const val EXTRA_INITIAL_TAB = "extra_initial_tab"
+    const val EXTRA_FOCUS_WATER = "extra_focus_water"
+
+    const val TAB_HOME = "HOME"
+    const val TAB_TOOLS = "TOOLS"
+    const val TAB_HISTORY = "HISTORY"
+    const val TAB_SETTINGS = "SETTINGS"
 
     private data class FullSlotViews(
         val cardId: Int,
         val iconId: Int,
         val titleId: Int,
+        val hintIconId: Int,
         val hintId: Int,
         val badgeId: Int,
         val duePillId: Int,
@@ -42,6 +50,8 @@ object WidgetUpdater {
         val dueTextId: Int,
         val dueEdgeId: Int,
         val progressId: Int,
+        val metaRowId: Int,
+        val metaIconId: Int,
         val metaId: Int
     )
 
@@ -55,10 +65,10 @@ object WidgetUpdater {
     )
 
     private val FULL_SLOTS = listOf(
-        FullSlotViews(R.id.card_slot_0, R.id.iv_icon_0, R.id.tv_title_0, R.id.tv_hint_0, R.id.tv_badge_0, R.id.pill_due_now_0, R.id.pb_due_dot_0, R.id.tv_due_now_0, R.id.pb_due_edge_0, R.id.pb_slot_0, R.id.tv_meta_0),
-        FullSlotViews(R.id.card_slot_1, R.id.iv_icon_1, R.id.tv_title_1, R.id.tv_hint_1, R.id.tv_badge_1, R.id.pill_due_now_1, R.id.pb_due_dot_1, R.id.tv_due_now_1, R.id.pb_due_edge_1, R.id.pb_slot_1, R.id.tv_meta_1),
-        FullSlotViews(R.id.card_slot_2, R.id.iv_icon_2, R.id.tv_title_2, R.id.tv_hint_2, R.id.tv_badge_2, R.id.pill_due_now_2, R.id.pb_due_dot_2, R.id.tv_due_now_2, R.id.pb_due_edge_2, R.id.pb_slot_2, R.id.tv_meta_2),
-        FullSlotViews(R.id.card_slot_3, R.id.iv_icon_3, R.id.tv_title_3, R.id.tv_hint_3, R.id.tv_badge_3, R.id.pill_due_now_3, R.id.pb_due_dot_3, R.id.tv_due_now_3, R.id.pb_due_edge_3, R.id.pb_slot_3, R.id.tv_meta_3)
+        FullSlotViews(R.id.card_slot_0, R.id.iv_icon_0, R.id.tv_title_0, R.id.iv_hint_icon_0, R.id.tv_hint_0, R.id.tv_badge_0, R.id.pill_due_now_0, R.id.pb_due_dot_0, R.id.tv_due_now_0, R.id.pb_due_edge_0, R.id.pb_slot_0, R.id.row_meta_0, R.id.iv_meta_icon_0, R.id.tv_meta_0),
+        FullSlotViews(R.id.card_slot_1, R.id.iv_icon_1, R.id.tv_title_1, R.id.iv_hint_icon_1, R.id.tv_hint_1, R.id.tv_badge_1, R.id.pill_due_now_1, R.id.pb_due_dot_1, R.id.tv_due_now_1, R.id.pb_due_edge_1, R.id.pb_slot_1, R.id.row_meta_1, R.id.iv_meta_icon_1, R.id.tv_meta_1),
+        FullSlotViews(R.id.card_slot_2, R.id.iv_icon_2, R.id.tv_title_2, R.id.iv_hint_icon_2, R.id.tv_hint_2, R.id.tv_badge_2, R.id.pill_due_now_2, R.id.pb_due_dot_2, R.id.tv_due_now_2, R.id.pb_due_edge_2, R.id.pb_slot_2, R.id.row_meta_2, R.id.iv_meta_icon_2, R.id.tv_meta_2),
+        FullSlotViews(R.id.card_slot_3, R.id.iv_icon_3, R.id.tv_title_3, R.id.iv_hint_icon_3, R.id.tv_hint_3, R.id.tv_badge_3, R.id.pill_due_now_3, R.id.pb_due_dot_3, R.id.tv_due_now_3, R.id.pb_due_edge_3, R.id.pb_slot_3, R.id.row_meta_3, R.id.iv_meta_icon_3, R.id.tv_meta_3)
     )
 
     private val COMPACT_SLOTS = listOf(
@@ -88,6 +98,20 @@ object WidgetUpdater {
         val completedFullDay: Boolean
     )
 
+    internal data class WidgetTopBarContent(
+        val statusText: String,
+        val percentText: String,
+        val isCompleteEmerald: Boolean,
+        val showStreakPill: Boolean,
+        val statusIconRes: Int? = null
+    )
+
+    internal data class WidgetBottomSectionVisibilities(
+        val showDivider: Boolean,
+        val showLast7: Boolean,
+        val showHydration: Boolean
+    )
+
     private val FULL_NY_AVD_IDS = intArrayOf(
         R.id.pb_widget_ny_stars,
         R.id.pb_widget_ny_tr, R.id.pb_widget_ny_tl,
@@ -102,11 +126,7 @@ object WidgetUpdater {
     private val CELEBRATION_STEP_DELAYS_MS = longArrayOf(240L, 300L, 260L)
 
     /**
-     * Okolicznosciowy podpis na gornej belce widgetu przy 100% dawek w motywie Nowy Rok
-     * (prawa pigulka wyswietla juz „100%”, wiec srodkowy podpis jest zwiezly i zawsze miesci sie w calosci).
-     * - W grudniu wylicza rok = biezacy rok + 1; w styczniu (i innych miesiacach) biezacy rok.
-     * - 2-3 stycznia: „Mocny start <ROK>!”
-     * - 30-31 grudnia, 1 stycznia oraz recznie wymuszony NEW_YEAR poza 2-3 stycznia: „Szczęśliwego <ROK>!”
+     * Okolicznosciowy podpis noworoczny zachowany dla zgodnosci z sezonowym silnikiem i testami.
      */
     internal fun formatNewYearFullDayHeaderText(date: LocalDate): String {
         val celebrationYear = if (date.monthValue == 12) date.year + 1 else date.year
@@ -118,21 +138,142 @@ object WidgetUpdater {
         }
     }
 
+    /**
+     * Wylicza pelny stan gornego paska widgetu 4x2:
+     * - prawy gorny rog ZAWSZE pokazuje procent dnia („0%”, „50%”, „100%”),
+     * - po osiagnieciu 100% aktywnego dnia zmienia belke w spokojny stan szmaragdowy:
+     *   „✓ Komplet na dziś • X dni”.
+     */
+    internal fun resolveWidgetTopBarContent(
+        dailyPct: Int,
+        streakDays: Int,
+        isFrozen: Boolean,
+        isDayOff: Boolean,
+        isFullDayComplete: Boolean,
+        upcomingStatusText: String?
+    ): WidgetTopBarContent {
+        val clampedPct = dailyPct.coerceIn(0, 100)
+        val pctLabel = "${clampedPct}%"
+        return when {
+            isFrozen -> WidgetTopBarContent(
+                statusText = "Passa zamrożona",
+                percentText = pctLabel,
+                isCompleteEmerald = false,
+                showStreakPill = true,
+                statusIconRes = R.drawable.ic_ui_snowflake
+            )
+            isDayOff -> WidgetTopBarContent(
+                statusText = "Dzień wolny ✓",
+                percentText = pctLabel,
+                isCompleteEmerald = false,
+                showStreakPill = true,
+                statusIconRes = null
+            )
+            isFullDayComplete -> WidgetTopBarContent(
+                statusText = "✓ Komplet na dziś • ${PolishDateLabels.formatDays(streakDays.coerceAtLeast(0))}",
+                percentText = "100%",
+                isCompleteEmerald = true,
+                showStreakPill = false,
+                statusIconRes = null
+            )
+            else -> WidgetTopBarContent(
+                statusText = upcomingStatusText?.takeIf { it.isNotBlank() } ?: "Dziś: $pctLabel",
+                percentText = pctLabel,
+                isCompleteEmerald = false,
+                showStreakPill = true,
+                statusIconRes = null
+            )
+        }
+    }
+
+    /**
+     * Kompaktowy, nieucinany wskaznik niskiego zapasu na kafelku widgetu („Zapas: 20 szt.”) — bez emoji i nazw marek.
+     */
+    internal fun formatWidgetCompactLowStock(item: SupplementItem): String? =
+        item.compactWidgetLowStockLabel()
+
+    /**
+     * Mapowanie wybranego trybu dolnego paska widgetu 4x2 (7 dni / Woda / Ukryj) na widocznosc sekcji.
+     */
+    internal fun resolveBottomSectionVisibilities(mode: WidgetBottomBarMode): WidgetBottomSectionVisibilities {
+        return when (mode) {
+            WidgetBottomBarMode.LAST_7_DAYS -> WidgetBottomSectionVisibilities(
+                showDivider = true,
+                showLast7 = true,
+                showHydration = false
+            )
+            WidgetBottomBarMode.HYDRATION -> WidgetBottomSectionVisibilities(
+                showDivider = true,
+                showLast7 = false,
+                showHydration = true
+            )
+            WidgetBottomBarMode.HIDDEN -> WidgetBottomSectionVisibilities(
+                showDivider = false,
+                showLast7 = false,
+                showHydration = false
+            )
+        }
+    }
+
+    internal fun formatWidgetHydrationLabel(
+        waterMl: Int,
+        goalMl: Int,
+        activeUndoTitle: String? = null
+    ): String {
+        val safeWater = waterMl.coerceAtLeast(0)
+        val safeGoal = goalMl.coerceAtLeast(1000)
+        if (!activeUndoTitle.isNullOrBlank()) {
+            return "$activeUndoTitle • $safeWater / $safeGoal ml"
+        }
+        val suffix = if (safeWater >= safeGoal) " ✓" else ""
+        return "Woda: $safeWater / $safeGoal ml$suffix"
+    }
+
+    /**
+     * Przelicza suwak przezroczystosci/krycia tla (0–100%) na kanal alfa 0–255 dla RemoteViews.
+     */
+    internal fun opacityToAlpha(percent: Int): Int {
+        return ((percent.coerceIn(0, 100) * 255f) / 100f).roundToInt().coerceIn(0, 255)
+    }
+
+    /**
+     * Zapisuje dodanie porcji wody (np. +250 ml) z akcji widgetu do tego samego dziennego rejestru co aplikacja
+     * wraz z migawka „Cofnij” na 10 s.
+     */
+    internal fun recordWidgetWaterAdd(
+        repo: SupplementRepository,
+        date: LocalDate = LocalDate.now(),
+        customStepMl: Int? = null
+    ): Int {
+        val dateStr = date.format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE)
+        val settings = repo.getSettings()
+        val step = (customStepMl ?: settings.waterStepMl).coerceIn(100, 500)
+        val prevWater = repo.getWaterIntakeMl(date)
+        val afterWater = repo.addWaterMl(step, date)
+        repo.clearPendingWidgetReset()
+        repo.saveWidgetUndoSnapshot(
+            WidgetUndoSnapshot(
+                type = "water",
+                dateStr = dateStr,
+                shortTitle = "Woda +$step ml",
+                expiresAtMillis = System.currentTimeMillis() + SupplementRepository.WIDGET_UNDO_WINDOW_MS,
+                prevWaterMl = prevWater,
+                afterWaterMl = afterWater
+            )
+        )
+        return afterWater
+    }
+
     private val celebrationSeqToken = AtomicLong(0L)
     private val celebrationExecutor by lazy { Executors.newCachedThreadPool() }
 
     fun shouldPlayNewYearWidgetCelebration(context: Context): Boolean {
         val repo = SupplementRepository(context)
         val settings = repo.getSettings()
-        return settings.effectiveThemeMode(LocalDate.now()) == AppThemeMode.NEW_YEAR &&
+        return settings.effectiveWidgetThemeMode(LocalDate.now()) == AppThemeMode.NEW_YEAR &&
             settings.festiveAnimationsEnabled
     }
 
-    /**
-     * Uruchamia krotki, 3-stopniowy impuls celebracyjny (~0.8 s) na warstwie wierzchniej widgetow 4x2 i 4x1
-     * w ramach BroadcastReceiver.goAsync(), z bezpiecznym anulowaniem przy szybkim ponownym kliknieciu.
-     * Plynne fajerwerki AVD 60 FPS pod spodem pozostaja aktywne bez przerwy.
-     */
     fun playNewYearWidgetCelebration(
         context: Context,
         pendingResult: BroadcastReceiver.PendingResult,
@@ -199,7 +340,6 @@ object WidgetUpdater {
                     }
                 }
 
-                // Wygaszenie warstwy impulsu po zakonczeniu sekwencji (~0.8 s)
                 if (celebrationSeqToken.get() == myToken) {
                     fullIds.forEach { id ->
                         val restore = RemoteViews(appCtx.packageName, R.layout.widget_supplements).apply {
@@ -234,7 +374,6 @@ object WidgetUpdater {
         val dateStr = today.format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE)
 
         if (current < target) {
-            // Opcja 3: 1 klik zalicza dawke + zapisuje migawke „Cofnij” na 10 sekund
             repo.clearPendingWidgetReset()
             val itemSnap = repo.captureItemUndoBeforeChange(supplementId, current + 1, today)
             repo.setCount(supplementId, current + 1, today, adjustStock = true, recordLearningTime = true)
@@ -257,7 +396,6 @@ object WidgetUpdater {
             updateAll(context)
             return WidgetCheckInOutcome(didCheckIn = true, completedFullDay = completedFullDay)
         } else {
-            // Opcja 2: asymetryczna ochrona — cofniecie gotowego kafelka wymaga 2 klikniec w ciagu 4,5 s
             val armedId = repo.getActivePendingResetSupplementId(today)
             if (armedId == supplementId) {
                 repo.clearPendingWidgetReset()
@@ -295,7 +433,6 @@ object WidgetUpdater {
         val dateStr = today.format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE)
         repo.clearPendingWidgetReset()
 
-        // Zapisz migawke przed grupowym zaliczeniem
         val pendingSnaps = repo.getActiveSupplements(today)
             .filter { it.orderedTimeBlocks().contains(block) }
             .mapNotNull { item ->
@@ -331,23 +468,7 @@ object WidgetUpdater {
 
     fun handleWaterTap(context: Context) {
         val repo = SupplementRepository(context)
-        val today = LocalDate.now()
-        val dateStr = today.format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE)
-        val settings = repo.getSettings()
-        val step = settings.waterStepMl.coerceIn(100, 500)
-        val prevWater = repo.getWaterIntakeMl(today)
-        val afterWater = repo.addWaterMl(step, today)
-        repo.clearPendingWidgetReset()
-        repo.saveWidgetUndoSnapshot(
-            WidgetUndoSnapshot(
-                type = "water",
-                dateStr = dateStr,
-                shortTitle = "Woda +$step ml",
-                expiresAtMillis = System.currentTimeMillis() + SupplementRepository.WIDGET_UNDO_WINDOW_MS,
-                prevWaterMl = prevWater,
-                afterWaterMl = afterWater
-            )
-        )
+        recordWidgetWaterAdd(repo, LocalDate.now())
         HapticHelper.triggerClick(context)
         AlarmScheduler.scheduleNextWidgetTransientClear(context, repo)
         updateAll(context)
@@ -382,6 +503,17 @@ object WidgetUpdater {
         compactIds.forEach { updateCompactWidget(context, manager, it) }
     }
 
+    private fun isSystemNightMode(context: Context): Boolean {
+        val mask = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        return mask == Configuration.UI_MODE_NIGHT_YES
+    }
+
+    private fun resolveStreakVectorIconRes(mode: AppThemeMode, isFrozen: Boolean): Int = when {
+        isFrozen || mode == AppThemeMode.WINTER -> R.drawable.ic_ui_snowflake
+        mode == AppThemeMode.NEW_YEAR || mode == AppThemeMode.CHRISTMAS -> R.drawable.ic_ui_sparkles
+        else -> R.drawable.ic_ui_flame
+    }
+
     fun updateFullWidget(
         context: Context,
         appWidgetManager: AppWidgetManager,
@@ -390,15 +522,22 @@ object WidgetUpdater {
         val repo = SupplementRepository(context)
         val settings = repo.getSettings()
         val today = LocalDate.now()
-        val activeTheme = settings.effectiveThemeMode(today)
-        val palette = resolvePalette(context, activeTheme)
+        val activeTheme = settings.effectiveWidgetThemeMode(today)
+        val isLightSurface = activeTheme == AppThemeMode.LIGHT ||
+            (activeTheme == AppThemeMode.MATERIAL_YOU && !isSystemNightMode(context))
+        val effectiveContrastMode = if (activeTheme == AppThemeMode.MATERIAL_YOU && isLightSurface) {
+            AppThemeMode.LIGHT
+        } else {
+            activeTheme
+        }
+        val palette = resolvePalette(context, activeTheme, isLightSurface)
         val views = RemoteViews(context.packageName, R.layout.widget_supplements)
 
-        // Odczytaj realna szerokosc i wysokosc widgetu na pulpicie dla auto-skalowania
         val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
         val widgetWidthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 320)
         val widgetHeightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 180)
 
+        // Tlo z zaokraglonymi rogami i plynna przezroczystoscia 0–100% -> alfa 0–255
         views.setImageViewResource(R.id.widget_bg_layer, palette.widgetBgDrawable)
         views.setInt(R.id.widget_bg_layer, "setImageAlpha", opacityToAlpha(settings.opacityPercent))
 
@@ -406,77 +545,40 @@ object WidgetUpdater {
         val isNewYear = activeTheme == AppThemeMode.NEW_YEAR
         val isChristmas = activeTheme == AppThemeMode.CHRISTMAS
         val animOn = settings.festiveAnimationsEnabled
+        val showBorder = !settings.widgetBorderless
+
         views.setViewVisibility(R.id.pb_widget_winter_snow, if (isWinter && animOn) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.pb_widget_christmas_snow, if (isChristmas && animOn) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.iv_widget_snow_cap, if (isWinter) View.VISIBLE else View.GONE)
-        // Warstwy motywu NEW_YEAR: 0 B bitmap w normalnym odswiezaniu (stala oprawa + 4 AVD 60 FPS)
-        views.setViewVisibility(R.id.iv_widget_new_year_fg, if (isNewYear) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.iv_widget_new_year_ambient, if (isNewYear) View.VISIBLE else View.GONE)
         val showFullNyAvd = if (isNewYear && animOn) View.VISIBLE else View.GONE
-        FULL_NY_AVD_IDS.forEach { avdId ->
-            views.setViewVisibility(avdId, showFullNyAvd)
-        }
+        FULL_NY_AVD_IDS.forEach { avdId -> views.setViewVisibility(avdId, showFullNyAvd) }
         views.setViewVisibility(R.id.iv_widget_new_year_burst, View.GONE)
         views.setViewVisibility(R.id.pb_widget_christmas_lights, if (isChristmas && animOn) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.iv_widget_lights_static, if (isChristmas && !animOn) View.VISIBLE else View.GONE)
+
+        // Opcja „Bez ramki” (domyslnie wlaczona — czysty wyglad One UI)
+        if (!showBorder) {
+            views.setViewVisibility(R.id.widget_border_layer, View.GONE)
+            views.setViewVisibility(R.id.iv_widget_new_year_fg, View.GONE)
+        } else if (isNewYear) {
+            views.setViewVisibility(R.id.widget_border_layer, View.GONE)
+            views.setViewVisibility(R.id.iv_widget_new_year_fg, View.VISIBLE)
+        } else {
+            views.setImageViewResource(R.id.widget_border_layer, palette.widgetBorderDrawable)
+            views.setViewVisibility(R.id.widget_border_layer, View.VISIBLE)
+            views.setViewVisibility(R.id.iv_widget_new_year_fg, View.GONE)
+        }
+
         val activeToday = repo.getWidgetSupplements(today)
         val todaySummary = repo.getDaySummary(today, today)
         val streak = repo.getCurrentStreak(today)
-        val best = repo.getBestStreak(today)
 
         val dailyPct = if (todaySummary.isDayOff || todaySummary.requiredDoses == 0) {
             100
         } else {
             ((todaySummary.completedDoses * 100) / todaySummary.requiredDoses).coerceIn(0, 100)
         }
-
-        // Naglowek: po lewej obecna passa, po prawej procent dnia (rekord tylko gdy scisle > passa)
-        val streakPrefix = when {
-            todaySummary.isFrozen -> "❄️"
-            isNewYear -> "✨"
-            isChristmas -> "🎄"
-            isWinter -> "❄️"
-            else -> "🔥"
-        }
-        views.setTextViewText(R.id.tv_streak, "$streakPrefix ${PolishDateLabels.formatDays(streak)}")
-        views.setInt(
-            R.id.tv_streak,
-            "setBackgroundResource",
-            resolveStreakBadgeBackgroundRes(activeTheme)
-        )
-        views.setTextColor(
-            R.id.tv_streak,
-            resolveStreakTextColor(activeTheme)
-        )
-        views.setTextColor(R.id.tv_header_status, palette.textPrimary)
-        val density = context.resources.displayMetrics.density
-        views.setInt(
-            R.id.tv_header_status,
-            "setBackgroundResource",
-            if (isNewYear) R.drawable.bg_header_status_pill_new_year else 0
-        )
-        views.setViewPadding(
-            R.id.tv_header_status,
-            if (isNewYear) (7f * density).toInt() else 0,
-            if (isNewYear) (2f * density).toInt() else 0,
-            if (isNewYear) (7f * density).toInt() else 0,
-            if (isNewYear) (2f * density).toInt() else 0
-        )
-        val rightHeaderStats = if (best > streak) {
-            "🏆 ${best}d • ${dailyPct}%"
-        } else {
-            "${dailyPct}%"
-        }
-        views.setTextViewText(R.id.tv_header_stats, rightHeaderStats)
-        views.setTextColor(
-            R.id.tv_header_stats,
-            when {
-                isNewYear -> Color.parseColor("#F8FAFC")
-                isChristmas -> Color.parseColor("#FEF3C7")
-                else -> palette.textSecondary
-            }
-        )
-        views.setInt(R.id.tv_header_stats, "setBackgroundResource", palette.headerStatPillBg)
 
         val nowTime = LocalTime.now()
         val pendingItems = activeToday.filter { repo.getCount(it.id, today) < it.targetPerDay }
@@ -490,37 +592,95 @@ object WidgetUpdater {
                 null -> 23 * 60 + 59
             }
         }
-        val isNewYearFinale = isNewYear && activeToday.isNotEmpty() && !todaySummary.isFrozen && (nextPending == null || todaySummary.isFull)
-        val statusText = when {
-            todaySummary.isFrozen -> "❄️ Passa zamrożona"
-            activeToday.isEmpty() -> "Dzień wolny ✓"
-            isNewYearFinale -> formatNewYearFullDayHeaderText(today)
-            nextPending == null -> "Komplet na dziś ✓"
-            else -> {
-                val c = repo.getCount(nextPending.id, today)
-                val nextResolved = repo.getNextResolvedReminder(nextPending, c, today)
-                val isDueNow = repo.isDoseDueNow(nextPending, c, today, nowTime)
-                formatUpcomingHeaderStatus(
-                    item = nextPending,
-                    currentCount = c,
-                    nextResolved = nextResolved,
-                    now = nowTime,
-                    isDoseDueNow = isDueNow
-                )
-            }
+        val isFullDayComplete = activeToday.isNotEmpty() && !todaySummary.isFrozen && (nextPending == null || todaySummary.isFull)
+        val isNewYearFinale = isNewYear && isFullDayComplete
+        val upcomingText = nextPending?.let { item ->
+            val c = repo.getCount(item.id, today)
+            val nextResolved = repo.getNextResolvedReminder(item, c, today)
+            val isDueNow = repo.isDoseDueNow(item, c, today, nowTime)
+            formatUpcomingHeaderStatus(
+                item = item,
+                currentCount = c,
+                nextResolved = nextResolved,
+                now = nowTime,
+                isDoseDueNow = isDueNow
+            )
         }
-        views.setTextViewText(R.id.tv_header_status, statusText)
-        views.setTextColor(
-            R.id.tv_header_status,
-            if (isNewYearFinale) Color.parseColor("#FDE68A") else palette.textPrimary
+
+        val topBar = resolveWidgetTopBarContent(
+            dailyPct = dailyPct,
+            streakDays = streak,
+            isFrozen = todaySummary.isFrozen,
+            isDayOff = activeToday.isEmpty(),
+            isFullDayComplete = isFullDayComplete,
+            upcomingStatusText = upcomingText
         )
 
-        // Pasek dziennego postepu (z finalowym gradientem szmaragd-zloto przy 100% w Nowy Rok)
-        views.setViewVisibility(R.id.pb_widget_daily, if (!isWinter && !isChristmas && !isNewYearFinale) View.VISIBLE else View.GONE)
+        // Pigulka passy z wektorem ic_ui_* (zero kolorowych emoji)
+        if (topBar.showStreakPill) {
+            views.setViewVisibility(R.id.pill_streak, View.VISIBLE)
+            val streakColor = if (activeTheme == AppThemeMode.MATERIAL_YOU) {
+                ContextCompat.getColor(context, R.color.dynamic_streak_text)
+            } else {
+                resolveStreakTextColor(activeTheme)
+            }
+            val streakIconRes = resolveStreakVectorIconRes(activeTheme, todaySummary.isFrozen)
+            views.setImageViewResource(R.id.iv_streak_icon, streakIconRes)
+            views.setInt(R.id.iv_streak_icon, "setColorFilter", streakColor)
+            views.setTextViewText(R.id.tv_streak, PolishDateLabels.formatDays(streak))
+            views.setTextColor(R.id.tv_streak, streakColor)
+            views.setInt(
+                R.id.pill_streak,
+                "setBackgroundResource",
+                if (activeTheme == AppThemeMode.MATERIAL_YOU) R.drawable.bg_streak_badge_dynamic else resolveStreakBadgeBackgroundRes(activeTheme)
+            )
+        } else {
+            views.setViewVisibility(R.id.pill_streak, View.GONE)
+        }
+
+        if (topBar.statusIconRes != null) {
+            views.setViewVisibility(R.id.iv_header_status_icon, View.VISIBLE)
+            views.setImageViewResource(R.id.iv_header_status_icon, topBar.statusIconRes)
+            views.setInt(R.id.iv_header_status_icon, "setColorFilter", palette.textSecondary)
+        } else {
+            views.setViewVisibility(R.id.iv_header_status_icon, View.GONE)
+        }
+
+        val density = context.resources.displayMetrics.density
+        val emeraldCompleteColor = if (isLightSurface) Color.parseColor("#047857") else Color.parseColor("#6EE7B7")
+        if (topBar.isCompleteEmerald) {
+            views.setInt(
+                R.id.row_header_status,
+                "setBackgroundResource",
+                if (isLightSurface) R.drawable.bg_widget_header_complete_light else R.drawable.bg_widget_header_complete
+            )
+            val padH = (9f * density).toInt()
+            val padV = (3f * density).toInt()
+            views.setViewPadding(R.id.row_header_status, padH, padV, padH, padV)
+            views.setTextColor(R.id.tv_header_status, emeraldCompleteColor)
+        } else {
+            views.setInt(R.id.row_header_status, "setBackgroundResource", 0)
+            views.setViewPadding(R.id.row_header_status, 0, 0, 0, 0)
+            views.setTextColor(R.id.tv_header_status, palette.textPrimary)
+        }
+        views.setTextViewText(R.id.tv_header_status, topBar.statusText)
+
+        // Procent dnia ZAWSZE widoczny w prawym gornym rogu (rowniez przy „0%”), bez wewnetrznej ramki
+        views.setTextViewText(R.id.tv_header_stats, topBar.percentText)
+        views.setTextColor(
+            R.id.tv_header_stats,
+            if (topBar.isCompleteEmerald) emeraldCompleteColor else palette.accentColor
+        )
+
+        // Pasek dziennego postepu
+        val isDynamicTheme = activeTheme == AppThemeMode.MATERIAL_YOU
+        views.setViewVisibility(R.id.pb_widget_daily, if (!isDynamicTheme && !isWinter && !isChristmas && !isNewYearFinale) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.pb_widget_daily_dynamic, if (isDynamicTheme) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.pb_widget_daily_winter, if (isWinter) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.pb_widget_daily_christmas, if (isChristmas) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.pb_widget_daily_new_year_finale, if (isNewYearFinale) View.VISIBLE else View.GONE)
         val activePbId = when {
+            isDynamicTheme -> R.id.pb_widget_daily_dynamic
             isWinter -> R.id.pb_widget_daily_winter
             isChristmas -> R.id.pb_widget_daily_christmas
             isNewYearFinale -> R.id.pb_widget_daily_new_year_finale
@@ -528,18 +688,25 @@ object WidgetUpdater {
         }
         views.setProgressBar(activePbId, 100, dailyPct, false)
 
-        // Responsywne dopasowanie rozmiaru ikon, czcionek i zawartosci kart
+        // Tryb dolnej sekcji dodaje zapas wysokosci dla kafelkow suplementow (zwlaszcza w trybie kompaktowym Ukryj)
+        val bottomMode = settings.widgetBottomBarMode
+        val heightBonusDp = when (bottomMode) {
+            WidgetBottomBarMode.HIDDEN -> 56
+            WidgetBottomBarMode.HYDRATION -> 22
+            WidgetBottomBarMode.LAST_7_DAYS -> 0
+        }
+        val effectiveSlotsHeightDp = widgetHeightDp + heightBonusDp
+
         val slotCount = activeToday.size
         val hasTwoRows = slotCount > 2
-        val showSlotProgress = if (hasTwoRows) widgetHeightDp >= 245 else widgetHeightDp >= 165
-        val showSlotMeta = if (hasTwoRows) widgetHeightDp >= 300 else widgetHeightDp >= 225
+        val showSlotProgress = if (hasTwoRows) effectiveSlotsHeightDp >= 240 else effectiveSlotsHeightDp >= 165
+        val showSlotMeta = if (hasTwoRows) effectiveSlotsHeightDp >= 295 else effectiveSlotsHeightDp >= 220
 
-        // Poziom skali: 0 = ciasny 2x2, 1 = sredni 2x2, 2 = duzy (2 kafelki / wysoki), 3 = hero (1 kafelek)
         val autoLevel = when {
             slotCount <= 1 -> 3
-            !hasTwoRows -> if (widgetWidthDp >= 285 || widgetHeightDp >= 150) 2 else 1
-            widgetHeightDp >= 260 && widgetWidthDp >= 310 -> 2
-            widgetHeightDp < 155 || widgetWidthDp < 245 -> 0
+            !hasTwoRows -> if (widgetWidthDp >= 285 || effectiveSlotsHeightDp >= 150) 2 else 1
+            effectiveSlotsHeightDp >= 255 && widgetWidthDp >= 305 -> 2
+            effectiveSlotsHeightDp < 155 || widgetWidthDp < 245 -> 0
             else -> 1
         }
         val effectiveLevel = when (settings.widgetScaleMode) {
@@ -554,7 +721,7 @@ object WidgetUpdater {
         val isLargeBias = settings.widgetScaleMode == WidgetScaleMode.LARGE
         val baseIconDp = when (effectiveLevel) {
             3 -> if (isLargeBias) 50f else 46f
-            2 -> if (isLargeBias || widgetHeightDp >= 195) 44f else 40f
+            2 -> if (isLargeBias || effectiveSlotsHeightDp >= 195) 44f else 40f
             1 -> if (isLargeBias) 35f else 32f
             else -> 28f
         }
@@ -577,9 +744,9 @@ object WidgetUpdater {
             else -> 13.5f
         }
         val baseBarDp = when (effectiveLevel) {
-            3 -> 5f
-            2 -> 4f
-            else -> 3.5f
+            3 -> 4f
+            2 -> 3.5f
+            else -> 3f
         }
 
         if (activeToday.isEmpty()) {
@@ -587,15 +754,14 @@ object WidgetUpdater {
             views.setViewVisibility(R.id.row_slots_bottom, View.GONE)
             views.setViewVisibility(R.id.tv_day_off_banner, View.VISIBLE)
             views.setTextColor(R.id.tv_day_off_banner, palette.textSecondary)
+            views.setOnClickPendingIntent(R.id.tv_day_off_banner, buildOpenTabIntent(context, TAB_HOME, 105))
         } else {
             views.setViewVisibility(R.id.tv_day_off_banner, View.GONE)
             views.setViewVisibility(R.id.row_slots_top, View.VISIBLE)
-            views.setViewVisibility(
-                R.id.row_slots_bottom,
-                if (hasTwoRows) View.VISIBLE else View.GONE
-            )
+            views.setViewVisibility(R.id.row_slots_bottom, if (hasTwoRows) View.VISIBLE else View.GONE)
 
             val armedResetId = repo.getActivePendingResetSupplementId(today)
+            val lowStockColor = resolveLowStockTextColor(effectiveContrastMode)
 
             FULL_SLOTS.forEachIndexed { idx, slot ->
                 if (idx < activeToday.size) {
@@ -605,7 +771,6 @@ object WidgetUpdater {
                     val isDone = count >= target
                     val isPartial = count > 0 && !isDone
                     val isDue = repo.isDoseDueNow(item, count, today)
-                    val accent = SupplementIcons.accentForIcon(item.icon, idx)
                     val slotPct = if (target <= 0) 100 else ((count * 100) / target).coerceIn(0, 100)
 
                     val displayName = item.displayWidgetName()
@@ -615,18 +780,27 @@ object WidgetUpdater {
                     views.setTextColor(slot.titleId, palette.textPrimary)
 
                     val showResetConfirm = isDone && armedResetId == item.id
-                    val lowSummary = item.lowStockSummary()
+                    val compactLowStock = formatWidgetCompactLowStock(item)
+                    val showLowInHint = !showResetConfirm && !showSlotMeta && compactLowStock != null
+
                     val subtitle = when {
                         showResetConfirm -> "Stuknij znów (4 s)"
-                        !showSlotMeta && lowSummary != null -> lowSummary
+                        showLowInHint -> compactLowStock!!
                         else -> item.getWidgetWorkingSubtitle(count, target)
                     }
                     views.setTextViewText(slot.hintId, subtitle)
+                    if (showLowInHint) {
+                        views.setViewVisibility(slot.hintIconId, View.VISIBLE)
+                        views.setImageViewResource(slot.hintIconId, R.drawable.ic_ui_package)
+                        views.setInt(slot.hintIconId, "setColorFilter", lowStockColor)
+                    } else {
+                        views.setViewVisibility(slot.hintIconId, View.GONE)
+                    }
                     views.setTextColor(
                         slot.hintId,
                         when {
-                            showResetConfirm -> if (activeTheme == AppThemeMode.LIGHT) Color.parseColor("#9F1239") else Color.parseColor("#FECDD3")
-                            !showSlotMeta && item.isLowStock() -> resolveLowStockTextColor(activeTheme)
+                            showResetConfirm -> if (isLightSurface) Color.parseColor("#9F1239") else Color.parseColor("#FECDD3")
+                            showLowInHint -> lowStockColor
                             else -> palette.textSecondary
                         }
                     )
@@ -634,14 +808,14 @@ object WidgetUpdater {
                     val showDueGlow = !showResetConfirm && settings.visualDueHighlightEnabled && !isDone && isDue
 
                     val bgRes = if (showResetConfirm) {
-                        if (activeTheme == AppThemeMode.LIGHT) R.drawable.bg_widget_card_confirm_reset_light else R.drawable.bg_widget_card_confirm_reset
+                        if (isLightSurface) R.drawable.bg_widget_card_confirm_reset_light else R.drawable.bg_widget_card_confirm_reset
                     } else {
-                        resolveCardBackground(activeTheme, accent, isDone, isPartial, showDueGlow)
+                        resolveCardBackground(activeTheme, isDone, isPartial, showDueGlow)
                     }
                     views.setInt(slot.cardId, "setBackgroundResource", bgRes)
 
                     val (badgeText, badgeColor) = resolveFullCardBadgeStyle(
-                        mode = activeTheme,
+                        mode = effectiveContrastMode,
                         isDone = isDone,
                         isPartial = isPartial,
                         count = count,
@@ -659,12 +833,12 @@ object WidgetUpdater {
                         views.setInt(
                             slot.duePillId,
                             "setBackgroundResource",
-                            if (activeTheme == AppThemeMode.LIGHT) R.drawable.bg_reset_confirm_pill_light else R.drawable.bg_reset_confirm_pill
+                            if (isLightSurface) R.drawable.bg_reset_confirm_pill_light else R.drawable.bg_reset_confirm_pill
                         )
                         views.setTextViewText(slot.dueTextId, "Cofnąć?")
                         views.setTextColor(
                             slot.dueTextId,
-                            if (activeTheme == AppThemeMode.LIGHT) Color.parseColor("#BE123C") else Color.parseColor("#FFFFFF")
+                            if (isLightSurface) Color.parseColor("#BE123C") else Color.parseColor("#FFFFFF")
                         )
                     } else if (showDueGlow) {
                         views.setViewVisibility(slot.badgeId, View.GONE)
@@ -674,12 +848,12 @@ object WidgetUpdater {
                         views.setInt(
                             slot.duePillId,
                             "setBackgroundResource",
-                            if (activeTheme == AppThemeMode.LIGHT) R.drawable.bg_due_now_pill_light else R.drawable.bg_due_now_pill
+                            if (isLightSurface) R.drawable.bg_due_now_pill_light else R.drawable.bg_due_now_pill
                         )
                         views.setTextViewText(slot.dueTextId, "TERAZ")
                         views.setTextColor(
                             slot.dueTextId,
-                            if (activeTheme == AppThemeMode.LIGHT) Color.parseColor("#FFFFFF") else Color.parseColor("#1C1003")
+                            if (isLightSurface) Color.parseColor("#FFFFFF") else Color.parseColor("#1C1003")
                         )
                     } else {
                         views.setViewVisibility(slot.badgeId, View.VISIBLE)
@@ -687,7 +861,6 @@ object WidgetUpdater {
                         views.setViewVisibility(slot.dueEdgeId, View.GONE)
                     }
 
-                    // Inteligentne dopasowanie czcionki tytulu przy dluzszych nazwach obok kropek / pigulki TERAZ / Cofnac?
                     val hasWideBadge = showResetConfirm || showDueGlow || (!isDone && target >= 2)
                     val titleAdjust = when {
                         slotCount <= 1 -> 0f
@@ -716,32 +889,43 @@ object WidgetUpdater {
                     if (showSlotMeta) {
                         val nextResolved = repo.getNextResolvedReminder(item, count, today)
                         val nextTimeLabel = nextResolved?.let {
-                            if (it.isLearned) "🧠 ~${it.formattedHabitTime()}" else "⏰ ${it.formattedHabitTime()}"
+                            if (it.isLearned) "~${it.formattedHabitTime()}" else it.formattedHabitTime()
                         }
                         val lastTakenTime = repo.getLastDoseTimeLabel(item.id, today)
+                        val metaIconRes: Int? = when {
+                            showResetConfirm -> null
+                            compactLowStock != null -> R.drawable.ic_ui_package
+                            !isDone && nextTimeLabel != null -> R.drawable.ic_ui_clock
+                            item.hasBundle() || item.stockEnabled -> R.drawable.ic_ui_package
+                            else -> null
+                        }
                         val metaText = when {
                             showResetConfirm -> "Ponowny klik wyzeruje do 0/$target"
-                            lowSummary != null -> lowSummary
-                            isDone && lastTakenTime != null && item.hasBundle() -> "✓ Zestaw (${item.bundledItems.size}) wzięty o $lastTakenTime"
+                            compactLowStock != null -> if (nextTimeLabel != null && !isDone) "$compactLowStock • $nextTimeLabel" else compactLowStock
+                            isDone && lastTakenTime != null && item.hasBundle() -> "✓ Zestaw (${item.bundledItems.size}) • $lastTakenTime"
                             isDone && lastTakenTime != null -> "✓ Wzięte o $lastTakenTime"
                             target > 1 && isPartial && nextTimeLabel != null -> "Pozostało ${target - count}× • $nextTimeLabel"
-                            target > 1 && isPartial -> "Zatwierdź jeszcze ${target - count}× (wzięto $count/$target)"
-                            item.hasBundle() && nextTimeLabel != null -> "📦 Zestaw (${item.bundledItems.size} skł.) • $nextTimeLabel"
-                            item.hasBundle() -> if (isDone) "✓ Wszystkie (${item.bundledItems.size}) zaliczone" else "📦 Zestaw (${item.bundledItems.size} skł.) • 1 klik = wszystkie"
-                            item.stockEnabled && nextTimeLabel != null -> "📦 ${item.stockRemaining} ${item.stockUnit} • $nextTimeLabel"
-                            item.stockEnabled -> "📦 Zapas: ${item.stockRemaining}/${maxOf(item.stockCapacity, item.stockRemaining)} ${item.stockUnit}"
-                            nextResolved != null && nextResolved.isLearned -> "🧠 Zwykle ok. ${nextResolved.formattedHabitTime()} (alert ${nextResolved.formattedTriggerTime()})"
-                            nextResolved != null -> "⏰ Przypomnienie: ${nextResolved.formattedHabitTime()}"
-                            else -> if (isDone) "✓ Dawka zapisana" else if (target > 1) "Wymaga ${target}× potwierdzenia" else "Dotknij, aby odhaczyć"
+                            target > 1 && isPartial -> "Pozostało ${target - count}× ($count/$target)"
+                            item.hasBundle() && nextTimeLabel != null -> "Zestaw (${item.bundledItems.size} skł.) • $nextTimeLabel"
+                            item.hasBundle() -> if (isDone) "✓ Wszystkie (${item.bundledItems.size}) zaliczone" else "Zestaw (${item.bundledItems.size} skł.)"
+                            item.stockEnabled && nextTimeLabel != null -> "Zapas: ${item.stockRemaining} ${item.stockUnit} • $nextTimeLabel"
+                            item.stockEnabled -> "Zapas: ${item.stockRemaining}/${maxOf(item.stockCapacity, item.stockRemaining)} ${item.stockUnit}"
+                            nextTimeLabel != null -> "Pora: $nextTimeLabel"
+                            else -> if (isDone) "✓ Dawka zapisana" else "Dotknij, aby odhaczyć"
                         }
-                        views.setViewVisibility(slot.metaId, View.VISIBLE)
+                        val metaColor = if (compactLowStock != null) lowStockColor else palette.textMuted
+                        views.setViewVisibility(slot.metaRowId, View.VISIBLE)
+                        if (metaIconRes != null) {
+                            views.setViewVisibility(slot.metaIconId, View.VISIBLE)
+                            views.setImageViewResource(slot.metaIconId, metaIconRes)
+                            views.setInt(slot.metaIconId, "setColorFilter", metaColor)
+                        } else {
+                            views.setViewVisibility(slot.metaIconId, View.GONE)
+                        }
                         views.setTextViewText(slot.metaId, metaText)
-                        views.setTextColor(
-                            slot.metaId,
-                            if (item.isLowStock()) resolveLowStockTextColor(activeTheme) else palette.textMuted
-                        )
+                        views.setTextColor(slot.metaId, metaColor)
                     } else {
-                        views.setViewVisibility(slot.metaId, View.GONE)
+                        views.setViewVisibility(slot.metaRowId, View.GONE)
                     }
 
                     val tapIntent = Intent(context, SupplementWidgetProvider::class.java).apply {
@@ -761,8 +945,75 @@ object WidgetUpdater {
             }
         }
 
-        // Dolny panel szklany: Ostatnie 7 dni + opcjonalny przycisk odhaczania grupowego
-        views.setInt(R.id.panel_last7, "setBackgroundResource", palette.innerPanelBg)
+        // Dolna sekcja widgetu 4x2 (3 tryby: Ostatnie 7 dni / Nawodnienie / Ukryj)
+        val activeUndo = repo.getActiveWidgetUndoSnapshot(today)
+        val bottomVis = resolveBottomSectionVisibilities(bottomMode)
+        views.setViewVisibility(R.id.div_widget_bottom, if (bottomVis.showDivider) View.VISIBLE else View.GONE)
+        views.setInt(R.id.div_widget_bottom, "setBackgroundColor", palette.dividerColor)
+        views.setViewVisibility(R.id.panel_last7, if (bottomVis.showLast7) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.panel_bottom_water, if (bottomVis.showHydration) View.VISIBLE else View.GONE)
+
+        // W trybie kompaktowym (Ukryj) krotka pigulka „↶ Cofnij” pojawia sie w naglowku, nie zmieniajac wysokosci kafelkow
+        if (bottomMode == WidgetBottomBarMode.HIDDEN && activeUndo != null) {
+            views.setViewVisibility(R.id.btn_header_undo, View.VISIBLE)
+            styleUndoButton(views, R.id.btn_header_undo, isLightSurface)
+            views.setOnClickPendingIntent(R.id.btn_header_undo, buildUndoBroadcast(context, 462))
+        } else {
+            views.setViewVisibility(R.id.btn_header_undo, View.GONE)
+        }
+
+        if (bottomVis.showLast7) {
+            renderLast7BottomSection(
+                context = context,
+                views = views,
+                repo = repo,
+                settings = settings,
+                today = today,
+                activeToday = activeToday,
+                todaySummary = todaySummary,
+                dailyPct = dailyPct,
+                activeUndo = activeUndo,
+                palette = palette,
+                isLightSurface = isLightSurface,
+                isNewYearFinale = isNewYearFinale
+            )
+        } else if (bottomVis.showHydration) {
+            renderHydrationBottomSection(
+                context = context,
+                views = views,
+                repo = repo,
+                settings = settings,
+                today = today,
+                activeUndo = activeUndo,
+                palette = palette,
+                isLightSurface = isLightSurface
+            )
+        }
+
+        // Klikniecie pigulki passy / gornego paska statystyk otwiera bezposrednio zakladke „Historia”
+        val openHistoryHeader = buildOpenTabIntent(context, TAB_HISTORY, 101)
+        views.setOnClickPendingIntent(R.id.widget_header, openHistoryHeader)
+        views.setOnClickPendingIntent(R.id.pill_streak, openHistoryHeader)
+        views.setOnClickPendingIntent(R.id.row_header_status, openHistoryHeader)
+        views.setOnClickPendingIntent(R.id.tv_header_stats, openHistoryHeader)
+
+        appWidgetManager.updateAppWidget(appWidgetId, views)
+    }
+
+    private fun renderLast7BottomSection(
+        context: Context,
+        views: RemoteViews,
+        repo: SupplementRepository,
+        settings: WidgetSettings,
+        today: LocalDate,
+        activeToday: List<SupplementItem>,
+        todaySummary: DaySummary,
+        dailyPct: Int,
+        activeUndo: WidgetUndoSnapshot?,
+        palette: ThemePalette,
+        isLightSurface: Boolean,
+        isNewYearFinale: Boolean
+    ) {
         views.setTextColor(R.id.tv_last7_title, palette.textSecondary)
 
         val nextGroup = if (settings.groupCheckInEnabled && activeToday.size > 2 && !todaySummary.isDayOff) {
@@ -771,7 +1022,6 @@ object WidgetUpdater {
             null
         }
 
-        val activeUndo = repo.getActiveWidgetUndoSnapshot(today)
         val waterOn = settings.waterTrackerEnabled
         if (waterOn) {
             val waterMl = repo.getWaterIntakeMl(today)
@@ -779,68 +1029,41 @@ object WidgetUpdater {
             val waterReached = waterMl >= waterGoal
             val compactWater = nextGroup != null || activeUndo != null
             val waterLabel = when {
-                waterReached -> "💧 ${formatCompactLiters(waterMl)} ✓"
-                compactWater -> "💧 ${formatCompactLiters(waterMl)} +"
-                else -> "💧 ${formatCompactLiters(waterMl)}/${formatCompactLiters(waterGoal)} +"
+                waterReached -> "${formatCompactLiters(waterMl)} ✓"
+                compactWater -> "${formatCompactLiters(waterMl)} +"
+                else -> "${formatCompactLiters(waterMl)}/${formatCompactLiters(waterGoal)} +"
             }
-            val waterBg = if (activeTheme == AppThemeMode.LIGHT) {
+            val waterBg = if (isLightSurface) {
                 if (waterReached) R.drawable.bg_widget_water_pill_done_light else R.drawable.bg_widget_water_pill_light
             } else {
                 if (waterReached) R.drawable.bg_widget_water_pill_done else R.drawable.bg_widget_water_pill
             }
-            val waterTextColor = if (activeTheme == AppThemeMode.LIGHT) {
+            val waterTextColor = if (isLightSurface) {
                 if (waterReached) Color.parseColor("#065F46") else Color.parseColor("#0369A1")
             } else {
                 if (waterReached) Color.parseColor("#A7F3D0") else Color.parseColor("#BAE6FD")
             }
-            views.setViewVisibility(R.id.btn_widget_water, View.VISIBLE)
+            views.setViewVisibility(R.id.pill_widget_water_mini, View.VISIBLE)
+            views.setInt(R.id.pill_widget_water_mini, "setBackgroundResource", waterBg)
+            views.setInt(R.id.iv_widget_water_mini, "setColorFilter", waterTextColor)
             views.setTextViewText(R.id.btn_widget_water, waterLabel)
-            views.setInt(R.id.btn_widget_water, "setBackgroundResource", waterBg)
             views.setTextColor(R.id.btn_widget_water, waterTextColor)
-
-            val waterIntent = Intent(context, SupplementWidgetProvider::class.java).apply {
-                action = ACTION_ADD_WATER
-            }
-            val waterPending = PendingIntent.getBroadcast(
-                context,
-                450,
-                waterIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            views.setOnClickPendingIntent(R.id.btn_widget_water, waterPending)
+            views.setOnClickPendingIntent(R.id.pill_widget_water_mini, buildAddWaterBroadcast(context, 450))
         } else {
-            views.setViewVisibility(R.id.btn_widget_water, View.GONE)
+            views.setViewVisibility(R.id.pill_widget_water_mini, View.GONE)
         }
 
         if (activeUndo != null) {
             views.setTextViewText(R.id.tv_last7_title, activeUndo.shortTitle)
             views.setTextColor(
                 R.id.tv_last7_title,
-                if (activeTheme == AppThemeMode.LIGHT) Color.parseColor("#92400E") else Color.parseColor("#FDE68A")
+                if (isLightSurface) Color.parseColor("#92400E") else Color.parseColor("#FDE68A")
             )
             views.setViewVisibility(R.id.tv_last7_summary, View.GONE)
             views.setViewVisibility(R.id.btn_widget_group_action, View.GONE)
             views.setViewVisibility(R.id.btn_widget_undo, View.VISIBLE)
-            views.setTextViewText(R.id.btn_widget_undo, "↶ Cofnij")
-            views.setInt(
-                R.id.btn_widget_undo,
-                "setBackgroundResource",
-                if (activeTheme == AppThemeMode.LIGHT) R.drawable.bg_widget_undo_pill_light else R.drawable.bg_widget_undo_pill
-            )
-            views.setTextColor(
-                R.id.btn_widget_undo,
-                if (activeTheme == AppThemeMode.LIGHT) Color.parseColor("#92400E") else Color.parseColor("#FEF3C7")
-            )
-            val undoIntent = Intent(context, SupplementWidgetProvider::class.java).apply {
-                action = ACTION_UNDO_LAST
-            }
-            val undoPending = PendingIntent.getBroadcast(
-                context,
-                460,
-                undoIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            views.setOnClickPendingIntent(R.id.btn_widget_undo, undoPending)
+            styleUndoButton(views, R.id.btn_widget_undo, isLightSurface)
+            views.setOnClickPendingIntent(R.id.btn_widget_undo, buildUndoBroadcast(context, 460))
         } else if (nextGroup != null) {
             val titlePrefix = if (waterOn) "7 dni" else "Ostatnie 7 dni"
             views.setTextViewText(
@@ -850,18 +1073,15 @@ object WidgetUpdater {
             views.setViewVisibility(R.id.tv_last7_summary, View.GONE)
             views.setViewVisibility(R.id.btn_widget_undo, View.GONE)
             views.setViewVisibility(R.id.btn_widget_group_action, View.VISIBLE)
-            views.setTextViewText(
-                R.id.btn_widget_group_action,
-                "✓ Zalicz ${nextGroup.block.shortLabel}"
-            )
+            views.setTextViewText(R.id.btn_widget_group_action, "✓ Zalicz ${nextGroup.block.shortLabel}")
             views.setInt(
                 R.id.btn_widget_group_action,
                 "setBackgroundResource",
-                if (activeTheme == AppThemeMode.LIGHT) R.drawable.bg_widget_group_pill_light else R.drawable.bg_widget_group_pill
+                if (isLightSurface) R.drawable.bg_widget_group_pill_light else R.drawable.bg_widget_group_pill
             )
             views.setTextColor(
                 R.id.btn_widget_group_action,
-                if (activeTheme == AppThemeMode.LIGHT) Color.parseColor("#0369A1") else Color.parseColor("#E0F2FE")
+                if (isLightSurface) Color.parseColor("#065F46") else Color.parseColor("#A7F3D0")
             )
             val groupIntent = Intent(context, SupplementWidgetProvider::class.java).apply {
                 action = ACTION_CHECK_GROUP
@@ -882,22 +1102,21 @@ object WidgetUpdater {
             val summaryLabel = when {
                 todaySummary.isDayOff && waterOn -> "Wolny"
                 todaySummary.isDayOff -> "Dzień wolny"
-                waterOn -> "${todaySummary.completedDoses}/${todaySummary.requiredDoses} ($dailyPct%)"
-                else -> "Dziś: ${todaySummary.completedDoses}/${todaySummary.requiredDoses} ($dailyPct%)"
+                waterOn -> "${todaySummary.completedDoses}/${todaySummary.requiredDoses}"
+                else -> "Dziś: ${todaySummary.completedDoses}/${todaySummary.requiredDoses}"
             }
             views.setTextViewText(R.id.tv_last7_summary, summaryLabel)
             views.setTextColor(
                 R.id.tv_last7_summary,
                 when {
-                    isNewYearFinale -> Color.parseColor("#FDE68A")
-                    dailyPct >= 100 -> Color.parseColor("#34D399")
-                    else -> Color.parseColor("#38BDF8")
+                    isNewYearFinale -> Color.parseColor("#6EE7B7")
+                    dailyPct >= 100 -> if (isLightSurface) Color.parseColor("#047857") else Color.parseColor("#34D399")
+                    else -> palette.accentColor
                 }
             )
         }
 
         val last7 = repo.getLast7Days(today)
-        val isLightWidget = activeTheme == AppThemeMode.LIGHT
         last7.forEachIndexed { index, day ->
             views.setTextViewText(DAY_LABEL_IDS[index], day.dayShort)
             views.setTextColor(
@@ -909,7 +1128,7 @@ object WidgetUpdater {
                 context = context,
                 day = day,
                 sizeDp = 28,
-                lightSurface = isLightWidget
+                lightSurface = isLightSurface
             )
             views.setImageViewBitmap(DAY_DOT_IDS[index], ringBitmap)
             views.setOnClickPendingIntent(
@@ -918,12 +1137,97 @@ object WidgetUpdater {
             )
         }
 
-        val openApp = buildOpenAppIntent(context, 103)
-        views.setOnClickPendingIntent(R.id.widget_header, openApp)
-        views.setOnClickPendingIntent(R.id.tv_last7_title, openApp)
-        views.setOnClickPendingIntent(R.id.tv_last7_summary, openApp)
+        val openHistory = buildOpenTabIntent(context, TAB_HISTORY, 102)
+        views.setOnClickPendingIntent(R.id.panel_last7, openHistory)
+        views.setOnClickPendingIntent(R.id.tv_last7_title, openHistory)
+        views.setOnClickPendingIntent(R.id.tv_last7_summary, openHistory)
+    }
 
-        appWidgetManager.updateAppWidget(appWidgetId, views)
+    private fun renderHydrationBottomSection(
+        context: Context,
+        views: RemoteViews,
+        repo: SupplementRepository,
+        settings: WidgetSettings,
+        today: LocalDate,
+        activeUndo: WidgetUndoSnapshot?,
+        palette: ThemePalette,
+        isLightSurface: Boolean
+    ) {
+        val waterMl = repo.getWaterIntakeMl(today)
+        val waterGoal = settings.waterDailyGoalMl.coerceAtLeast(1000)
+        val stepMl = settings.waterStepMl.coerceIn(100, 500)
+        val waterPct = ((waterMl * 100) / waterGoal).coerceIn(0, 100)
+        val waterReached = waterMl >= waterGoal
+
+        val iconTint = when {
+            waterReached -> if (isLightSurface) Color.parseColor("#047857") else Color.parseColor("#34D399")
+            isLightSurface -> Color.parseColor("#0284C7")
+            else -> Color.parseColor("#38BDF8")
+        }
+        views.setInt(R.id.iv_bottom_water_icon, "setColorFilter", iconTint)
+
+        val labelText = formatWidgetHydrationLabel(
+            waterMl = waterMl,
+            goalMl = waterGoal,
+            activeUndoTitle = activeUndo?.shortTitle
+        )
+        views.setTextViewText(R.id.tv_bottom_water_label, labelText)
+        views.setTextColor(
+            R.id.tv_bottom_water_label,
+            if (activeUndo != null) {
+                if (isLightSurface) Color.parseColor("#92400E") else Color.parseColor("#FDE68A")
+            } else {
+                palette.textPrimary
+            }
+        )
+
+        views.setViewVisibility(R.id.pb_bottom_water, if (isLightSurface) View.GONE else View.VISIBLE)
+        views.setViewVisibility(R.id.pb_bottom_water_light, if (isLightSurface) View.VISIBLE else View.GONE)
+        val activeWaterPbId = if (isLightSurface) R.id.pb_bottom_water_light else R.id.pb_bottom_water
+        views.setProgressBar(activeWaterPbId, 100, waterPct, false)
+
+        // Bezposredni przycisk „+250 ml” (zgodnie z ustawionym krokiem szklanki, domyslnie 250 ml)
+        views.setTextViewText(R.id.btn_bottom_water_add, "+$stepMl ml")
+        val addBg = when {
+            waterReached -> if (isLightSurface) R.drawable.bg_widget_water_pill_done_light else R.drawable.bg_widget_water_pill_done
+            isLightSurface -> R.drawable.bg_widget_water_add_btn_light
+            else -> R.drawable.bg_widget_water_add_btn
+        }
+        val addTextCol = when {
+            waterReached -> if (isLightSurface) Color.parseColor("#065F46") else Color.parseColor("#A7F3D0")
+            isLightSurface -> Color.parseColor("#0369A1")
+            else -> Color.parseColor("#BAE6FD")
+        }
+        views.setInt(R.id.btn_bottom_water_add, "setBackgroundResource", addBg)
+        views.setTextColor(R.id.btn_bottom_water_add, addTextCol)
+        views.setOnClickPendingIntent(R.id.btn_bottom_water_add, buildAddWaterBroadcast(context, 451))
+
+        if (activeUndo != null) {
+            views.setViewVisibility(R.id.btn_bottom_water_undo, View.VISIBLE)
+            styleUndoButton(views, R.id.btn_bottom_water_undo, isLightSurface)
+            views.setOnClickPendingIntent(R.id.btn_bottom_water_undo, buildUndoBroadcast(context, 461))
+        } else {
+            views.setViewVisibility(R.id.btn_bottom_water_undo, View.GONE)
+        }
+
+        // Klikniecie strefy paska wody (poza przyciskiem +250 ml) otwiera aplikacje na Pulpicie
+        views.setOnClickPendingIntent(
+            R.id.zone_widget_water_info,
+            buildOpenTabIntent(context, TAB_HOME, 112, focusWater = true)
+        )
+    }
+
+    private fun styleUndoButton(views: RemoteViews, viewId: Int, isLightSurface: Boolean) {
+        views.setTextViewText(viewId, "↶ Cofnij")
+        views.setInt(
+            viewId,
+            "setBackgroundResource",
+            if (isLightSurface) R.drawable.bg_widget_undo_pill_light else R.drawable.bg_widget_undo_pill
+        )
+        views.setTextColor(
+            viewId,
+            if (isLightSurface) Color.parseColor("#92400E") else Color.parseColor("#FEF3C7")
+        )
     }
 
     fun updateCompactWidget(
@@ -934,8 +1238,15 @@ object WidgetUpdater {
         val repo = SupplementRepository(context)
         val settings = repo.getSettings()
         val today = LocalDate.now()
-        val activeTheme = settings.effectiveThemeMode(today)
-        val palette = resolvePalette(context, activeTheme)
+        val activeTheme = settings.effectiveWidgetThemeMode(today)
+        val isLightSurface = activeTheme == AppThemeMode.LIGHT ||
+            (activeTheme == AppThemeMode.MATERIAL_YOU && !isSystemNightMode(context))
+        val effectiveContrastMode = if (activeTheme == AppThemeMode.MATERIAL_YOU && isLightSurface) {
+            AppThemeMode.LIGHT
+        } else {
+            activeTheme
+        }
+        val palette = resolvePalette(context, activeTheme, isLightSurface)
         val views = RemoteViews(context.packageName, R.layout.widget_supplements_compact)
 
         val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
@@ -948,18 +1259,29 @@ object WidgetUpdater {
         val isNewYear = activeTheme == AppThemeMode.NEW_YEAR
         val isChristmas = activeTheme == AppThemeMode.CHRISTMAS
         val animOn = settings.festiveAnimationsEnabled
+        val showBorder = !settings.widgetBorderless
+
         views.setViewVisibility(R.id.pb_c_winter_snow, if (isWinter && animOn) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.pb_c_christmas_snow, if (isChristmas && animOn) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.c_iv_snow_cap, if (isWinter) View.VISIBLE else View.GONE)
-        views.setViewVisibility(R.id.c_iv_new_year_fg, if (isNewYear) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.c_iv_new_year_ambient, if (isNewYear) View.VISIBLE else View.GONE)
         val showCompactNyAvd = if (isNewYear && animOn) View.VISIBLE else View.GONE
-        COMPACT_NY_AVD_IDS.forEach { avdId ->
-            views.setViewVisibility(avdId, showCompactNyAvd)
-        }
+        COMPACT_NY_AVD_IDS.forEach { avdId -> views.setViewVisibility(avdId, showCompactNyAvd) }
         views.setViewVisibility(R.id.c_iv_new_year_burst, View.GONE)
         views.setViewVisibility(R.id.pb_c_christmas_lights, if (isChristmas && animOn) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.c_iv_lights_static, if (isChristmas && !animOn) View.VISIBLE else View.GONE)
+
+        if (!showBorder) {
+            views.setViewVisibility(R.id.c_border_layer, View.GONE)
+            views.setViewVisibility(R.id.c_iv_new_year_fg, View.GONE)
+        } else if (isNewYear) {
+            views.setViewVisibility(R.id.c_border_layer, View.GONE)
+            views.setViewVisibility(R.id.c_iv_new_year_fg, View.VISIBLE)
+        } else {
+            views.setImageViewResource(R.id.c_border_layer, palette.widgetBorderDrawable)
+            views.setViewVisibility(R.id.c_border_layer, View.VISIBLE)
+            views.setViewVisibility(R.id.c_iv_new_year_fg, View.GONE)
+        }
 
         val activeToday = repo.getWidgetSupplements(today)
         val todaySummary = repo.getDaySummary(today, today)
@@ -967,28 +1289,28 @@ object WidgetUpdater {
         val isCompactNewYearFinale = isNewYear && activeToday.isNotEmpty() && !todaySummary.isFrozen && todaySummary.isFull
         views.setViewVisibility(R.id.pb_c_widget_ny_finale, if (isCompactNewYearFinale) View.VISIBLE else View.GONE)
 
-        val cStreakIcon = when {
-            isNewYear -> "✨"
-            isChristmas -> "🎄"
-            isWinter -> "❄️"
-            else -> "🔥"
-        }
-        views.setTextViewText(R.id.c_tv_streak, "$cStreakIcon ${PolishDateLabels.formatDays(streak)}")
-        views.setInt(
-            R.id.c_tv_streak,
-            "setBackgroundResource",
-            resolveStreakBadgeBackgroundRes(activeTheme)
-        )
-        views.setTextColor(
-            R.id.c_tv_streak,
+        val streakColor = if (activeTheme == AppThemeMode.MATERIAL_YOU) {
+            ContextCompat.getColor(context, R.color.dynamic_streak_text)
+        } else {
             resolveStreakTextColor(activeTheme)
+        }
+        val cStreakIconRes = resolveStreakVectorIconRes(activeTheme, todaySummary.isFrozen)
+        views.setImageViewResource(R.id.c_iv_streak_icon, cStreakIconRes)
+        views.setInt(R.id.c_iv_streak_icon, "setColorFilter", streakColor)
+        views.setTextViewText(R.id.c_tv_streak, PolishDateLabels.formatDays(streak))
+        views.setInt(
+            R.id.c_pill_streak,
+            "setBackgroundResource",
+            if (activeTheme == AppThemeMode.MATERIAL_YOU) R.drawable.bg_streak_badge_dynamic else resolveStreakBadgeBackgroundRes(activeTheme)
         )
-        views.setOnClickPendingIntent(R.id.c_tv_streak, buildOpenAppIntent(context, 104))
+        views.setTextColor(R.id.c_tv_streak, streakColor)
+        views.setOnClickPendingIntent(R.id.c_pill_streak, buildOpenTabIntent(context, TAB_HISTORY, 104))
 
         if (activeToday.isEmpty()) {
             views.setViewVisibility(R.id.c_slots_row, View.GONE)
             views.setViewVisibility(R.id.c_tv_day_off, View.VISIBLE)
             views.setTextColor(R.id.c_tv_day_off, palette.textSecondary)
+            views.setOnClickPendingIntent(R.id.c_tv_day_off, buildOpenTabIntent(context, TAB_HOME, 106))
         } else {
             views.setViewVisibility(R.id.c_tv_day_off, View.GONE)
             views.setViewVisibility(R.id.c_slots_row, View.VISIBLE)
@@ -1042,7 +1364,7 @@ object WidgetUpdater {
                     }
 
                     val (stText, stColor) = resolveCompactStatusStyle(
-                        mode = activeTheme,
+                        mode = effectiveContrastMode,
                         showResetConfirm = showResetConfirm,
                         isDone = isDone,
                         showDueGlow = showDueGlow,
@@ -1065,26 +1387,10 @@ object WidgetUpdater {
                         views.setViewLayoutHeight(slot.iconId, cIconDp, TypedValue.COMPLEX_UNIT_DIP)
                     }
 
-                    val slotBg = when {
-                        showResetConfirm -> if (activeTheme == AppThemeMode.LIGHT) R.drawable.bg_widget_card_confirm_reset_light else R.drawable.bg_widget_card_confirm_reset
-                        isDone -> when (activeTheme) {
-                            AppThemeMode.LIGHT -> R.drawable.bg_card_done_light
-                            AppThemeMode.WINTER -> R.drawable.bg_fluid_card_winter_done
-                            AppThemeMode.CHRISTMAS -> R.drawable.bg_fluid_card_christmas_done
-                            else -> R.drawable.bg_card_done
-                        }
-                        showDueGlow -> when (activeTheme) {
-                            AppThemeMode.LIGHT -> R.drawable.bg_card_due_light
-                            AppThemeMode.WINTER -> R.drawable.bg_fluid_card_winter_due
-                            else -> R.drawable.bg_fluid_card_dark_due
-                        }
-                        isPartial -> when (activeTheme) {
-                            AppThemeMode.LIGHT -> R.drawable.bg_card_partial_light
-                            AppThemeMode.WINTER -> R.drawable.bg_fluid_card_winter_partial
-                            AppThemeMode.CHRISTMAS -> R.drawable.bg_fluid_card_christmas_pending
-                            else -> R.drawable.bg_card_partial
-                        }
-                        else -> palette.cardPendingBg
+                    val slotBg = if (showResetConfirm) {
+                        if (isLightSurface) R.drawable.bg_widget_card_confirm_reset_light else R.drawable.bg_widget_card_confirm_reset
+                    } else {
+                        resolveCardBackground(activeTheme, isDone, isPartial, showDueGlow)
                     }
                     views.setInt(slot.slotId, "setBackgroundResource", slotBg)
 
@@ -1108,59 +1414,85 @@ object WidgetUpdater {
         appWidgetManager.updateAppWidget(appWidgetId, views)
     }
 
+    /**
+     * Tonalne, bezramkowe powierzchnie kafelkow suplementow na widgecie 4x2 i 4x1
+     * — delikatny bursztynowy akcent obrysu WYLACZNIE dla aktywnego stanu TERAZ (isDue).
+     */
     private fun resolveCardBackground(
         mode: AppThemeMode,
-        accent: AccentStyle,
         isDone: Boolean,
         isPartial: Boolean,
         isDue: Boolean
     ): Int {
-        if (mode == AppThemeMode.LIGHT) {
-            return when {
-                isDone -> R.drawable.bg_card_done_light
-                isDue -> R.drawable.bg_card_due_light
-                isPartial -> R.drawable.bg_card_partial_light
-                else -> R.drawable.bg_card_pending_light
+        return when (mode) {
+            AppThemeMode.LIGHT -> when {
+                isDone -> R.drawable.bg_widget_tile_done_light
+                isDue -> R.drawable.bg_widget_tile_due_light
+                isPartial -> R.drawable.bg_widget_tile_partial_light
+                else -> R.drawable.bg_widget_tile_pending_light
             }
-        }
-        if (mode == AppThemeMode.MATERIAL_YOU) {
-            return when {
-                isDone -> R.drawable.bg_card_done
-                isDue -> R.drawable.bg_card_due_dynamic
-                isPartial -> R.drawable.bg_card_partial
-                else -> R.drawable.bg_card_pending_dynamic
+            AppThemeMode.MATERIAL_YOU -> when {
+                isDone -> R.drawable.bg_widget_tile_done_dynamic
+                isDue -> R.drawable.bg_widget_tile_due_dynamic
+                isPartial -> R.drawable.bg_widget_tile_partial_dynamic
+                else -> R.drawable.bg_widget_tile_pending_dynamic
             }
-        }
-        if (mode == AppThemeMode.WINTER) {
-            return when {
-                isDone -> R.drawable.bg_fluid_card_winter_done
-                isDue -> R.drawable.bg_fluid_card_winter_due
-                isPartial -> R.drawable.bg_fluid_card_winter_partial
-                else -> R.drawable.bg_fluid_card_winter_pending
+            AppThemeMode.WINTER -> when {
+                isDone -> R.drawable.bg_widget_tile_done_winter
+                isDue -> R.drawable.bg_widget_tile_due
+                isPartial -> R.drawable.bg_widget_tile_partial_winter
+                else -> R.drawable.bg_widget_tile_pending_winter
             }
-        }
-        if (mode == AppThemeMode.CHRISTMAS) {
-            return when {
-                isDone -> R.drawable.bg_fluid_card_christmas_done
-                isDue -> R.drawable.bg_fluid_card_dark_due
-                else -> R.drawable.bg_fluid_card_christmas_pending
+            AppThemeMode.CHRISTMAS -> when {
+                isDone -> R.drawable.bg_widget_tile_done_christmas
+                isDue -> R.drawable.bg_widget_tile_due
+                else -> R.drawable.bg_widget_tile_pending_christmas
             }
-        }
-        return when {
-            isDone -> R.drawable.bg_fluid_card_done
-            isDue -> R.drawable.bg_fluid_card_dark_due
-            isPartial -> R.drawable.bg_fluid_card_partial
-            else -> when (accent) {
-                AccentStyle.EMERALD -> R.drawable.bg_fluid_card_emerald
-                AccentStyle.CYAN -> R.drawable.bg_fluid_card_cyan
-                AccentStyle.AMBER -> R.drawable.bg_fluid_card_amber
-                AccentStyle.VIOLET -> R.drawable.bg_fluid_card_violet
+            else -> when {
+                isDone -> R.drawable.bg_widget_tile_done
+                isDue -> R.drawable.bg_widget_tile_due
+                isPartial -> R.drawable.bg_widget_tile_partial
+                else -> R.drawable.bg_widget_tile_pending
             }
         }
     }
 
-    private fun buildOpenAppIntent(context: Context, requestCode: Int): PendingIntent {
-        val intent = Intent(context, MainActivity::class.java)
+    private fun buildAddWaterBroadcast(context: Context, requestCode: Int): PendingIntent {
+        val intent = Intent(context, SupplementWidgetProvider::class.java).apply {
+            action = ACTION_ADD_WATER
+        }
+        return PendingIntent.getBroadcast(
+            context,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    private fun buildUndoBroadcast(context: Context, requestCode: Int): PendingIntent {
+        val intent = Intent(context, SupplementWidgetProvider::class.java).apply {
+            action = ACTION_UNDO_LAST
+        }
+        return PendingIntent.getBroadcast(
+            context,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    private fun buildOpenTabIntent(
+        context: Context,
+        initialTab: String,
+        requestCode: Int,
+        focusWater: Boolean = false
+    ): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            action = "$ACTION_OPEN_TAB.$initialTab.$requestCode"
+            putExtra(EXTRA_INITIAL_TAB, initialTab)
+            if (focusWater) putExtra(EXTRA_FOCUS_WATER, true)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        }
         return PendingIntent.getActivity(
             context,
             requestCode,
@@ -1174,9 +1506,11 @@ object WidgetUpdater {
         date: LocalDate,
         requestCode: Int
     ): PendingIntent {
+        val isoDate = date.format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE)
         val intent = Intent(context, MainActivity::class.java).apply {
-            action = ACTION_OPEN_DAY_DETAILS
-            putExtra(EXTRA_OPEN_DAY_DATE, date.format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE))
+            action = "$ACTION_OPEN_DAY_DETAILS.$isoDate"
+            putExtra(EXTRA_INITIAL_TAB, TAB_HISTORY)
+            putExtra(EXTRA_OPEN_DAY_DATE, isoDate)
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
         return PendingIntent.getActivity(
@@ -1185,10 +1519,6 @@ object WidgetUpdater {
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-    }
-
-    private fun opacityToAlpha(percent: Int): Int {
-        return ((percent.coerceIn(20, 100) / 100.0) * 255.0).toInt().coerceIn(51, 255)
     }
 
     private fun formatCompactLiters(ml: Int): String {
@@ -1204,69 +1534,69 @@ object WidgetUpdater {
 
     private data class ThemePalette(
         val widgetBgDrawable: Int,
-        val innerPanelBg: Int,
-        val headerStatPillBg: Int,
-        val cardPendingBg: Int,
+        val widgetBorderDrawable: Int,
         val textPrimary: Int,
         val textSecondary: Int,
-        val textMuted: Int
+        val textMuted: Int,
+        val accentColor: Int,
+        val dividerColor: Int
     )
 
-    private fun resolvePalette(context: Context, mode: AppThemeMode): ThemePalette {
+    private fun resolvePalette(context: Context, mode: AppThemeMode, isLightSurface: Boolean): ThemePalette {
         return when (mode) {
             AppThemeMode.LIGHT -> ThemePalette(
                 widgetBgDrawable = R.drawable.bg_widget_light,
-                innerPanelBg = R.drawable.bg_widget_inner_panel_light,
-                headerStatPillBg = R.drawable.bg_header_stat_pill_light,
-                cardPendingBg = R.drawable.bg_card_pending_light,
+                widgetBorderDrawable = R.drawable.fg_widget_border_light,
                 textPrimary = Color.parseColor("#0F172A"),
                 textSecondary = Color.parseColor("#475569"),
-                textMuted = Color.parseColor("#64748B")
+                textMuted = Color.parseColor("#64748B"),
+                accentColor = Color.parseColor("#047857"),
+                dividerColor = Color.parseColor("#2264748B")
             )
             AppThemeMode.MATERIAL_YOU -> ThemePalette(
                 widgetBgDrawable = R.drawable.bg_widget_dynamic,
-                innerPanelBg = R.drawable.bg_widget_inner_panel_dynamic,
-                headerStatPillBg = R.drawable.bg_header_stat_pill,
-                cardPendingBg = R.drawable.bg_card_pending_dynamic,
+                widgetBorderDrawable = R.drawable.fg_widget_border_dynamic,
                 textPrimary = ContextCompat.getColor(context, R.color.dynamic_text_primary),
                 textSecondary = ContextCompat.getColor(context, R.color.dynamic_text_secondary),
-                textMuted = ContextCompat.getColor(context, R.color.dynamic_text_secondary)
+                textMuted = ContextCompat.getColor(context, R.color.dynamic_text_secondary),
+                accentColor = ContextCompat.getColor(context, R.color.dynamic_accent),
+                dividerColor = if (isLightSurface) Color.parseColor("#200F172A") else Color.parseColor("#2494A3B8")
             )
             AppThemeMode.WINTER -> ThemePalette(
                 widgetBgDrawable = R.drawable.bg_widget_winter,
-                innerPanelBg = R.drawable.bg_widget_inner_panel_winter,
-                headerStatPillBg = R.drawable.bg_header_stat_pill_winter,
-                cardPendingBg = R.drawable.bg_fluid_card_winter_pending,
+                widgetBorderDrawable = R.drawable.fg_widget_border_winter,
                 textPrimary = Color.parseColor("#F8FAFC"),
                 textSecondary = Color.parseColor("#CBD5E1"),
-                textMuted = Color.parseColor("#94A3B8")
+                textMuted = Color.parseColor("#94A3B8"),
+                accentColor = Color.parseColor("#2DD4BF"),
+                dividerColor = Color.parseColor("#2494A3B8")
             )
             AppThemeMode.NEW_YEAR -> ThemePalette(
                 widgetBgDrawable = R.drawable.bg_widget_new_year,
-                innerPanelBg = R.drawable.bg_widget_inner_panel_new_year,
-                headerStatPillBg = R.drawable.bg_header_stat_pill_new_year,
-                cardPendingBg = R.drawable.bg_card_pending,
+                widgetBorderDrawable = R.drawable.fg_widget_new_year_frame,
                 textPrimary = Color.parseColor("#F8FAFC"),
                 textSecondary = Color.parseColor("#CBD5E1"),
-                textMuted = Color.parseColor("#94A3B8")
+                textMuted = Color.parseColor("#94A3B8"),
+                accentColor = Color.parseColor("#F5D07A"),
+                dividerColor = Color.parseColor("#26F5D07A")
             )
             AppThemeMode.CHRISTMAS -> ThemePalette(
                 widgetBgDrawable = R.drawable.bg_widget_christmas,
-                innerPanelBg = R.drawable.bg_widget_inner_panel_christmas,
-                headerStatPillBg = R.drawable.bg_header_stat_pill_christmas,
-                cardPendingBg = R.drawable.bg_fluid_card_christmas_pending,
+                widgetBorderDrawable = R.drawable.fg_widget_border_christmas,
                 textPrimary = Color.parseColor("#FEF3C7"),
                 textSecondary = Color.parseColor("#FCD34D"),
-                textMuted = Color.parseColor("#FDE68A")
+                textMuted = Color.parseColor("#FDE68A"),
+                accentColor = Color.parseColor("#FCD34D"),
+                dividerColor = Color.parseColor("#28FCD34D")
             )
             AppThemeMode.DARK -> ThemePalette(
                 widgetBgDrawable = R.drawable.bg_widget,
-                innerPanelBg = R.drawable.bg_widget_inner_panel,
-                headerStatPillBg = R.drawable.bg_header_stat_pill,
-                cardPendingBg = R.drawable.bg_card_pending,
+                widgetBorderDrawable = R.drawable.fg_widget_border_dark,
                 textPrimary = Color.parseColor("#F8FAFC"),
                 textSecondary = Color.parseColor("#94A3B8"),
-                textMuted = Color.parseColor("#94A3B8")
+                textMuted = Color.parseColor("#94A3B8"),
+                accentColor = Color.parseColor("#34D399"),
+                dividerColor = Color.parseColor("#2264748B")
             )
         }
     }

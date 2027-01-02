@@ -255,25 +255,73 @@ class MainActivity : AppCompatActivity(), MainUiHost {
         } else {
             refreshVersionBadge()
         }
-        handleLaunchIntent(intent)
+        if (savedInstanceState != null) {
+            val savedTabName = savedInstanceState.getString(STATE_ACTIVE_TAB)
+            val savedTab = savedTabName?.let { runCatching { AppTab.valueOf(it) }.getOrNull() }
+            if (savedTab != null && savedTab != activeTab) {
+                selectTab(savedTab, animate = false, playHaptic = false)
+            }
+        } else {
+            handleLaunchIntent(intent, fromNewIntent = false)
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_ACTIVE_TAB, activeTab.name)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleLaunchIntent(intent)
+        refreshAll()
+        handleLaunchIntent(intent, fromNewIntent = true)
     }
 
-    private fun handleLaunchIntent(launchIntent: Intent?) {
-        val rawDate = launchIntent?.getStringExtra(WidgetUpdater.EXTRA_OPEN_DAY_DATE) ?: return
+    private fun handleLaunchIntent(launchIntent: Intent?, fromNewIntent: Boolean) {
+        if (launchIntent == null) return
+
+        val rawTab = launchIntent.getStringExtra(WidgetUpdater.EXTRA_INITIAL_TAB)
+        val focusWater = launchIntent.getBooleanExtra(WidgetUpdater.EXTRA_FOCUS_WATER, false)
+        val rawDate = launchIntent.getStringExtra(WidgetUpdater.EXTRA_OPEN_DAY_DATE)
+
+        launchIntent.removeExtra(WidgetUpdater.EXTRA_INITIAL_TAB)
+        launchIntent.removeExtra(WidgetUpdater.EXTRA_FOCUS_WATER)
         launchIntent.removeExtra(WidgetUpdater.EXTRA_OPEN_DAY_DATE)
-        val parsed = try {
-            LocalDate.parse(rawDate)
-        } catch (_: Exception) {
-            null
-        } ?: return
-        appRootContainer.post {
-            showDayDetailsSheet(parsed)
+
+        val targetTab = when (rawTab) {
+            WidgetUpdater.TAB_HOME -> AppTab.HOME
+            WidgetUpdater.TAB_TOOLS -> AppTab.TOOLS
+            WidgetUpdater.TAB_HISTORY -> AppTab.HISTORY
+            WidgetUpdater.TAB_SETTINGS -> AppTab.SETTINGS
+            else -> if (!rawDate.isNullOrBlank()) AppTab.HISTORY else null
+        }
+
+        if (targetTab != null) {
+            selectTab(targetTab, animate = fromNewIntent, playHaptic = false)
+        }
+
+        if (focusWater) {
+            appRootContainer.post {
+                if (repo.getSettings().waterTrackerEnabled && panelWaterTracker.visibility == View.VISIBLE) {
+                    mainScrollView.smoothScrollTo(0, 0)
+                } else {
+                    showWaterSettingsSheet()
+                }
+            }
+        }
+
+        if (!rawDate.isNullOrBlank()) {
+            val parsed = try {
+                LocalDate.parse(rawDate)
+            } catch (_: Exception) {
+                null
+            }
+            if (parsed != null) {
+                appRootContainer.post {
+                    showDayDetailsSheet(parsed)
+                }
+            }
         }
     }
 
@@ -477,7 +525,11 @@ class MainActivity : AppCompatActivity(), MainUiHost {
         UiMotionHelper.moveDockPillTo(bottomNavActivePill, tabButtonFor(activeTab), animate = animate)
     }
 
-    private fun selectTab(tab: AppTab) {
+    private fun selectTab(
+        tab: AppTab,
+        animate: Boolean = true,
+        playHaptic: Boolean = true
+    ) {
         if (activeTab == tab) {
             scrollViewForTab(tab).smoothScrollTo(0, 0)
             return
@@ -487,12 +539,6 @@ class MainActivity : AppCompatActivity(), MainUiHost {
         activeTab = tab
 
         val allTabs = listOf(AppTab.HOME, AppTab.TOOLS, AppTab.HISTORY, AppTab.SETTINGS)
-        allTabs.forEach { t ->
-            if (t != tab && t != prevTab) {
-                UiMotionHelper.resetInactiveTabView(scrollViewForTab(t))
-            }
-        }
-
         when (tab) {
             AppTab.HOME -> Unit
             AppTab.TOOLS -> toolsTabController.render(tabToolsContainer)
@@ -500,15 +546,38 @@ class MainActivity : AppCompatActivity(), MainUiHost {
             AppTab.SETTINGS -> renderSettingsTab()
         }
 
-        UiMotionHelper.animateTabSharedAxisX(
-            outgoing = scrollViewForTab(prevTab),
-            incoming = scrollViewForTab(tab),
-            direction = direction
-        )
+        if (animate) {
+            allTabs.forEach { t ->
+                if (t != tab && t != prevTab) {
+                    UiMotionHelper.resetInactiveTabView(scrollViewForTab(t))
+                }
+            }
+            UiMotionHelper.animateTabSharedAxisX(
+                outgoing = scrollViewForTab(prevTab),
+                incoming = scrollViewForTab(tab),
+                direction = direction
+            )
+            updateBottomNavAppearance(animatePill = true, bounceActiveIcon = true)
+        } else {
+            allTabs.forEach { t ->
+                val sv = scrollViewForTab(t)
+                if (t == tab) {
+                    sv.animate().cancel()
+                    sv.translationX = 0f
+                    sv.alpha = 1f
+                    sv.visibility = View.VISIBLE
+                } else {
+                    UiMotionHelper.resetInactiveTabView(sv)
+                }
+            }
+            updateBottomNavAppearance(animatePill = false, bounceActiveIcon = false)
+            bottomNavDock.post { positionDockPill(animate = false) }
+        }
 
-        updateBottomNavAppearance(animatePill = true, bounceActiveIcon = true)
         applyScrollBottomPadding()
-        AppHaptics.perform(this, HapticEvent.SUBTLE_TICK)
+        if (playHaptic) {
+            AppHaptics.perform(this, HapticEvent.SUBTLE_TICK)
+        }
     }
 
     private fun updateBottomNavAppearance(
@@ -1413,6 +1482,7 @@ class MainActivity : AppCompatActivity(), MainUiHost {
     }
 
     companion object {
+        private const val STATE_ACTIVE_TAB = "state_active_tab"
         internal const val PRIVACY_POLICY_URL = "https://kamilpio8888-hash.github.io/SupleWidget/privacy.html"
         internal const val TERMS_URL = "https://kamilpio8888-hash.github.io/SupleWidget/terms.html"
     }

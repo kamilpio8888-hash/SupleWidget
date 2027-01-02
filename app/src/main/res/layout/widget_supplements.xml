@@ -11,7 +11,6 @@
         android:scaleType="fitXY"
         android:src="@drawable/bg_widget" />
 
-    <!-- Plynny snieg bokeh 60/120 FPS dla motywu WINTER (bez zlotych gwiazdek) -->
     <ProgressBar
         android:id="@+id/pb_widget_winter_snow"
         android:layout_width="match_parent"
@@ -27,7 +26,6 @@
         android:padding="0dp"
         android:visibility="gone" />
 
-    <!-- Plynny snieg ze zlotymi gwiazdkami 60/120 FPS wylacznie dla motywu CHRISTMAS -->
     <ProgressBar
         android:id="@+id/pb_widget_christmas_snow"
         android:layout_width="match_parent"
@@ -43,7 +41,6 @@
         android:padding="0dp"
         android:visibility="gone" />
 
-    <!-- Realistyczny szron krawedziowy i subtelna poswiata zorzy (WINTER) -->
     <ImageView
         android:id="@+id/iv_widget_snow_cap"
         android:layout_width="match_parent"
@@ -53,7 +50,6 @@
         android:src="@drawable/overlay_winter_frost_full"
         android:visibility="gone" />
 
-    <!-- Warstwa 1 (NEW_YEAR): nieruchome mikro-iskierki ambientowe widoczne rowniez miedzy wybuchami -->
     <ImageView
         android:id="@+id/iv_widget_new_year_ambient"
         android:layout_width="match_parent"
@@ -63,7 +59,6 @@
         android:src="@drawable/vd_new_year_ambient_sparks_full"
         android:visibility="gone" />
 
-    <!-- Warstwa 2 (NEW_YEAR): plynne fajerwerki wierzbowe 60 FPS (1:1 AVD + migoczace mikro-gwiazdki) -->
     <ProgressBar
         android:id="@+id/pb_widget_ny_stars"
         android:layout_width="match_parent"
@@ -147,7 +142,6 @@
         android:padding="0dp"
         android:visibility="gone" />
 
-    <!-- Warstwa 3 (NEW_YEAR): krotki impuls celebracyjny po odhaczeniu dawki na widgecie -->
     <ImageView
         android:id="@+id/iv_widget_new_year_burst"
         android:layout_width="match_parent"
@@ -156,7 +150,6 @@
         android:scaleType="fitXY"
         android:visibility="gone" />
 
-    <!-- Plynnie pulsujaca girlanda lampek choinkowych (Opcja 3: Cieple Lampki) -->
     <ProgressBar
         android:id="@+id/pb_widget_christmas_lights"
         android:layout_width="match_parent"
@@ -173,7 +166,6 @@
         android:padding="0dp"
         android:visibility="gone" />
 
-    <!-- Statyczna girlanda lampek (gdy animacje wylaczone) -->
     <ImageView
         android:id="@+id/iv_widget_lights_static"
         android:layout_width="match_parent"
@@ -188,9 +180,9 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:padding="8dp">
+        android:padding="10dp">
 
-        <!-- Gorny pasek: passa + status + statystyki -->
+        <!-- Gorny pasek (bez wewnetrznego obrysu): passa + status + staly procent po prawej -->
         <LinearLayout
             android:id="@+id/widget_header"
             android:layout_width="match_parent"
@@ -198,12 +190,86 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/tv_streak"
+            <LinearLayout
+                android:id="@+id/pill_streak"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="6dp"
+                android:layout_marginEnd="7dp"
                 android:background="@drawable/bg_streak_badge"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingLeft="8dp"
+                android:paddingTop="3dp"
+                android:paddingRight="8dp"
+                android:paddingBottom="3dp">
+
+                <ImageView
+                    android:id="@+id/iv_streak_icon"
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:layout_marginEnd="4dp"
+                    android:contentDescription="@null"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_ui_flame" />
+
+                <TextView
+                    android:id="@+id/tv_streak"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:fontFeatureSettings="tnum"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:singleLine="true"
+                    android:text="0 dni"
+                    android:textColor="#FDBA74"
+                    android:textSize="10.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/row_header_status"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/iv_header_status_icon"
+                    android:layout_width="13dp"
+                    android:layout_height="13dp"
+                    android:layout_marginEnd="4dp"
+                    android:contentDescription="@null"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_ui_snowflake"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/tv_header_status"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-medium"
+                    android:fontFeatureSettings="tnum"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:minWidth="0dp"
+                    android:singleLine="true"
+                    android:text="Ter.: Witaminy"
+                    android:textColor="#F8FAFC"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/btn_header_undo"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/bg_widget_undo_pill"
+                android:fontFamily="sans-serif-medium"
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:paddingLeft="8dp"
@@ -211,50 +277,35 @@
                 android:paddingRight="8dp"
                 android:paddingBottom="3dp"
                 android:singleLine="true"
-                android:text="🔥 0 dni"
-                android:textColor="#FDBA74"
-                android:textSize="10.5sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tv_header_status"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:minWidth="0dp"
-                android:singleLine="true"
-                android:text="Ter.: Witaminy"
-                android:textColor="#F8FAFC"
-                android:textSize="12sp"
-                android:textStyle="bold" />
+                android:text="↶ Cofnij"
+                android:textColor="#FEF3C7"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/tv_header_stats"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
-                android:background="@drawable/bg_header_stat_pill"
+                android:fontFamily="sans-serif-medium"
+                android:fontFeatureSettings="tnum"
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:paddingLeft="8dp"
-                android:paddingTop="3dp"
-                android:paddingRight="8dp"
-                android:paddingBottom="3dp"
+                android:paddingLeft="2dp"
+                android:paddingRight="2dp"
                 android:singleLine="true"
-                android:text="🏆 0d • 100%"
+                android:text="0%"
                 android:textColor="#CBD5E1"
-                android:textSize="10sp"
+                android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Pasek dziennego postepu (standardowy / zimowy lodowo-zloty / swiateczny cukrowy) -->
+        <!-- Pasek dziennego postepu -->
         <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="5dp"
+            android:layout_height="4dp"
             android:layout_marginTop="6dp">
 
             <ProgressBar
@@ -265,6 +316,16 @@
                 android:max="100"
                 android:progress="0"
                 android:progressDrawable="@drawable/progress_fluid_emerald" />
+
+            <ProgressBar
+                android:id="@+id/pb_widget_daily_dynamic"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:max="100"
+                android:progress="0"
+                android:progressDrawable="@drawable/progress_widget_dynamic"
+                android:visibility="gone" />
 
             <ProgressBar
                 android:id="@+id/pb_widget_daily_winter"
@@ -330,16 +391,16 @@
                     android:layout_height="match_parent"
                     android:layout_marginEnd="3dp"
                     android:layout_weight="1"
-                    android:background="@drawable/bg_fluid_card_emerald">
+                    android:background="@drawable/bg_widget_tile_pending">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:gravity="center_vertical"
                         android:orientation="vertical"
-                        android:paddingLeft="7dp"
+                        android:paddingLeft="8dp"
                         android:paddingTop="5dp"
-                        android:paddingRight="7dp"
+                        android:paddingRight="8dp"
                         android:paddingBottom="5dp">
 
                         <LinearLayout
@@ -375,8 +436,10 @@
                                         android:layout_height="wrap_content"
                                         android:layout_weight="1"
                                         android:ellipsize="end"
+                                        android:fontFamily="sans-serif-medium"
                                         android:includeFontPadding="false"
                                         android:maxLines="1"
+                                        android:singleLine="true"
                                         android:text="Witaminy"
                                         android:textColor="#F8FAFC"
                                         android:textSize="14sp"
@@ -386,6 +449,8 @@
                                         android:id="@+id/tv_badge_0"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
+                                        android:fontFamily="sans-serif-medium"
+                                        android:fontFeatureSettings="tnum"
                                         android:includeFontPadding="false"
                                         android:paddingStart="4dp"
                                         android:text="○"
@@ -426,27 +491,49 @@
                                             android:layout_width="wrap_content"
                                             android:layout_height="wrap_content"
                                             android:ellipsize="end"
+                                            android:fontFamily="sans-serif-medium"
                                             android:includeFontPadding="false"
                                             android:maxLines="1"
                                             android:singleLine="true"
                                             android:text="TERAZ"
-                                            android:textColor="#041614"
+                                            android:textColor="#1C1003"
                                             android:textSize="9sp"
                                             android:textStyle="bold" />
                                     </LinearLayout>
                                 </LinearLayout>
 
-                                <TextView
-                                    android:id="@+id/tv_hint_0"
+                                <LinearLayout
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
-                                    android:ellipsize="end"
-                                    android:includeFontPadding="false"
-                                    android:maxLines="1"
-                                    android:text="Rano • 1 porcja"
-                                    android:textColor="#CBD5E1"
-                                    android:textSize="10.5sp" />
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal">
+
+                                    <ImageView
+                                        android:id="@+id/iv_hint_icon_0"
+                                        android:layout_width="11dp"
+                                        android:layout_height="11dp"
+                                        android:layout_marginEnd="3dp"
+                                        android:contentDescription="@null"
+                                        android:scaleType="fitCenter"
+                                        android:src="@drawable/ic_ui_package"
+                                        android:visibility="gone" />
+
+                                    <TextView
+                                        android:id="@+id/tv_hint_0"
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:ellipsize="end"
+                                        android:fontFamily="sans-serif"
+                                        android:fontFeatureSettings="tnum"
+                                        android:includeFontPadding="false"
+                                        android:maxLines="1"
+                                        android:singleLine="true"
+                                        android:text="Rano • 1 porcja"
+                                        android:textColor="#CBD5E1"
+                                        android:textSize="10.5sp" />
+                                </LinearLayout>
                             </LinearLayout>
                         </LinearLayout>
 
@@ -454,27 +541,48 @@
                             android:id="@+id/pb_slot_0"
                             style="?android:attr/progressBarStyleHorizontal"
                             android:layout_width="match_parent"
-                            android:layout_height="4dp"
+                            android:layout_height="3dp"
                             android:layout_marginTop="5dp"
                             android:max="100"
                             android:progress="0"
                             android:progressDrawable="@drawable/progress_fluid_emerald" />
 
-                        <TextView
-                            android:id="@+id/tv_meta_0"
+                        <LinearLayout
+                            android:id="@+id/row_meta_0"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="3dp"
-                            android:ellipsize="end"
-                            android:includeFontPadding="false"
-                            android:maxLines="1"
-                            android:text="📦 Zapas: 60 szt."
-                            android:textColor="#94A3B8"
-                            android:textSize="9.5sp"
-                            android:visibility="gone" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:visibility="gone">
+
+                            <ImageView
+                                android:id="@+id/iv_meta_icon_0"
+                                android:layout_width="10dp"
+                                android:layout_height="10dp"
+                                android:layout_marginEnd="3dp"
+                                android:contentDescription="@null"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/ic_ui_package"
+                                android:visibility="gone" />
+
+                            <TextView
+                                android:id="@+id/tv_meta_0"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:ellipsize="end"
+                                android:fontFamily="sans-serif"
+                                android:fontFeatureSettings="tnum"
+                                android:includeFontPadding="false"
+                                android:maxLines="1"
+                                android:singleLine="true"
+                                android:text="Zapas: 60 szt."
+                                android:textColor="#94A3B8"
+                                android:textSize="9.5sp" />
+                        </LinearLayout>
                     </LinearLayout>
 
-                    <!-- Plynacy promien swietlny 60 FPS na krawedzi kafelka (Opcja 2) -->
                     <ProgressBar
                         android:id="@+id/pb_due_edge_0"
                         android:layout_width="match_parent"
@@ -498,16 +606,16 @@
                     android:layout_height="match_parent"
                     android:layout_marginStart="3dp"
                     android:layout_weight="1"
-                    android:background="@drawable/bg_fluid_card_cyan">
+                    android:background="@drawable/bg_widget_tile_pending">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:gravity="center_vertical"
                         android:orientation="vertical"
-                        android:paddingLeft="7dp"
+                        android:paddingLeft="8dp"
                         android:paddingTop="5dp"
-                        android:paddingRight="7dp"
+                        android:paddingRight="8dp"
                         android:paddingBottom="5dp">
 
                         <LinearLayout
@@ -543,8 +651,10 @@
                                         android:layout_height="wrap_content"
                                         android:layout_weight="1"
                                         android:ellipsize="end"
+                                        android:fontFamily="sans-serif-medium"
                                         android:includeFontPadding="false"
                                         android:maxLines="1"
+                                        android:singleLine="true"
                                         android:text="Kreatyna"
                                         android:textColor="#F8FAFC"
                                         android:textSize="14sp"
@@ -554,6 +664,8 @@
                                         android:id="@+id/tv_badge_1"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
+                                        android:fontFamily="sans-serif-medium"
+                                        android:fontFeatureSettings="tnum"
                                         android:includeFontPadding="false"
                                         android:paddingStart="4dp"
                                         android:text="○"
@@ -594,27 +706,49 @@
                                             android:layout_width="wrap_content"
                                             android:layout_height="wrap_content"
                                             android:ellipsize="end"
+                                            android:fontFamily="sans-serif-medium"
                                             android:includeFontPadding="false"
                                             android:maxLines="1"
                                             android:singleLine="true"
                                             android:text="TERAZ"
-                                            android:textColor="#041614"
+                                            android:textColor="#1C1003"
                                             android:textSize="9sp"
                                             android:textStyle="bold" />
                                     </LinearLayout>
                                 </LinearLayout>
 
-                                <TextView
-                                    android:id="@+id/tv_hint_1"
+                                <LinearLayout
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
-                                    android:ellipsize="end"
-                                    android:includeFontPadding="false"
-                                    android:maxLines="1"
-                                    android:text="Po tren. • 5 g"
-                                    android:textColor="#CBD5E1"
-                                    android:textSize="10.5sp" />
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal">
+
+                                    <ImageView
+                                        android:id="@+id/iv_hint_icon_1"
+                                        android:layout_width="11dp"
+                                        android:layout_height="11dp"
+                                        android:layout_marginEnd="3dp"
+                                        android:contentDescription="@null"
+                                        android:scaleType="fitCenter"
+                                        android:src="@drawable/ic_ui_package"
+                                        android:visibility="gone" />
+
+                                    <TextView
+                                        android:id="@+id/tv_hint_1"
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:ellipsize="end"
+                                        android:fontFamily="sans-serif"
+                                        android:fontFeatureSettings="tnum"
+                                        android:includeFontPadding="false"
+                                        android:maxLines="1"
+                                        android:singleLine="true"
+                                        android:text="Po tren. • 5 g"
+                                        android:textColor="#CBD5E1"
+                                        android:textSize="10.5sp" />
+                                </LinearLayout>
                             </LinearLayout>
                         </LinearLayout>
 
@@ -622,27 +756,48 @@
                             android:id="@+id/pb_slot_1"
                             style="?android:attr/progressBarStyleHorizontal"
                             android:layout_width="match_parent"
-                            android:layout_height="4dp"
+                            android:layout_height="3dp"
                             android:layout_marginTop="5dp"
                             android:max="100"
                             android:progress="0"
                             android:progressDrawable="@drawable/progress_fluid_emerald" />
 
-                        <TextView
-                            android:id="@+id/tv_meta_1"
+                        <LinearLayout
+                            android:id="@+id/row_meta_1"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="3dp"
-                            android:ellipsize="end"
-                            android:includeFontPadding="false"
-                            android:maxLines="1"
-                            android:text="📦 Zapas: 60 szt."
-                            android:textColor="#94A3B8"
-                            android:textSize="9.5sp"
-                            android:visibility="gone" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:visibility="gone">
+
+                            <ImageView
+                                android:id="@+id/iv_meta_icon_1"
+                                android:layout_width="10dp"
+                                android:layout_height="10dp"
+                                android:layout_marginEnd="3dp"
+                                android:contentDescription="@null"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/ic_ui_package"
+                                android:visibility="gone" />
+
+                            <TextView
+                                android:id="@+id/tv_meta_1"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:ellipsize="end"
+                                android:fontFamily="sans-serif"
+                                android:fontFeatureSettings="tnum"
+                                android:includeFontPadding="false"
+                                android:maxLines="1"
+                                android:singleLine="true"
+                                android:text="Zapas: 60 szt."
+                                android:textColor="#94A3B8"
+                                android:textSize="9.5sp" />
+                        </LinearLayout>
                     </LinearLayout>
 
-                    <!-- Plynacy promien swietlny 60 FPS na krawedzi kafelka (Opcja 2) -->
                     <ProgressBar
                         android:id="@+id/pb_due_edge_1"
                         android:layout_width="match_parent"
@@ -676,16 +831,16 @@
                     android:layout_height="match_parent"
                     android:layout_marginEnd="3dp"
                     android:layout_weight="1"
-                    android:background="@drawable/bg_fluid_card_amber">
+                    android:background="@drawable/bg_widget_tile_pending">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:gravity="center_vertical"
                         android:orientation="vertical"
-                        android:paddingLeft="7dp"
+                        android:paddingLeft="8dp"
                         android:paddingTop="5dp"
-                        android:paddingRight="7dp"
+                        android:paddingRight="8dp"
                         android:paddingBottom="5dp">
 
                         <LinearLayout
@@ -721,8 +876,10 @@
                                         android:layout_height="wrap_content"
                                         android:layout_weight="1"
                                         android:ellipsize="end"
+                                        android:fontFamily="sans-serif-medium"
                                         android:includeFontPadding="false"
                                         android:maxLines="1"
+                                        android:singleLine="true"
                                         android:text="Omega-3"
                                         android:textColor="#F8FAFC"
                                         android:textSize="14sp"
@@ -732,6 +889,8 @@
                                         android:id="@+id/tv_badge_2"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
+                                        android:fontFamily="sans-serif-medium"
+                                        android:fontFeatureSettings="tnum"
                                         android:includeFontPadding="false"
                                         android:paddingStart="4dp"
                                         android:text="○"
@@ -772,27 +931,49 @@
                                             android:layout_width="wrap_content"
                                             android:layout_height="wrap_content"
                                             android:ellipsize="end"
+                                            android:fontFamily="sans-serif-medium"
                                             android:includeFontPadding="false"
                                             android:maxLines="1"
                                             android:singleLine="true"
                                             android:text="TERAZ"
-                                            android:textColor="#041614"
+                                            android:textColor="#1C1003"
                                             android:textSize="9sp"
                                             android:textStyle="bold" />
                                     </LinearLayout>
                                 </LinearLayout>
 
-                                <TextView
-                                    android:id="@+id/tv_hint_2"
+                                <LinearLayout
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
-                                    android:ellipsize="end"
-                                    android:includeFontPadding="false"
-                                    android:maxLines="1"
-                                    android:text="Obiad • 1 kaps."
-                                    android:textColor="#CBD5E1"
-                                    android:textSize="10.5sp" />
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal">
+
+                                    <ImageView
+                                        android:id="@+id/iv_hint_icon_2"
+                                        android:layout_width="11dp"
+                                        android:layout_height="11dp"
+                                        android:layout_marginEnd="3dp"
+                                        android:contentDescription="@null"
+                                        android:scaleType="fitCenter"
+                                        android:src="@drawable/ic_ui_package"
+                                        android:visibility="gone" />
+
+                                    <TextView
+                                        android:id="@+id/tv_hint_2"
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:ellipsize="end"
+                                        android:fontFamily="sans-serif"
+                                        android:fontFeatureSettings="tnum"
+                                        android:includeFontPadding="false"
+                                        android:maxLines="1"
+                                        android:singleLine="true"
+                                        android:text="Obiad • 1 kaps."
+                                        android:textColor="#CBD5E1"
+                                        android:textSize="10.5sp" />
+                                </LinearLayout>
                             </LinearLayout>
                         </LinearLayout>
 
@@ -800,27 +981,48 @@
                             android:id="@+id/pb_slot_2"
                             style="?android:attr/progressBarStyleHorizontal"
                             android:layout_width="match_parent"
-                            android:layout_height="4dp"
+                            android:layout_height="3dp"
                             android:layout_marginTop="5dp"
                             android:max="100"
                             android:progress="0"
                             android:progressDrawable="@drawable/progress_fluid_emerald" />
 
-                        <TextView
-                            android:id="@+id/tv_meta_2"
+                        <LinearLayout
+                            android:id="@+id/row_meta_2"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="3dp"
-                            android:ellipsize="end"
-                            android:includeFontPadding="false"
-                            android:maxLines="1"
-                            android:text="📦 Zapas: 60 szt."
-                            android:textColor="#94A3B8"
-                            android:textSize="9.5sp"
-                            android:visibility="gone" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:visibility="gone">
+
+                            <ImageView
+                                android:id="@+id/iv_meta_icon_2"
+                                android:layout_width="10dp"
+                                android:layout_height="10dp"
+                                android:layout_marginEnd="3dp"
+                                android:contentDescription="@null"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/ic_ui_package"
+                                android:visibility="gone" />
+
+                            <TextView
+                                android:id="@+id/tv_meta_2"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:ellipsize="end"
+                                android:fontFamily="sans-serif"
+                                android:fontFeatureSettings="tnum"
+                                android:includeFontPadding="false"
+                                android:maxLines="1"
+                                android:singleLine="true"
+                                android:text="Zapas: 60 szt."
+                                android:textColor="#94A3B8"
+                                android:textSize="9.5sp" />
+                        </LinearLayout>
                     </LinearLayout>
 
-                    <!-- Plynacy promien swietlny 60 FPS na krawedzi kafelka (Opcja 2) -->
                     <ProgressBar
                         android:id="@+id/pb_due_edge_2"
                         android:layout_width="match_parent"
@@ -844,16 +1046,16 @@
                     android:layout_height="match_parent"
                     android:layout_marginStart="3dp"
                     android:layout_weight="1"
-                    android:background="@drawable/bg_fluid_card_violet">
+                    android:background="@drawable/bg_widget_tile_pending">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:gravity="center_vertical"
                         android:orientation="vertical"
-                        android:paddingLeft="7dp"
+                        android:paddingLeft="8dp"
                         android:paddingTop="5dp"
-                        android:paddingRight="7dp"
+                        android:paddingRight="8dp"
                         android:paddingBottom="5dp">
 
                         <LinearLayout
@@ -889,8 +1091,10 @@
                                         android:layout_height="wrap_content"
                                         android:layout_weight="1"
                                         android:ellipsize="end"
+                                        android:fontFamily="sans-serif-medium"
                                         android:includeFontPadding="false"
                                         android:maxLines="1"
+                                        android:singleLine="true"
                                         android:text="Magnez"
                                         android:textColor="#F8FAFC"
                                         android:textSize="14sp"
@@ -900,6 +1104,8 @@
                                         android:id="@+id/tv_badge_3"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
+                                        android:fontFamily="sans-serif-medium"
+                                        android:fontFeatureSettings="tnum"
                                         android:includeFontPadding="false"
                                         android:paddingStart="4dp"
                                         android:text="○"
@@ -940,27 +1146,49 @@
                                             android:layout_width="wrap_content"
                                             android:layout_height="wrap_content"
                                             android:ellipsize="end"
+                                            android:fontFamily="sans-serif-medium"
                                             android:includeFontPadding="false"
                                             android:maxLines="1"
                                             android:singleLine="true"
                                             android:text="TERAZ"
-                                            android:textColor="#041614"
+                                            android:textColor="#1C1003"
                                             android:textSize="9sp"
                                             android:textStyle="bold" />
                                     </LinearLayout>
                                 </LinearLayout>
 
-                                <TextView
-                                    android:id="@+id/tv_hint_3"
+                                <LinearLayout
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
-                                    android:ellipsize="end"
-                                    android:includeFontPadding="false"
-                                    android:maxLines="1"
-                                    android:text="Wieczór • 2 tabl."
-                                    android:textColor="#CBD5E1"
-                                    android:textSize="10.5sp" />
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal">
+
+                                    <ImageView
+                                        android:id="@+id/iv_hint_icon_3"
+                                        android:layout_width="11dp"
+                                        android:layout_height="11dp"
+                                        android:layout_marginEnd="3dp"
+                                        android:contentDescription="@null"
+                                        android:scaleType="fitCenter"
+                                        android:src="@drawable/ic_ui_package"
+                                        android:visibility="gone" />
+
+                                    <TextView
+                                        android:id="@+id/tv_hint_3"
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:ellipsize="end"
+                                        android:fontFamily="sans-serif"
+                                        android:fontFeatureSettings="tnum"
+                                        android:includeFontPadding="false"
+                                        android:maxLines="1"
+                                        android:singleLine="true"
+                                        android:text="Wieczór • 2 tabl."
+                                        android:textColor="#CBD5E1"
+                                        android:textSize="10.5sp" />
+                                </LinearLayout>
                             </LinearLayout>
                         </LinearLayout>
 
@@ -968,27 +1196,48 @@
                             android:id="@+id/pb_slot_3"
                             style="?android:attr/progressBarStyleHorizontal"
                             android:layout_width="match_parent"
-                            android:layout_height="4dp"
+                            android:layout_height="3dp"
                             android:layout_marginTop="5dp"
                             android:max="100"
                             android:progress="0"
                             android:progressDrawable="@drawable/progress_fluid_emerald" />
 
-                        <TextView
-                            android:id="@+id/tv_meta_3"
+                        <LinearLayout
+                            android:id="@+id/row_meta_3"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="3dp"
-                            android:ellipsize="end"
-                            android:includeFontPadding="false"
-                            android:maxLines="1"
-                            android:text="📦 Zapas: 60 szt."
-                            android:textColor="#94A3B8"
-                            android:textSize="9.5sp"
-                            android:visibility="gone" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:visibility="gone">
+
+                            <ImageView
+                                android:id="@+id/iv_meta_icon_3"
+                                android:layout_width="10dp"
+                                android:layout_height="10dp"
+                                android:layout_marginEnd="3dp"
+                                android:contentDescription="@null"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/ic_ui_package"
+                                android:visibility="gone" />
+
+                            <TextView
+                                android:id="@+id/tv_meta_3"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:ellipsize="end"
+                                android:fontFamily="sans-serif"
+                                android:fontFeatureSettings="tnum"
+                                android:includeFontPadding="false"
+                                android:maxLines="1"
+                                android:singleLine="true"
+                                android:text="Zapas: 60 szt."
+                                android:textColor="#94A3B8"
+                                android:textSize="9.5sp" />
+                        </LinearLayout>
                     </LinearLayout>
 
-                    <!-- Plynacy promien swietlny 60 FPS na krawedzi kafelka (Opcja 2) -->
                     <ProgressBar
                         android:id="@+id/pb_due_edge_3"
                         android:layout_width="match_parent"
@@ -1007,18 +1256,25 @@
                 </FrameLayout>
             </LinearLayout>
         </LinearLayout>
-        <!-- Dolny panel szklany: Ostatnie 7 dni + opcjonalny przycisk odhaczania grupowego -->
+
+        <!-- Subtelna linia podzialu zamiast wewnetrznego pudelka z ramka -->
+        <ImageView
+            android:id="@+id/div_widget_bottom"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="7dp"
+            android:background="#2264748B"
+            android:contentDescription="@null" />
+
+        <!-- Tryb 1 dolnej sekcji: Ostatnie 7 dni (bez wewnetrznego obrysu „pudelko w pudelku”) -->
         <LinearLayout
             android:id="@+id/panel_last7"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="7dp"
-            android:background="@drawable/bg_widget_inner_panel"
+            android:layout_marginTop="5dp"
             android:orientation="vertical"
-            android:paddingLeft="9dp"
-            android:paddingTop="6dp"
-            android:paddingRight="9dp"
-            android:paddingBottom="6dp">
+            android:paddingLeft="2dp"
+            android:paddingRight="2dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -1032,8 +1288,10 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:ellipsize="end"
+                    android:fontFamily="sans-serif-medium"
                     android:includeFontPadding="false"
                     android:maxLines="1"
+                    android:singleLine="true"
                     android:text="Ostatnie 7 dni"
                     android:textColor="#94A3B8"
                     android:textSize="10sp"
@@ -1043,29 +1301,51 @@
                     android:id="@+id/tv_last7_summary"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:fontFeatureSettings="tnum"
                     android:includeFontPadding="false"
-                    android:text="Dziś: 0/2 (0%)"
+                    android:text="Dziś: 0/2"
                     android:textColor="#34D399"
                     android:textSize="10sp"
                     android:textStyle="bold" />
 
-                <TextView
-                    android:id="@+id/btn_widget_water"
+                <LinearLayout
+                    android:id="@+id/pill_widget_water_mini"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="5dp"
                     android:background="@drawable/bg_widget_water_pill"
-                    android:includeFontPadding="false"
-                    android:maxLines="1"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
                     android:paddingLeft="7dp"
                     android:paddingTop="2dp"
                     android:paddingRight="7dp"
                     android:paddingBottom="2dp"
-                    android:text="💧 0L +"
-                    android:textColor="#BAE6FD"
-                    android:textSize="10sp"
-                    android:textStyle="bold"
-                    android:visibility="gone" />
+                    android:visibility="gone">
+
+                    <ImageView
+                        android:id="@+id/iv_widget_water_mini"
+                        android:layout_width="11dp"
+                        android:layout_height="11dp"
+                        android:layout_marginEnd="3dp"
+                        android:contentDescription="@null"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_ui_water" />
+
+                    <TextView
+                        android:id="@+id/btn_widget_water"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:fontFeatureSettings="tnum"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:singleLine="true"
+                        android:text="0L +"
+                        android:textColor="#BAE6FD"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/btn_widget_group_action"
@@ -1073,14 +1353,16 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="5dp"
                     android:background="@drawable/bg_widget_group_pill"
+                    android:fontFamily="sans-serif-medium"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:paddingLeft="7dp"
                     android:paddingTop="2dp"
                     android:paddingRight="7dp"
                     android:paddingBottom="2dp"
+                    android:singleLine="true"
                     android:text="✓ Zalicz Rano"
-                    android:textColor="#E0F2FE"
+                    android:textColor="#A7F3D0"
                     android:textSize="10sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
@@ -1091,12 +1373,14 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="5dp"
                     android:background="@drawable/bg_widget_undo_pill"
+                    android:fontFamily="sans-serif-medium"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:paddingLeft="8dp"
                     android:paddingTop="2dp"
                     android:paddingRight="8dp"
                     android:paddingBottom="2dp"
+                    android:singleLine="true"
                     android:text="↶ Cofnij"
                     android:textColor="#FEF3C7"
                     android:textSize="10sp"
@@ -1116,13 +1400,15 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:gravity="center"
+                    android:gravity="center_horizontal"
                     android:orientation="vertical">
 
                     <TextView
                         android:id="@+id/day_label_0"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center"
                         android:includeFontPadding="false"
                         android:text="Pn"
                         android:textColor="#94A3B8"
@@ -1142,13 +1428,15 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:gravity="center"
+                    android:gravity="center_horizontal"
                     android:orientation="vertical">
 
                     <TextView
                         android:id="@+id/day_label_1"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center"
                         android:includeFontPadding="false"
                         android:text="Pn"
                         android:textColor="#94A3B8"
@@ -1168,13 +1456,15 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:gravity="center"
+                    android:gravity="center_horizontal"
                     android:orientation="vertical">
 
                     <TextView
                         android:id="@+id/day_label_2"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center"
                         android:includeFontPadding="false"
                         android:text="Pn"
                         android:textColor="#94A3B8"
@@ -1194,13 +1484,15 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:gravity="center"
+                    android:gravity="center_horizontal"
                     android:orientation="vertical">
 
                     <TextView
                         android:id="@+id/day_label_3"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center"
                         android:includeFontPadding="false"
                         android:text="Pn"
                         android:textColor="#94A3B8"
@@ -1220,13 +1512,15 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:gravity="center"
+                    android:gravity="center_horizontal"
                     android:orientation="vertical">
 
                     <TextView
                         android:id="@+id/day_label_4"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center"
                         android:includeFontPadding="false"
                         android:text="Pn"
                         android:textColor="#94A3B8"
@@ -1246,13 +1540,15 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:gravity="center"
+                    android:gravity="center_horizontal"
                     android:orientation="vertical">
 
                     <TextView
                         android:id="@+id/day_label_5"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center"
                         android:includeFontPadding="false"
                         android:text="Pn"
                         android:textColor="#94A3B8"
@@ -1272,13 +1568,15 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:gravity="center"
+                    android:gravity="center_horizontal"
                     android:orientation="vertical">
 
                     <TextView
                         android:id="@+id/day_label_6"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center"
                         android:includeFontPadding="false"
                         android:text="Pn"
                         android:textColor="#94A3B8"
@@ -1296,9 +1594,139 @@
             </LinearLayout>
         </LinearLayout>
 
+        <!-- Tryb 2 dolnej sekcji: Nawodnienie (+250 ml) -->
+        <LinearLayout
+            android:id="@+id/panel_bottom_water"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingLeft="2dp"
+            android:paddingRight="2dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/zone_widget_water_info"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:paddingTop="2dp"
+                android:paddingBottom="2dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:id="@+id/iv_bottom_water_icon"
+                        android:layout_width="13dp"
+                        android:layout_height="13dp"
+                        android:layout_marginEnd="5dp"
+                        android:contentDescription="@null"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_ui_water" />
+
+                    <TextView
+                        android:id="@+id/tv_bottom_water_label"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:fontFamily="sans-serif-medium"
+                        android:fontFeatureSettings="tnum"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:singleLine="true"
+                        android:text="Woda: 0 / 2500 ml"
+                        android:textColor="#F8FAFC"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="5dp"
+                    android:layout_marginTop="5dp">
+
+                    <ProgressBar
+                        android:id="@+id/pb_bottom_water"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:max="100"
+                        android:progress="0"
+                        android:progressDrawable="@drawable/progress_widget_water" />
+
+                    <ProgressBar
+                        android:id="@+id/pb_bottom_water_light"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:max="100"
+                        android:progress="0"
+                        android:progressDrawable="@drawable/progress_widget_water_light"
+                        android:visibility="gone" />
+                </FrameLayout>
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/btn_bottom_water_undo"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="5dp"
+                android:background="@drawable/bg_widget_undo_pill"
+                android:fontFamily="sans-serif-medium"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:paddingLeft="8dp"
+                android:paddingTop="5dp"
+                android:paddingRight="8dp"
+                android:paddingBottom="5dp"
+                android:singleLine="true"
+                android:text="↶ Cofnij"
+                android:textColor="#FEF3C7"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/btn_bottom_water_add"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_widget_water_add_btn"
+                android:fontFamily="sans-serif-medium"
+                android:fontFeatureSettings="tnum"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:paddingLeft="11dp"
+                android:paddingTop="6dp"
+                android:paddingRight="11dp"
+                android:paddingBottom="6dp"
+                android:singleLine="true"
+                android:text="+250 ml"
+                android:textColor="#BAE6FD"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
     </LinearLayout>
 
-    <!-- Stala szampansko-zlota ramka XML (nie migocze podczas przejsc ViewFlippera) -->
+    <!-- Opcjonalny obrys zewnetrzny (widoczny tylko przy wylaczeniu „Bez ramki”) -->
+    <ImageView
+        android:id="@+id/widget_border_layer"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="fitXY"
+        android:src="@drawable/fg_widget_border_dark"
+        android:visibility="gone" />
+
     <ImageView
         android:id="@+id/iv_widget_new_year_fg"
         android:layout_width="match_parent"

@@ -1,33 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Baza: przyciemnione o ok. 8-10% glebokie nocne szklo (mocniejszy kontrast fajerwerkow na jasnych tapetach) -->
     <item>
         <shape android:shape="rectangle">
             <gradient
                 android:angle="135"
-                android:startColor="#FA040811"
-                android:centerColor="#F7080F1C"
-                android:endColor="#FA03060E"
+                android:startColor="#FF050A14"
+                android:centerColor="#FF091120"
+                android:endColor="#FF04070F"
                 android:type="linear" />
             <corners android:radius="@dimen/radius_panel" />
-            <stroke android:width="1dp" android:color="#55D4AF37" />
         </shape>
     </item>
-    <!-- Subtelna ciemniejsza winieta przy naroznikach wzmacniajaca swiatlo wybuchow -->
-    <item>
-        <shape android:shape="rectangle">
-            <gradient
-                android:type="radial"
-                android:centerX="0.5"
-                android:centerY="0.5"
-                android:gradientRadius="230dp"
-                android:startColor="#0002050A"
-                android:centerColor="#1602050A"
-                android:endColor="#4802040A" />
-            <corners android:radius="@dimen/radius_panel" />
-        </shape>
-    </item>
-    <!-- Delikatna, nieruchoma poswiata ambientowa w prawym gornym pasie (szampanskie zloto) -->
     <item>
         <shape android:shape="rectangle">
             <gradient
@@ -35,36 +18,8 @@
                 android:centerX="0.78"
                 android:centerY="0.10"
                 android:gradientRadius="130dp"
-                android:startColor="#24F5C542"
-                android:centerColor="#0FF5D07A"
-                android:endColor="#00040811" />
-            <corners android:radius="@dimen/radius_panel" />
-        </shape>
-    </item>
-    <!-- Subtelna poswiata ambientowa w lewym gornym narozniku (turkus) -->
-    <item>
-        <shape android:shape="rectangle">
-            <gradient
-                android:type="radial"
-                android:centerX="0.08"
-                android:centerY="0.10"
-                android:gradientRadius="110dp"
-                android:startColor="#1C2DD4BF"
-                android:centerColor="#0B2DD4BF"
-                android:endColor="#00040811" />
-            <corners android:radius="@dimen/radius_panel" />
-        </shape>
-    </item>
-    <!-- Subtelny cieply akcent ambientowy w prawym dolnym narozniku -->
-    <item>
-        <shape android:shape="rectangle">
-            <gradient
-                android:type="radial"
-                android:centerX="0.90"
-                android:centerY="0.90"
-                android:gradientRadius="95dp"
-                android:startColor="#16FBBF24"
-                android:centerColor="#08FBBF24"
+                android:startColor="#20F5C542"
+                android:centerColor="#0DF5D07A"
                 android:endColor="#00040811" />
             <corners android:radius="@dimen/radius_panel" />
         </shape>

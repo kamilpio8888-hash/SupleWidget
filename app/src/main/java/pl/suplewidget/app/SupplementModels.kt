@@ -117,6 +117,21 @@ enum class WidgetScaleMode(val key: String, val label: String) {
     }
 }
 
+enum class WidgetBottomBarMode(val key: String, val label: String) {
+    LAST_7_DAYS("last_7_days", "Ostatnie 7 dni"),
+    HYDRATION("hydration", "Nawodnienie (+250 ml)"),
+    HIDDEN("hidden", "Ukryj (tryb kompaktowy)");
+
+    companion object {
+        fun fromKey(key: String?): WidgetBottomBarMode {
+            if (key.isNullOrBlank()) return LAST_7_DAYS
+            return entries.firstOrNull {
+                it.key.equals(key, ignoreCase = true) || it.name.equals(key, ignoreCase = true)
+            } ?: LAST_7_DAYS
+        }
+    }
+}
+
 enum class CycleMode(val key: String, val label: String) {
     NONE("none", "Brak"),
     WEEKS_ON_OFF("weeks", "ON / OFF"),
@@ -457,6 +472,29 @@ data class SupplementItem(
             return "Kończy się ($stockRemaining)"
         }
         return null
+    }
+
+    /**
+     * Krótki, jednoliniowy wskaźnik najniższego krytycznego zapasu na kafelku widgetu
+     * (np. „Zapas: 20 szt.”) — bez emoji i bez ucinanych długich nazw produktów.
+     */
+    fun compactWidgetLowStockLabel(): String? {
+        val dailyNeed = targetPerDay.coerceAtLeast(1)
+        val candidates = mutableListOf<Pair<Int, String>>()
+        if (stockEnabled && stockRemaining <= dailyNeed * lowStockDays) {
+            val u = stockUnit.trim().lowercase()
+            val shortU = if (u == "g" || u == "ml") u else "szt."
+            candidates.add(stockRemaining.coerceAtLeast(0) to shortU)
+        }
+        bundledItems.forEach { sub ->
+            if (sub.isLowStock(dailyNeed, lowStockDays)) {
+                val u = sub.stockUnit.trim().lowercase()
+                val shortU = if (u == "g" || u == "ml") u else "szt."
+                candidates.add(sub.stockRemaining.coerceAtLeast(0) to shortU)
+            }
+        }
+        val lowest = candidates.minByOrNull { it.first } ?: return null
+        return "Zapas: ${lowest.first} ${lowest.second}"
     }
     fun cyclePhaseOn(date: LocalDate = LocalDate.now()): CyclePhaseInfo {
         return when (cycleMode) {
@@ -959,7 +997,7 @@ data class WeeklySummaryReport(
 
 data class WidgetSettings(
     val themeMode: AppThemeMode = AppThemeMode.DARK,
-    val opacityPercent: Int = 92,
+    val opacityPercent: Int = 85,
     val hapticsEnabled: Boolean = true,
     val notificationsEnabled: Boolean = true,
     val smartRemindersEnabled: Boolean = true,
@@ -975,7 +1013,10 @@ data class WidgetSettings(
     val waterStepMl: Int = 250,
     val visualDueHighlightEnabled: Boolean = true,
     val visualDueOnlyKnownTimeEnabled: Boolean = true,
-    val experimentalLiquidGlassEnabled: Boolean = false
+    val experimentalLiquidGlassEnabled: Boolean = false,
+    val widgetBorderless: Boolean = true,
+    val widgetDynamicColorsEnabled: Boolean = false,
+    val widgetBottomBarMode: WidgetBottomBarMode = WidgetBottomBarMode.LAST_7_DAYS
 ) {
     val reminderDeliveryMode: ReminderDeliveryMode
         get() = when {
@@ -998,6 +1039,35 @@ data class WidgetSettings(
                 if (themeMode == AppThemeMode.CHRISTMAS) AppThemeMode.CHRISTMAS else baseNonFestiveTheme()
             }
         }
+    }
+
+    /**
+     * Motyw kolorystyczny dla widgetów 4×2 i 4×1:
+     * - na Androidzie 12+ (API 31+) przełącznik „Dopasuj do tapety (Material You)” włącza Dynamic Color,
+     * - na starszych wersjach Androida bezpiecznie korzysta z wybranego motywu AppUiPalette.
+     */
+    fun effectiveWidgetThemeMode(
+        date: LocalDate = LocalDate.now(),
+        sdkInt: Int = android.os.Build.VERSION.SDK_INT
+    ): AppThemeMode {
+        val base = effectiveThemeMode(date)
+        return if (sdkInt >= android.os.Build.VERSION_CODES.S) {
+            if (widgetDynamicColorsEnabled || base == AppThemeMode.MATERIAL_YOU) {
+                AppThemeMode.MATERIAL_YOU
+            } else {
+                base
+            }
+        } else {
+            if (base == AppThemeMode.MATERIAL_YOU) AppThemeMode.DARK else base
+        }
+    }
+
+    fun isWidgetDynamicColorChecked(
+        date: LocalDate = LocalDate.now(),
+        sdkInt: Int = android.os.Build.VERSION.SDK_INT
+    ): Boolean {
+        if (sdkInt < android.os.Build.VERSION_CODES.S) return false
+        return widgetDynamicColorsEnabled || effectiveThemeMode(date) == AppThemeMode.MATERIAL_YOU
     }
 
     fun formatThemeEntrySummary(date: LocalDate = LocalDate.now()): String {

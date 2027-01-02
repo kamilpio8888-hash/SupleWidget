@@ -174,7 +174,7 @@
                 android:layout_height="match_parent"
                 android:layout_marginEnd="4dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_card_pending">
+                android:background="@drawable/bg_widget_tile_pending">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -199,8 +199,10 @@
                         android:layout_marginStart="5dp"
                         android:layout_weight="1"
                         android:ellipsize="end"
+                        android:fontFamily="sans-serif-medium"
                         android:includeFontPadding="false"
                         android:maxLines="1"
+                        android:singleLine="true"
                         android:text="Witaminy"
                         android:textColor="#F8FAFC"
                         android:textSize="12.5sp"
@@ -227,8 +229,11 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="3dp"
+                        android:fontFamily="sans-serif-medium"
+                        android:fontFeatureSettings="tnum"
                         android:includeFontPadding="false"
                         android:maxLines="1"
+                        android:singleLine="true"
                         android:text="0/1"
                         android:textColor="#F8FAFC"
                         android:textSize="12.5sp"
@@ -258,7 +263,7 @@
                 android:layout_height="match_parent"
                 android:layout_marginEnd="4dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_card_pending">
+                android:background="@drawable/bg_widget_tile_pending">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -283,8 +288,10 @@
                         android:layout_marginStart="5dp"
                         android:layout_weight="1"
                         android:ellipsize="end"
+                        android:fontFamily="sans-serif-medium"
                         android:includeFontPadding="false"
                         android:maxLines="1"
+                        android:singleLine="true"
                         android:text="Kreatyna"
                         android:textColor="#F8FAFC"
                         android:textSize="12.5sp"
@@ -311,8 +318,11 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="3dp"
+                        android:fontFamily="sans-serif-medium"
+                        android:fontFeatureSettings="tnum"
                         android:includeFontPadding="false"
                         android:maxLines="1"
+                        android:singleLine="true"
                         android:text="0/1"
                         android:textColor="#F8FAFC"
                         android:textSize="12.5sp"
@@ -342,7 +352,7 @@
                 android:layout_height="match_parent"
                 android:layout_marginEnd="4dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_card_pending">
+                android:background="@drawable/bg_widget_tile_pending">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -367,8 +377,10 @@
                         android:layout_marginStart="5dp"
                         android:layout_weight="1"
                         android:ellipsize="end"
+                        android:fontFamily="sans-serif-medium"
                         android:includeFontPadding="false"
                         android:maxLines="1"
+                        android:singleLine="true"
                         android:text="Omega-3"
                         android:textColor="#F8FAFC"
                         android:textSize="12.5sp"
@@ -395,8 +407,11 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="3dp"
+                        android:fontFamily="sans-serif-medium"
+                        android:fontFeatureSettings="tnum"
                         android:includeFontPadding="false"
                         android:maxLines="1"
+                        android:singleLine="true"
                         android:text="0/1"
                         android:textColor="#F8FAFC"
                         android:textSize="12.5sp"
@@ -426,7 +441,7 @@
                 android:layout_height="match_parent"
                 android:layout_marginEnd="4dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_card_pending">
+                android:background="@drawable/bg_widget_tile_pending">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -451,8 +466,10 @@
                         android:layout_marginStart="5dp"
                         android:layout_weight="1"
                         android:ellipsize="end"
+                        android:fontFamily="sans-serif-medium"
                         android:includeFontPadding="false"
                         android:maxLines="1"
+                        android:singleLine="true"
                         android:text="Magnez"
                         android:textColor="#F8FAFC"
                         android:textSize="12.5sp"
@@ -479,8 +496,11 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="3dp"
+                        android:fontFamily="sans-serif-medium"
+                        android:fontFeatureSettings="tnum"
                         android:includeFontPadding="false"
                         android:maxLines="1"
+                        android:singleLine="true"
                         android:text="0/1"
                         android:textColor="#F8FAFC"
                         android:textSize="12.5sp"
@@ -504,24 +524,44 @@
                     android:visibility="gone" />
             </FrameLayout>
         </LinearLayout>
-        <TextView
-            android:id="@+id/c_tv_streak"
+
+        <LinearLayout
+            android:id="@+id/c_pill_streak"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="2dp"
             android:background="@drawable/bg_streak_badge"
             android:gravity="center"
-            android:includeFontPadding="false"
-            android:maxLines="1"
+            android:orientation="horizontal"
             android:paddingLeft="9dp"
             android:paddingTop="7dp"
             android:paddingRight="9dp"
-            android:paddingBottom="7dp"
-            android:singleLine="true"
-            android:text="🔥 0 dni"
-            android:textColor="#FDBA74"
-            android:textSize="11.5sp"
-            android:textStyle="bold" />
+            android:paddingBottom="7dp">
+
+            <ImageView
+                android:id="@+id/c_iv_streak_icon"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
+                android:layout_marginEnd="4dp"
+                android:contentDescription="@null"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_ui_flame" />
+
+            <TextView
+                android:id="@+id/c_tv_streak"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:fontFeatureSettings="tnum"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:text="0 dni"
+                android:textColor="#FDBA74"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
 
     </LinearLayout>
 
@@ -537,6 +577,15 @@
         android:max="100"
         android:progress="100"
         android:progressDrawable="@drawable/progress_new_year_finale"
+        android:visibility="gone" />
+
+    <ImageView
+        android:id="@+id/c_border_layer"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="fitXY"
+        android:src="@drawable/fg_widget_border_dark"
         android:visibility="gone" />
 
     <ImageView

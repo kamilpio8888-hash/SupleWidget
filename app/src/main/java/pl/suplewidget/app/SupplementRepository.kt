@@ -1587,7 +1587,7 @@ class SupplementRepository(context: Context) {
         }
         return WidgetSettings(
             themeMode = storedTheme,
-            opacityPercent = prefs.getInt(KEY_OPACITY_PERCENT, 92).coerceIn(20, 100),
+            opacityPercent = prefs.getInt(KEY_OPACITY_PERCENT, 85).coerceIn(0, 100),
             hapticsEnabled = prefs.getBoolean(KEY_HAPTICS_ENABLED, true),
             notificationsEnabled = prefs.getBoolean(KEY_NOTIFICATIONS_ENABLED, true),
             smartRemindersEnabled = prefs.getBoolean(KEY_SMART_REMINDERS_ENABLED, true),
@@ -1603,7 +1603,12 @@ class SupplementRepository(context: Context) {
             waterStepMl = prefs.getInt(KEY_WATER_STEP_ML, 250).coerceIn(100, 500),
             visualDueHighlightEnabled = prefs.getBoolean(KEY_VISUAL_DUE_HIGHLIGHT_ENABLED, true),
             visualDueOnlyKnownTimeEnabled = prefs.getBoolean(KEY_VISUAL_DUE_ONLY_KNOWN_TIME, true),
-            experimentalLiquidGlassEnabled = prefs.getBoolean(KEY_EXPERIMENTAL_LIQUID_GLASS, false)
+            experimentalLiquidGlassEnabled = prefs.getBoolean(KEY_EXPERIMENTAL_LIQUID_GLASS, false),
+            widgetBorderless = prefs.getBoolean(KEY_WIDGET_BORDERLESS, true),
+            widgetDynamicColorsEnabled = prefs.getBoolean(KEY_WIDGET_DYNAMIC_COLORS, false),
+            widgetBottomBarMode = WidgetBottomBarMode.fromKey(
+                prefs.getString(KEY_WIDGET_BOTTOM_BAR_MODE, WidgetBottomBarMode.LAST_7_DAYS.key)
+            )
         )
     }
 
@@ -1611,7 +1616,7 @@ class SupplementRepository(context: Context) {
         val syncedAuto = settings.seasonalThemeMode == SeasonalThemeMode.AUTO
         prefs.edit()
             .putString(KEY_THEME_MODE, settings.themeMode.key)
-            .putInt(KEY_OPACITY_PERCENT, settings.opacityPercent.coerceIn(20, 100))
+            .putInt(KEY_OPACITY_PERCENT, settings.opacityPercent.coerceIn(0, 100))
             .putBoolean(KEY_HAPTICS_ENABLED, settings.hapticsEnabled)
             .putBoolean(KEY_NOTIFICATIONS_ENABLED, settings.notificationsEnabled)
             .putBoolean(KEY_SMART_REMINDERS_ENABLED, settings.smartRemindersEnabled)
@@ -1628,6 +1633,9 @@ class SupplementRepository(context: Context) {
             .putBoolean(KEY_VISUAL_DUE_HIGHLIGHT_ENABLED, settings.visualDueHighlightEnabled)
             .putBoolean(KEY_VISUAL_DUE_ONLY_KNOWN_TIME, settings.visualDueOnlyKnownTimeEnabled)
             .putBoolean(KEY_EXPERIMENTAL_LIQUID_GLASS, settings.experimentalLiquidGlassEnabled)
+            .putBoolean(KEY_WIDGET_BORDERLESS, settings.widgetBorderless)
+            .putBoolean(KEY_WIDGET_DYNAMIC_COLORS, settings.widgetDynamicColorsEnabled)
+            .putString(KEY_WIDGET_BOTTOM_BAR_MODE, settings.widgetBottomBarMode.key)
             .apply()
     }
 
@@ -1672,6 +1680,9 @@ class SupplementRepository(context: Context) {
             put("visualDueHighlightEnabled", settings.visualDueHighlightEnabled)
             put("visualDueOnlyKnownTimeEnabled", settings.visualDueOnlyKnownTimeEnabled)
             put("experimentalLiquidGlassEnabled", settings.experimentalLiquidGlassEnabled)
+            put("widgetBorderless", settings.widgetBorderless)
+            put("widgetDynamicColorsEnabled", settings.widgetDynamicColorsEnabled)
+            put("widgetBottomBarMode", settings.widgetBottomBarMode.key)
             put("bestStreak", getBestStreak())
         }
         root.put("settings", settingsObj)
@@ -1735,7 +1746,7 @@ class SupplementRepository(context: Context) {
             if (root.has("settings")) {
                 val s = root.getJSONObject("settings")
                 editor.putString(KEY_THEME_MODE, s.optString("themeMode", AppThemeMode.DARK.key))
-                editor.putInt(KEY_OPACITY_PERCENT, s.optInt("opacityPercent", 92).coerceIn(20, 100))
+                editor.putInt(KEY_OPACITY_PERCENT, s.optInt("opacityPercent", 85).coerceIn(0, 100))
                 editor.putBoolean(KEY_HAPTICS_ENABLED, s.optBoolean("hapticsEnabled", true))
                 editor.putBoolean(KEY_NOTIFICATIONS_ENABLED, s.optBoolean("notificationsEnabled", true))
                 editor.putBoolean(KEY_SMART_REMINDERS_ENABLED, s.optBoolean("smartRemindersEnabled", true))
@@ -1760,6 +1771,12 @@ class SupplementRepository(context: Context) {
                 editor.putBoolean(KEY_VISUAL_DUE_HIGHLIGHT_ENABLED, s.optBoolean("visualDueHighlightEnabled", true))
                 editor.putBoolean(KEY_VISUAL_DUE_ONLY_KNOWN_TIME, s.optBoolean("visualDueOnlyKnownTimeEnabled", true))
                 editor.putBoolean(KEY_EXPERIMENTAL_LIQUID_GLASS, s.optBoolean("experimentalLiquidGlassEnabled", false))
+                editor.putBoolean(KEY_WIDGET_BORDERLESS, s.optBoolean("widgetBorderless", true))
+                editor.putBoolean(KEY_WIDGET_DYNAMIC_COLORS, s.optBoolean("widgetDynamicColorsEnabled", false))
+                editor.putString(
+                    KEY_WIDGET_BOTTOM_BAR_MODE,
+                    WidgetBottomBarMode.fromKey(s.optString("widgetBottomBarMode", WidgetBottomBarMode.LAST_7_DAYS.key)).key
+                )
                 editor.putInt(KEY_BEST_STREAK, s.optInt("bestStreak", 0))
             }
 
@@ -2329,6 +2346,9 @@ class SupplementRepository(context: Context) {
         private const val KEY_VISUAL_DUE_HIGHLIGHT_ENABLED = "visual_due_highlight_enabled"
         private const val KEY_VISUAL_DUE_ONLY_KNOWN_TIME = "visual_due_only_known_time_enabled"
         private const val KEY_EXPERIMENTAL_LIQUID_GLASS = "experimental_liquid_glass_enabled"
+        private const val KEY_WIDGET_BORDERLESS = "widget_borderless_v1"
+        private const val KEY_WIDGET_DYNAMIC_COLORS = "widget_dynamic_colors_v1"
+        private const val KEY_WIDGET_BOTTOM_BAR_MODE = "widget_bottom_bar_mode_v1"
         private const val KEY_WIDGET_PENDING_RESET = "widget_pending_reset_v1"
         private const val KEY_WIDGET_UNDO_SNAPSHOT = "widget_undo_snapshot_v1"
         private const val KEY_BARCODE_CACHE = "barcode_local_cache_v1"
