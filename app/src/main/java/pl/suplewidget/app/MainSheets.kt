@@ -35,6 +35,15 @@ internal class MainSheets(
     private val activity get() = host.activity
     private val repo get() = host.repo
 
+    private fun showDialogSafely(dialog: android.app.Dialog) {
+        if (activity.isFinishing || activity.isDestroyed) return
+        try {
+            dialog.show()
+        } catch (_: Throwable) {
+            AnchoredDialogMotion.dismissAnimated(dialog)
+        }
+    }
+
     fun showUpdateAvailableDialog(info: ReleaseUpdateInfo) {
         if (!BuildConfig.ENABLE_SELF_UPDATE) return
         val currentVer = AppUpdateChecker.getCurrentVersionName(activity)
@@ -277,7 +286,7 @@ internal class MainSheets(
     }
 
 
-    fun showWaterSettingsSheet(onChanged: () -> Unit = {}) {
+    fun showWaterSettingsSheet(anchorView: View? = null, onChanged: () -> Unit = {}) {
         val d = activity.resources.displayMetrics.density
         var s = repo.getSettings()
         val today = LocalDate.now()
@@ -478,15 +487,17 @@ internal class MainSheets(
             )
         }
 
-        SupleSheetUi.createSheet(
+        val dialog = SupleSheetUi.createAnchoredOrBottomSheet(
             context = activity,
+            anchorView = anchorView,
             title = "Nawodnienie",
             subtitle = "Dziś wypito: $curToday / ${s.waterDailyGoalMl} ml",
             bodyView = root,
             actions = actions,
             titleIconRes = R.drawable.ic_ui_water,
             titleIconTintHex = "#38BDF8"
-        ).show()
+        )
+        showDialogSafely(dialog)
     }
 
     // =========================================================================
@@ -826,7 +837,7 @@ internal class MainSheets(
     // =========================================================================
 
 
-    fun showThemePickerSheet(onChanged: () -> Unit) {
+    fun showThemePickerSheet(anchorView: View? = null, onChanged: () -> Unit) {
         val d = activity.resources.displayMetrics.density
         var currentSettings = repo.getSettings()
         val root = LinearLayout(activity).apply {
@@ -844,7 +855,7 @@ internal class MainSheets(
         val dividers = mutableListOf<View>()
         var autoSwitchRef: TactileToggleSwitch? = null
         var isSyncingAutoSwitch = false
-        var dialogRef: BottomSheetDialog? = null
+        var dialogRef: android.app.Dialog? = null
 
         fun swatchBgRes(mode: AppThemeMode): Int = when (mode) {
             AppThemeMode.DARK -> R.drawable.bg_theme_swatch_dark
@@ -1161,19 +1172,22 @@ internal class MainSheets(
 
         refreshSwatches()
 
-        val dialog = SupleSheetUi.createSheet(
+        val dialog = SupleSheetUi.createAnchoredOrBottomSheet(
             context = activity,
+            anchorView = anchorView,
             title = "Wygląd i motywy",
             subtitle = "Wybierz tryb sezonowy lub ręczny styl aplikacji i widgetów",
             bodyView = root,
-            actions = listOf(SheetAction("Gotowe", SheetActionStyle.PRIMARY))
+            actions = listOf(SheetAction("Gotowe", SheetActionStyle.PRIMARY)),
+            titleIconRes = R.drawable.ic_ui_palette,
+            titleIconTintHex = "#7DD3FC"
         )
         dialogRef = dialog
-        dialog.show()
+        showDialogSafely(dialog)
     }
 
 
-    fun showPinWidgetsSheet() {
+    fun showPinWidgetsSheet(anchorView: View? = null) {
         val d = activity.resources.displayMetrics.density
         val root = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
@@ -1192,9 +1206,11 @@ internal class MainSheets(
                 }
                 setThemedBackgroundResource(if (isPrimary) R.drawable.bg_bento_card_accent else R.drawable.bg_bento_card)
                 setPadding((14 * d).toInt(), (14 * d).toInt(), (14 * d).toInt(), (14 * d).toInt())
+                UiMotionHelper.attachSpringPress(this, pressedScale = UiMotionHelper.SPRING_SCALE_CARD)
                 addView(TextView(activity).apply {
                     text = icon
                     textSize = 24f
+                    setTextColor(themedColor("#F8FAFC"))
                 })
                 addView(TextView(activity).apply {
                     text = title
@@ -1215,11 +1231,14 @@ internal class MainSheets(
                         LinearLayout.LayoutParams.WRAP_CONTENT
                     ).apply { topMargin = (3 * d).toInt() }
                 })
-                setOnClickListener { onClick() }
+                setOnClickListener {
+                    AppHaptics.perform(it, HapticEvent.SUBTLE_TICK)
+                    onClick()
+                }
             }
         }
 
-        var dialogRef: BottomSheetDialog? = null
+        var dialogRef: android.app.Dialog? = null
         row.addView(
             makeWidgetCard(
                 icon = "⊞",
@@ -1227,7 +1246,7 @@ internal class MainSheets(
                 desc = "Kafelki 3D, postęp dnia, historia 7 dni i przycisk pory dnia.",
                 isPrimary = true
             ) {
-                dialogRef?.dismiss()
+                AnchoredDialogMotion.dismissAnimated(dialogRef)
                 host.pinWidget(SupplementWidgetProvider::class.java, "SupleWidget (4×2)")
             }
         )
@@ -1238,14 +1257,15 @@ internal class MainSheets(
                 desc = "Wąski pasek szybkiego odhaczania z passą obok.",
                 isPrimary = false
             ) {
-                dialogRef?.dismiss()
+                AnchoredDialogMotion.dismissAnimated(dialogRef)
                 host.pinWidget(CompactSupplementWidgetProvider::class.java, "SupleWidget Kompakt (4×1)")
             }
         )
         root.addView(row)
 
-        val dialog = SupleSheetUi.createSheet(
+        val dialog = SupleSheetUi.createAnchoredOrBottomSheet(
             context = activity,
+            anchorView = anchorView,
             title = "Widgety na pulpit",
             subtitle = "Pokazują pierwsze 4 kafelki zgodnie z kolejnością w aplikacji",
             bodyView = root,
@@ -1254,7 +1274,7 @@ internal class MainSheets(
             titleIconTintHex = "#818CF8"
         )
         dialogRef = dialog
-        dialog.show()
+        showDialogSafely(dialog)
     }
 
 

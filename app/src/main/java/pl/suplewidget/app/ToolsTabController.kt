@@ -116,17 +116,20 @@ internal class ToolsTabController(
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = (12 * d).toInt() }
         }
-        extraToolsGroup.addView(
-            SupleSheetUi.createChevronRow(
-                context = activity,
-                title = "Kopia zapasowa",
-                subtitle = "Eksport i import suplementów, historii oraz ustawień",
-                iconRes = R.drawable.ic_ui_backup,
-                iconTintHex = "#38BDF8"
-            ) {
-                host.showBackupSheet()
-            }
-        )
+        lateinit var rowBackup: LinearLayout
+        rowBackup = SupleSheetUi.createChevronRow(
+            context = activity,
+            title = "Kopia zapasowa",
+            subtitle = "Eksport i import suplementów, historii oraz ustawień",
+            iconRes = R.drawable.ic_ui_backup,
+            iconTintHex = "#38BDF8"
+        ) {
+            AppHaptics.perform(rowBackup, HapticEvent.SUBTLE_TICK)
+            host.showBackupSheet(anchorView = rowBackup)
+        }.apply {
+            tag = AnchoredDialogMotion.anchorTag("tools_backup")
+        }
+        extraToolsGroup.addView(rowBackup)
         tabToolsContainer.addView(extraToolsGroup)
     }
 

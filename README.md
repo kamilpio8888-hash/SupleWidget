@@ -1,6 +1,11 @@
-# SupleWidget 10.8 — Kuloodporne Okna Zakotwiczone (poprawka crasha i zawieszania edytora)
+# SupleWidget 10.9 — Przestrzenne Okna Zakotwiczone w Ustawieniach (AnchoredDialogMotion)
 
 Nowoczesna aplikacja do śledzenia suplementacji z inteligentnie skalowanymi widgetami (4×2 i 4×1), cyklowaniem, sumowaniem składników, szybkim licznikiem wody i podświetlaniem krawędziowym (*OLED Edge Lighting*).
+
+## Co nowego w v10.9
+- **Przestrzenne rozwijanie i chowanie okien w zakładce Ustawienia (`SettingsTabController`, `MainSheets`, `AnchoredDialogMotion`):** kafelki siatki 2×2 („Wygląd i motywy”, „Skala” → „Skala widgetu”, „Dodaj widget” → „Widgety na pulpit”) oraz wiersze „Cel nawodnienia” („Nawodnienie”), „Aktualizacja”, „O aplikacji” (oraz „Kopia zapasowa”) otwierają pływającą kartę modalną (krycie ~98%, animowany scrim) rozwijającą się bezpośrednio ze środka klikniętego kafelka i zwijającą z powrotem dokładnie w jego punkt po zamknięciu.
+- **Przekolorowywanie „Wygląd i motywy” na żywo i stabilny punkt powrotu (`AnchoredDialogMotion.rethemeDialog`, `SupleSheetUi.rethemeSheet`):** przełączenie motywu (Jasny ↔ Fluid Dark ↔ Auto sezonowy / sezonowe) przekolorowuje otwartą pływającą kartę, nagłówek, przyciski akcji i scrim w miejscu bez zamykania okna i bez mignięcia, a przy zamknięciu odnajduje świeżo przebudowany kafelek Ustawień po tagu `suple_anchor:*` (z bezpiecznym fallbackiem do zapisanych współrzędnych).
+- **Kompensacja Spring Press (`computeUnscaledRestAnchorRect`):** odczyt położenia klikniętego kafelka z włączonym ugięciem sprężystym automatycznie koryguje chwilowe przesunięcie `scaleX/scaleY`, gwarantując spójny środek otwierania i zwijania oraz ochronę przed podwójnym otwarciem.
 
 ## Co nowego w v10.8
 - **Naprawa crasha / zawieszania po kliknięciu `✎`, `+` i linii pakietu (`AnchoredDialogMotion`):** treść okna ustawiana jest dopiero w `onCreate()` (a nie przed `show()`), motyw `Theme.SupleWidget.AnchoredDialog` dziedziczy po tym samym `Theme.Material3.Dark.NoActionBar` co aplikacja (jawne `windowNoTitle` / `windowActionBar` dla AppCompat i frameworka, przezroczyste okno `MATCH_PARENT`), a z okien zakotwiczonych usunięto `FLAG_BLUR_BEHIND` / `blurBehindRadius` na rzecz niezawodnego, płynnie przyciemnianego scrimu `0 → 0.55`.

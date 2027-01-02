@@ -1348,11 +1348,12 @@ class MainActivity : AppCompatActivity(), MainUiHost {
     override fun showSupplementEditor(existing: SupplementItem?, anchorView: View?) =
         supplementEditorSheet.show(existing, anchorView)
 
-    override fun showPinWidgetsSheet() = mainSheets.showPinWidgetsSheet()
+    override fun showPinWidgetsSheet(anchorView: View?) = mainSheets.showPinWidgetsSheet(anchorView)
 
-    override fun showWaterSettingsSheet(onChanged: () -> Unit) = mainSheets.showWaterSettingsSheet(onChanged)
+    override fun showWaterSettingsSheet(anchorView: View?, onChanged: () -> Unit) =
+        mainSheets.showWaterSettingsSheet(anchorView, onChanged)
 
-    override fun showBackupSheet() = settingsTabController.showBackupSheet()
+    override fun showBackupSheet(anchorView: View?) = settingsTabController.showBackupSheet(anchorView)
 
     override fun showInteractionsDialog() = toolsTabController.showInteractionsDialog()
 
@@ -1362,9 +1363,10 @@ class MainActivity : AppCompatActivity(), MainUiHost {
 
     override fun showDayDetailsSheet(date: LocalDate) = historyTabController.showDayDetailsSheet(date)
 
-    override fun showAboutAppSheet() = settingsTabController.showAboutAppSheet()
+    override fun showAboutAppSheet(anchorView: View?) = settingsTabController.showAboutAppSheet(anchorView)
 
-    override fun showAppUpdateSheet(onChanged: () -> Unit) = settingsTabController.showAppUpdateSheet(onChanged)
+    override fun showAppUpdateSheet(anchorView: View?, onChanged: () -> Unit) =
+        settingsTabController.showAppUpdateSheet(anchorView, onChanged)
 
     override fun showUpdateAvailableDialog(info: ReleaseUpdateInfo) = mainSheets.showUpdateAvailableDialog(info)
 
@@ -1377,11 +1379,14 @@ class MainActivity : AppCompatActivity(), MainUiHost {
 
     override fun showStreakFreezeDialog() = mainSheets.showStreakFreezeDialog()
 
-    override fun showThemePickerSheet(onChanged: () -> Unit) = mainSheets.showThemePickerSheet(onChanged)
+    override fun showThemePickerSheet(anchorView: View?, onChanged: () -> Unit) =
+        mainSheets.showThemePickerSheet(anchorView, onChanged)
 
-    override fun showWidgetScaleSheet(onChanged: () -> Unit) = settingsTabController.showWidgetScaleSheet(onChanged)
+    override fun showWidgetScaleSheet(anchorView: View?, onChanged: () -> Unit) =
+        settingsTabController.showWidgetScaleSheet(anchorView, onChanged)
 
-    override fun showReminderModeSheet(onChanged: () -> Unit) = settingsTabController.showReminderModeSheet(onChanged)
+    override fun showReminderModeSheet(anchorView: View?, onChanged: () -> Unit) =
+        settingsTabController.showReminderModeSheet(anchorView, onChanged)
 
     override fun openExternalUrl(url: String) {
         try {

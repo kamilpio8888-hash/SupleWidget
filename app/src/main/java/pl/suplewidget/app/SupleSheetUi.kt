@@ -92,7 +92,7 @@ object SupleSheetUi {
         seek.splitTrack = false
     }
 
-    private fun styleActionButton(btn: AppCompatButton, style: SheetActionStyle, p: AppUiPalette) {
+    internal fun styleActionButton(btn: AppCompatButton, style: SheetActionStyle, p: AppUiPalette) {
         when (style) {
             SheetActionStyle.PRIMARY -> {
                 AppUiPalette.applySurface(btn, R.drawable.bg_sheet_btn_primary, p)
@@ -181,10 +181,14 @@ object SupleSheetUi {
     }
 
     /**
-     * Przekolorowuje otwarty BottomSheetDialog na żywo na podstawie aktualnego AppUiPalette
-     * (bez zamykania i tworzenia dialogu od nowa — zero mignięcia przy zmianie motywu).
+     * Przekolorowuje otwarte okno (zarówno AnchoredModalDialog, jak i BottomSheetDialog) na żywo
+     * na podstawie aktualnego AppUiPalette — bez zamykania i tworzenia okna od nowa.
      */
-    fun rethemeSheet(dialog: BottomSheetDialog) {
+    fun rethemeSheet(dialog: android.app.Dialog) {
+        if (dialog !is BottomSheetDialog) {
+            AnchoredDialogMotion.rethemeDialog(dialog)
+            return
+        }
         val p = AppUiPalette.current
         dialog.window?.let { win ->
             win.setDimAmount(if (p.isLight) 0.40f else 0.62f)

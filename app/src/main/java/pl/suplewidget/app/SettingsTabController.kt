@@ -24,7 +24,6 @@ import androidx.appcompat.widget.AppCompatButton
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
 import androidx.core.widget.ImageViewCompat
-import com.google.android.material.bottomsheet.BottomSheetDialog
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -36,6 +35,15 @@ internal class SettingsTabController(
     private val repo get() = host.repo
 
     var settingsVersionBadge: TextView? = null
+
+    private fun showDialogSafely(dialog: android.app.Dialog) {
+        if (activity.isFinishing || activity.isDestroyed) return
+        try {
+            dialog.show()
+        } catch (_: Throwable) {
+            AnchoredDialogMotion.dismissAnimated(dialog)
+        }
+    }
 
     fun render(tabSettingsContainer: LinearLayout) {
         val d = activity.resources.displayMetrics.density
@@ -62,12 +70,14 @@ internal class SettingsTabController(
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
         val settingsVerBadge = TextView(activity).apply {
+            tag = AnchoredDialogMotion.anchorTag("settings_version_badge")
             textSize = 11f
             applyTabularNumbers(bold = true)
             setPadding((10 * d).toInt(), (4 * d).toInt(), (10 * d).toInt(), (4 * d).toInt())
             setOnClickListener {
+                AppHaptics.perform(it, HapticEvent.SUBTLE_TICK)
                 if (!BuildConfig.ENABLE_SELF_UPDATE) {
-                    showAboutAppSheet()
+                    showAboutAppSheet(anchorView = it)
                 } else {
                     val pending = host.latestAvailableUpdate
                     if (pending != null) {
@@ -192,10 +202,11 @@ internal class SettingsTabController(
             ).apply { topMargin = (6 * d).toInt() }
         }
         cardTheme.addView(tvThemeBadge)
+        cardTheme.tag = AnchoredDialogMotion.anchorTag("settings_theme")
         UiMotionHelper.attachSpringPress(cardTheme, pressedScale = UiMotionHelper.SPRING_SCALE_CARD)
         cardTheme.setOnClickListener {
             AppHaptics.perform(it, HapticEvent.SUBTLE_TICK)
-            host.showThemePickerSheet { refreshBentoDashboard() }
+            host.showThemePickerSheet(anchorView = it) { refreshBentoDashboard() }
         }
         bentoRow1.addView(cardTheme)
 
@@ -208,6 +219,7 @@ internal class SettingsTabController(
             setThemedBackgroundResource(R.drawable.bg_obsidian_panel)
             setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
         }
+        cardScale.tag = AnchoredDialogMotion.anchorTag("settings_scale")
         UiMotionHelper.attachSpringPress(cardScale, pressedScale = UiMotionHelper.SPRING_SCALE_CARD)
         val scaleTop = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -284,7 +296,7 @@ internal class SettingsTabController(
         })
         cardScale.setOnClickListener {
             AppHaptics.perform(it, HapticEvent.SUBTLE_TICK)
-            host.showWidgetScaleSheet { refreshBentoDashboard() }
+            host.showWidgetScaleSheet(anchorView = it) { refreshBentoDashboard() }
         }
         bentoRow1.addView(cardScale)
         root.addView(bentoRow1)
@@ -364,6 +376,7 @@ internal class SettingsTabController(
             setThemedBackgroundResource(R.drawable.bg_obsidian_panel)
             setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
         }
+        cardAddWidgetShortcut.tag = AnchoredDialogMotion.anchorTag("settings_widgets")
         UiMotionHelper.attachSpringPress(cardAddWidgetShortcut, pressedScale = UiMotionHelper.SPRING_SCALE_CARD)
         val widgetIconWrap = FrameLayout(activity).apply {
             layoutParams = LinearLayout.LayoutParams((36 * d).toInt(), (36 * d).toInt())
@@ -412,7 +425,7 @@ internal class SettingsTabController(
         })
         cardAddWidgetShortcut.setOnClickListener {
             AppHaptics.perform(it, HapticEvent.SUBTLE_TICK)
-            host.showPinWidgetsSheet()
+            host.showPinWidgetsSheet(anchorView = it)
         }
         bentoRow2.addView(cardAddWidgetShortcut)
         root.addView(bentoRow2)
@@ -545,8 +558,10 @@ internal class SettingsTabController(
             iconRes = R.drawable.ic_ui_water,
             iconTintHex = "#22D3EE"
         ) {
-            host.showWaterSettingsSheet { host.renderSettingsTab() }
+            AppHaptics.perform(rowWaterGoal, HapticEvent.SUBTLE_TICK)
+            host.showWaterSettingsSheet(anchorView = rowWaterGoal) { host.renderSettingsTab() }
         }.apply {
+            tag = AnchoredDialogMotion.anchorTag("settings_water_goal")
             visibility = initialWaterGoalVis
         }
         notifGroup.addView(divWaterGoal)
@@ -576,6 +591,7 @@ internal class SettingsTabController(
         var hasSysPrevRow = false
         if (BuildConfig.ENABLE_SELF_UPDATE) {
             val updRow = LinearLayout(activity).apply {
+                tag = AnchoredDialogMotion.anchorTag("settings_update")
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 minimumHeight = (48 * d).toInt()
@@ -620,7 +636,8 @@ internal class SettingsTabController(
                 setTextColor(themedColor("#64748B"))
             })
             updRow.setOnClickListener {
-                showAppUpdateSheet { refreshBentoDashboard() }
+                AppHaptics.perform(it, HapticEvent.SUBTLE_TICK)
+                showAppUpdateSheet(anchorView = it) { refreshBentoDashboard() }
             }
             sysGroup.addView(updRow)
             hasSysPrevRow = true
@@ -697,17 +714,20 @@ internal class SettingsTabController(
         sysGroup.addView(shareRow)
 
         sysGroup.addView(SupleSheetUi.createDivider(activity))
-        sysGroup.addView(
-            SupleSheetUi.createChevronRow(
-                context = activity,
-                title = "O aplikacji",
-                subtitle = "Polityka prywatności, regulamin i licencje",
-                iconRes = R.drawable.ic_ui_info,
-                iconTintHex = "#94A3B8"
-            ) {
-                showAboutAppSheet()
-            }
-        )
+        lateinit var rowAbout: LinearLayout
+        rowAbout = SupleSheetUi.createChevronRow(
+            context = activity,
+            title = "O aplikacji",
+            subtitle = "Polityka prywatności, regulamin i licencje",
+            iconRes = R.drawable.ic_ui_info,
+            iconTintHex = "#94A3B8"
+        ) {
+            AppHaptics.perform(rowAbout, HapticEvent.SUBTLE_TICK)
+            showAboutAppSheet(anchorView = rowAbout)
+        }.apply {
+            tag = AnchoredDialogMotion.anchorTag("settings_about")
+        }
+        sysGroup.addView(rowAbout)
         root.addView(sysGroup)
 
         refreshBentoDashboard()
@@ -717,7 +737,7 @@ internal class SettingsTabController(
     // PODUSTAWIENIA (BENTO / FROSTED GLASS BOTTOM SHEETS)
     // =========================================================================
 
-    fun showReminderModeSheet(onChanged: () -> Unit) {
+    fun showReminderModeSheet(anchorView: View? = null, onChanged: () -> Unit) {
         val d = activity.resources.displayMetrics.density
         var currentSettings = repo.getSettings()
         val root = LinearLayout(activity).apply {
@@ -930,19 +950,21 @@ internal class SettingsTabController(
 
         refreshModeCards()
 
-        SupleSheetUi.createSheet(
+        val dialog = SupleSheetUi.createAnchoredOrBottomSheet(
             context = activity,
+            anchorView = anchorView,
             title = "Tryb przypomnień",
             subtitle = "Wybierz push, podświetlenie kafelka albo oba naraz",
             bodyView = root,
             actions = listOf(SheetAction("Gotowe", SheetActionStyle.PRIMARY)),
             titleIconRes = R.drawable.ic_ui_bell,
             titleIconTintHex = "#38BDF8"
-        ).show()
+        )
+        showDialogSafely(dialog)
     }
 
 
-    fun showWidgetScaleSheet(onChanged: () -> Unit) {
+    fun showWidgetScaleSheet(anchorView: View? = null, onChanged: () -> Unit) {
         val d = activity.resources.displayMetrics.density
         var currentSettings = repo.getSettings()
         val root = LinearLayout(activity).apply {
@@ -1013,19 +1035,21 @@ internal class SettingsTabController(
 
         refreshScaleUi()
 
-        SupleSheetUi.createSheet(
+        val dialog = SupleSheetUi.createAnchoredOrBottomSheet(
             context = activity,
+            anchorView = anchorView,
             title = "Skala widgetu",
             subtitle = "Rozmiar ikon 3D i nazw na ekranie głównym",
             bodyView = root,
             actions = listOf(SheetAction("Gotowe", SheetActionStyle.PRIMARY)),
             titleIconRes = R.drawable.ic_ui_scale,
             titleIconTintHex = "#34D399"
-        ).show()
+        )
+        showDialogSafely(dialog)
     }
 
 
-    fun showBackupSheet() {
+    fun showBackupSheet(anchorView: View? = null) {
         val d = activity.resources.displayMetrics.density
         val root = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
@@ -1041,7 +1065,7 @@ internal class SettingsTabController(
         })
         root.addView(infoCard)
 
-        var dialogRef: BottomSheetDialog? = null
+        var dialogRef: android.app.Dialog? = null
         val actGroup = SupleSheetUi.createGroupCard(activity, "Akcje").apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -1125,14 +1149,15 @@ internal class SettingsTabController(
                 iconRes = R.drawable.ic_ui_import,
                 iconTintHex = "#38BDF8"
             ) {
-                dialogRef?.dismiss()
+                AnchoredDialogMotion.dismissAnimated(dialogRef)
                 host.launchImportBackup()
             }
         )
         root.addView(actGroup)
 
-        val dialog = SupleSheetUi.createSheet(
+        val dialog = SupleSheetUi.createAnchoredOrBottomSheet(
             context = activity,
+            anchorView = anchorView,
             title = "Kopia zapasowa",
             subtitle = "Eksport i import lokalnego pliku kopii",
             bodyView = root,
@@ -1141,12 +1166,12 @@ internal class SettingsTabController(
             titleIconTintHex = "#38BDF8"
         )
         dialogRef = dialog
-        dialog.show()
+        showDialogSafely(dialog)
     }
 
-    fun showAppUpdateSheet(onChanged: () -> Unit) {
+    fun showAppUpdateSheet(anchorView: View? = null, onChanged: () -> Unit) {
         if (!BuildConfig.ENABLE_SELF_UPDATE) {
-            showAboutAppSheet()
+            showAboutAppSheet(anchorView = anchorView)
             return
         }
         val d = activity.resources.displayMetrics.density
@@ -1200,8 +1225,9 @@ internal class SettingsTabController(
         root.addView(optGroup)
 
         val primaryLabel = if (pending != null) "Pobierz APK" else "Sprawdź teraz"
-        SupleSheetUi.createSheet(
+        val dialog = SupleSheetUi.createAnchoredOrBottomSheet(
             context = activity,
+            anchorView = anchorView,
             title = "Aktualizacja",
             subtitle = "GitHub Releases • wersja v$curVer",
             bodyView = root,
@@ -1218,11 +1244,12 @@ internal class SettingsTabController(
             ),
             titleIconRes = R.drawable.ic_ui_update,
             titleIconTintHex = "#38BDF8"
-        ).show()
+        )
+        showDialogSafely(dialog)
     }
 
 
-    fun showAboutAppSheet() {
+    fun showAboutAppSheet(anchorView: View? = null) {
         val d = activity.resources.displayMetrics.density
         val curVer = AppUpdateChecker.getCurrentVersionName(activity)
         val buildCode = BuildConfig.VERSION_CODE
@@ -1324,8 +1351,9 @@ internal class SettingsTabController(
         })
         root.addView(licensesGroup)
 
-        SupleSheetUi.createSheet(
+        val dialog = SupleSheetUi.createAnchoredOrBottomSheet(
             context = activity,
+            anchorView = anchorView,
             title = "O aplikacji",
             badgeText = "v$curVer",
             subtitle = "Informacje, prywatność i licencje",
@@ -1333,7 +1361,8 @@ internal class SettingsTabController(
             actions = listOf(SheetAction("Zamknij", SheetActionStyle.PRIMARY)),
             titleIconRes = R.drawable.ic_ui_info,
             titleIconTintHex = "#94A3B8"
-        ).show()
+        )
+        showDialogSafely(dialog)
     }
 
     // =========================================================================

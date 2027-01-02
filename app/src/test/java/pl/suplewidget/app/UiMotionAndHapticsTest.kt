@@ -843,4 +843,54 @@ class UiMotionAndHapticsTest {
         // Cofniety zegar (ujemny czas) nigdy nie blokuje na stale
         assertTrue(!AnchoredDialogMotion.shouldBlockReopen(activeIsShowing = true, activeIsDismissing = false, elapsedSinceActiveShownMs = -5L))
     }
+
+    @Test
+    fun anchoredDialogMotion_compensatesSpringPressScaleAndPreservesSettingsTileAnchor() {
+        // Kafelek Ustawień (np. „Wygląd i motywy”) w spoczynku: left=48, top=260, width=480, height=378, pivot=(240, 189)
+        // Podczas kliknięcia ze Spring Press (scale=0.94f) getLocationOnScreen przesuwa (0,0) o +pivot*(1-0.94) = (+14.4, +11.34) -> (62, 271)
+        val pressedRect = AnchoredDialogMotion.computeUnscaledRestAnchorRect(
+            rawScreenX = 62,
+            rawScreenY = 271,
+            width = 480,
+            height = 378,
+            scaleX = 0.94f,
+            scaleY = 0.94f,
+            pivotX = 240f,
+            pivotY = 189f
+        )
+        assertEquals(AnchoredDialogMotion.AnchorRect(left = 48, top = 260, width = 480, height = 378), pressedRect)
+
+        // Przy lekkim odbiciu sprężystym (scale=1.02f) również odzyskuje dokładny prostokąt spoczynkowy
+        val overshootRect = AnchoredDialogMotion.computeUnscaledRestAnchorRect(
+            rawScreenX = 43,
+            rawScreenY = 256,
+            width = 480,
+            height = 378,
+            scaleX = 1.02f,
+            scaleY = 1.02f,
+            pivotX = 240f,
+            pivotY = 189f
+        )
+        assertEquals(AnchoredDialogMotion.AnchorRect(left = 48, top = 260, width = 480, height = 378), overshootRect)
+
+        // Wymiary <= 0 zwracają null, a NaN w skali/pivocie bezpiecznie przechodzi na wartości domyślne
+        assertEquals(null, AnchoredDialogMotion.computeUnscaledRestAnchorRect(40, 80, 0, 120))
+        assertEquals(null, AnchoredDialogMotion.computeUnscaledRestAnchorRect(40, 80, 200, -5))
+        val nanScaleRect = AnchoredDialogMotion.computeUnscaledRestAnchorRect(
+            rawScreenX = 48,
+            rawScreenY = 260,
+            width = 480,
+            height = 378,
+            scaleX = Float.NaN,
+            scaleY = 0f,
+            pivotX = Float.NaN,
+            pivotY = Float.POSITIVE_INFINITY
+        )
+        assertEquals(AnchoredDialogMotion.AnchorRect(left = 48, top = 260, width = 480, height = 378), nanScaleRect)
+
+        // Tagi kafelków Ustawień mają spójny prefiks do ponownego odnajdywania widoku po zmianie motywu na żywo
+        val themeTag = AnchoredDialogMotion.anchorTag("settings_theme")
+        assertTrue(themeTag.startsWith(AnchoredDialogMotion.ANCHOR_TAG_PREFIX))
+        assertEquals("suple_anchor:settings_theme", themeTag)
+    }
 }

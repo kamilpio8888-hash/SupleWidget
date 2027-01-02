@@ -29,6 +29,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatDialog
+import androidx.appcompat.widget.AppCompatButton
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -45,12 +46,14 @@ import kotlin.math.roundToInt
  * Przestrzenne rozwijanie i chowanie okien modalnych bezpośrednio z klikniętego widoku (Anchored Container Transform).
  * Wykorzystuje wyłącznie natywne API Androida, bez zewnętrznych zależności i bez statycznych referencji do View/Activity.
  *
- * v10.8 — wersja kuloodporna:
+ * v10.8 / v10.9 — wersja kuloodporna:
  *  - treść okna ustawiana dopiero w [Dialog.onCreate] (nie przed show()), motyw bez paska tytułu (AppCompat + framework),
  *  - brak FLAG_BLUR_BEHIND / blurBehindRadius (czysty, animowany scrim 0 → 0.55),
  *  - brak OnPreDrawListener z `return false` — start animacji przez jednorazowe `card.post {}` z natychmiastowym
  *    fallbackiem do stanu spoczynkowego i watchdogiem, więc karta NIGDY nie zostaje niewidoczna,
  *  - wszystkie wartości geometrii są skończone (isFinite) i skala ograniczona do 0.22–1.0,
+ *  - kompensacja tymczasowego ugięcia Spring Press (scaleX/scaleY != 1) przy odczycie położenia anchorView,
+ *  - przekolorowywanie otwartego okna na żywo ([rethemeDialog]) oraz ponowne odnajdywanie przebudowanego kafelka po tagu,
  *  - zamykanie przez osobne [AnchoredModalDialog.dismissWithAnimation] (flaga isDismissing), a `dismiss()`
  *    wywołuje wyłącznie `super.dismiss()` w try/catch — zero rekurencji,
  *  - blokada szybkiego podwójnego kliknięcia (jedno aktywne okno naraz).
@@ -69,6 +72,9 @@ object AnchoredDialogMotion {
     const val REOPEN_GUARD_MS = 650L
     const val SCRIM_MAX_ALPHA_DARK = 0.55f
     const val SCRIM_MAX_ALPHA_LIGHT = 0.40f
+    const val ANCHOR_TAG_PREFIX = "suple_anchor:"
+
+    fun anchorTag(key: String): String = "$ANCHOR_TAG_PREFIX$key"
 
     private val EASE_COLLAPSE: PathInterpolator by lazy { PathInterpolator(0.32f, 0f, 0.18f, 1f) }
 
@@ -211,17 +217,51 @@ object AnchoredDialogMotion {
         return (1f - ((t - 0.14f) / 0.86f)).coerceIn(0f, 1f)
     }
 
+    /**
+     * Czysta funkcja odzyskująca spoczynkowy (nieskalowany) prostokąt widoku na ekranie
+     * z surowego wyniku `View.getLocationOnScreen` (który przesuwa lewy-górny róg o `pivot * (1 - scale)`,
+     * gdy na kafelku działa animacja wciśnięcia Spring Press).
+     */
+    fun computeUnscaledRestAnchorRect(
+        rawScreenX: Int,
+        rawScreenY: Int,
+        width: Int,
+        height: Int,
+        scaleX: Float = 1f,
+        scaleY: Float = 1f,
+        pivotX: Float = width * 0.5f,
+        pivotY: Float = height * 0.5f
+    ): AnchorRect? {
+        if (width <= 0 || height <= 0) return null
+        val sx = if (scaleX.isFinite() && scaleX > 0.05f) scaleX else 1f
+        val sy = if (scaleY.isFinite() && scaleY > 0.05f) scaleY else 1f
+        val px = if (pivotX.isFinite()) pivotX else width * 0.5f
+        val py = if (pivotY.isFinite()) pivotY else height * 0.5f
+        val restLeft = (rawScreenX - px * (1f - sx)).roundToInt()
+        val restTop = (rawScreenY - py * (1f - sy)).roundToInt()
+        return AnchorRect(
+            left = restLeft,
+            top = restTop,
+            width = width,
+            height = height
+        )
+    }
+
     fun captureViewRectOnScreen(view: View?): AnchorRect? {
         val v = view ?: return null
         return try {
             if (!v.isAttachedToWindow || !v.isShown || v.width <= 0 || v.height <= 0) return null
             val loc = IntArray(2)
             v.getLocationOnScreen(loc)
-            AnchorRect(
-                left = loc[0],
-                top = loc[1],
+            computeUnscaledRestAnchorRect(
+                rawScreenX = loc[0],
+                rawScreenY = loc[1],
                 width = v.width,
-                height = v.height
+                height = v.height,
+                scaleX = v.scaleX,
+                scaleY = v.scaleY,
+                pivotX = v.pivotX,
+                pivotY = v.pivotY
             )
         } catch (_: Throwable) {
             null
@@ -237,6 +277,17 @@ object AnchoredDialogMotion {
                 dialog.dismiss()
             } catch (_: Throwable) {
             }
+        }
+    }
+
+    /**
+     * Przekolorowuje otwarte okno zakotwiczone na żywo wg bieżącego [AppUiPalette.current]
+     * (tło karty 97–98%, scrim, ikony pasków systemowych, nagłówek, przycisk ✕ oraz przyciski akcji),
+     * bez zamykania i otwierania okna od nowa.
+     */
+    fun rethemeDialog(dialog: Dialog?) {
+        if (dialog is AnchoredModalDialog) {
+            dialog.rethemeInPlace()
         }
     }
 
@@ -417,16 +468,18 @@ object AnchoredDialogMotion {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
+        var titleIconView: ImageView? = null
         if (titleIconRes != null) {
-            titleLine.addView(ImageView(context).apply {
+            titleIconView = ImageView(context).apply {
                 layoutParams = LinearLayout.LayoutParams((20 * d).toInt(), (20 * d).toInt()).apply {
                     marginEnd = (8 * d).toInt()
                 }
                 setImageResource(titleIconRes)
                 ImageViewCompat.setImageTintList(this, ColorStateList.valueOf(p.adaptIconTint(titleIconTintHex)))
-            })
+            }
+            titleLine.addView(titleIconView)
         }
-        titleLine.addView(TextView(context).apply {
+        val titleView = TextView(context).apply {
             text = title
             textSize = 18f
             applyDisplayHeading(bold = true)
@@ -437,9 +490,12 @@ object AnchoredDialogMotion {
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
-        })
+        }
+        titleLine.addView(titleView)
+
+        var badgeViewRef: TextView? = null
         if (!badgeText.isNullOrBlank()) {
-            titleLine.addView(TextView(context).apply {
+            badgeViewRef = TextView(context).apply {
                 text = badgeText
                 textSize = 10.5f
                 applyTabularNumbers(bold = true)
@@ -450,12 +506,14 @@ object AnchoredDialogMotion {
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { marginStart = (8 * d).toInt() }
-            })
+            }
+            titleLine.addView(badgeViewRef)
         }
         titleCol.addView(titleLine)
 
+        var subtitleViewRef: TextView? = null
         if (!subtitle.isNullOrBlank()) {
-            titleCol.addView(TextView(context).apply {
+            subtitleViewRef = TextView(context).apply {
                 text = subtitle
                 textSize = 11.5f
                 applyDisplayHeading(bold = false)
@@ -464,12 +522,14 @@ object AnchoredDialogMotion {
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { topMargin = (2 * d).toInt() }
-            })
+            }
+            titleCol.addView(subtitleViewRef)
         }
         header.addView(titleCol)
 
+        var closeBtnRef: TextView? = null
         if (showCloseButton && cancelable) {
-            header.addView(TextView(context).apply {
+            closeBtnRef = TextView(context).apply {
                 layoutParams = LinearLayout.LayoutParams((36 * d).toInt(), (36 * d).toInt()).apply {
                     marginStart = (10 * d).toInt()
                 }
@@ -481,7 +541,8 @@ object AnchoredDialogMotion {
                 AppUiPalette.applySurface(this, R.drawable.bg_sheet_close_btn, p)
                 contentDescription = "Zamknij"
                 setOnClickListener { dialog.dismissWithAnimation() }
-            })
+            }
+            header.addView(closeBtnRef)
         }
         card.addView(header)
         card.headerChild = header
@@ -518,6 +579,7 @@ object AnchoredDialogMotion {
             )
         }
 
+        val actionButtonRefs = mutableListOf<Pair<AppCompatButton, SheetActionStyle>>()
         if (actions.isNotEmpty()) {
             val footer = LinearLayout(context).apply {
                 orientation = if (actions.size >= 3) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
@@ -530,6 +592,7 @@ object AnchoredDialogMotion {
             if (actions.size <= 2) {
                 actions.forEachIndexed { idx, act ->
                     val btn = SupleSheetUi.makeActionButton(context, act, dialog)
+                    actionButtonRefs.add(btn to act.style)
                     val lp = LinearLayout.LayoutParams(0, (44 * d).toInt(), 1f).apply {
                         if (idx > 0) marginStart = (8 * d).toInt()
                     }
@@ -537,6 +600,7 @@ object AnchoredDialogMotion {
                 }
             } else {
                 val primaryBtn = SupleSheetUi.makeActionButton(context, actions[0], dialog)
+                actionButtonRefs.add(primaryBtn to actions[0].style)
                 footer.addView(
                     primaryBtn,
                     LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (44 * d).toInt())
@@ -550,6 +614,7 @@ object AnchoredDialogMotion {
                 }
                 actions.drop(1).forEachIndexed { idx, act ->
                     val btn = SupleSheetUi.makeActionButton(context, act, dialog, heightDp = 40)
+                    actionButtonRefs.add(btn to act.style)
                     val lp = LinearLayout.LayoutParams(0, (40 * d).toInt(), 1f).apply {
                         if (idx > 0) marginStart = (8 * d).toInt()
                     }
@@ -576,10 +641,31 @@ object AnchoredDialogMotion {
         }
 
         scrimContainer.addView(card)
+        val chromeRefs = AnchoredChromeRefs(
+            card = card,
+            titleIcon = titleIconView,
+            titleIconTintHex = titleIconTintHex,
+            titleView = titleView,
+            badgeView = badgeViewRef,
+            subtitleView = subtitleViewRef,
+            closeButton = closeBtnRef,
+            actionButtons = actionButtonRefs
+        )
         // Treść zostanie ustawiona dopiero w onCreate() (po super.onCreate) — NIE przed show()
-        dialog.attachPendingContent(scrimContainer, card)
+        dialog.attachPendingContent(scrimContainer, card, chromeRefs)
         return dialog
     }
+
+    private class AnchoredChromeRefs(
+        val card: View,
+        val titleIcon: ImageView?,
+        val titleIconTintHex: String,
+        val titleView: TextView,
+        val badgeView: TextView?,
+        val subtitleView: TextView?,
+        val closeButton: TextView?,
+        val actionButtons: List<Pair<AppCompatButton, SheetActionStyle>>
+    )
 
     private class AnchoredModalDialog(
         context: Context,
@@ -588,10 +674,15 @@ object AnchoredDialogMotion {
         private val isCancelableModal: Boolean
     ) : AppCompatDialog(context, R.style.Theme_SupleWidget_AnchoredDialog) {
 
+        private val anchorRebindTag: String? =
+            (anchorRef.get()?.tag as? String)?.takeIf { it.startsWith(ANCHOR_TAG_PREFIX) }
+
         private var scrimView: FrameLayout? = null
         private var cardView: View? = null
+        private var chromeRefs: AnchoredChromeRefs? = null
         private var activeAnimator: ValueAnimator? = null
         private var shownAtUptimeMs: Long = 0L
+        private var lastScrimFraction: Float = 1f
         private var hostLifecycleObserver: LifecycleEventObserver? = null
         private var hostLifecycle: WeakReference<Lifecycle>? = null
 
@@ -608,9 +699,62 @@ object AnchoredDialogMotion {
             }
         }
 
-        fun attachPendingContent(scrim: FrameLayout, card: View) {
+        fun attachPendingContent(scrim: FrameLayout, card: View, chrome: AnchoredChromeRefs) {
             this.scrimView = scrim
             this.cardView = card
+            this.chromeRefs = chrome
+        }
+
+        /**
+         * Przekolorowuje otwartą pływającą kartę, scrim oraz paski systemowe na żywo wg [AppUiPalette.current]
+         * — zero mignięcia przy zmianie motywu w „Wygląd i motywy”.
+         */
+        fun rethemeInPlace() {
+            val p = AppUiPalette.current
+            applyScrimFraction(lastScrimFraction)
+            window?.let { win ->
+                try {
+                    WindowCompat.getInsetsController(win, win.decorView).apply {
+                        isAppearanceLightStatusBars = p.isLight
+                        isAppearanceLightNavigationBars = p.isLight
+                    }
+                } catch (_: Throwable) {
+                }
+            }
+            val chrome = chromeRefs ?: return
+            chrome.card.background = buildFloatingCardBackground(context, p)
+            chrome.titleIcon?.let { iv ->
+                ImageViewCompat.setImageTintList(iv, ColorStateList.valueOf(p.adaptIconTint(chrome.titleIconTintHex)))
+            }
+            chrome.titleView.setTextColor(p.textPrimary)
+            chrome.badgeView?.let { badge ->
+                badge.setTextColor(if (p.isLight) p.pillDoneText else Color.parseColor("#34D399"))
+                AppUiPalette.applySurface(badge, R.drawable.bg_version_badge, p)
+            }
+            chrome.subtitleView?.setTextColor(p.textSecondary)
+            chrome.closeButton?.let { btnClose ->
+                btnClose.setTextColor(if (p.isLight) p.textSecondary else Color.parseColor("#CBD5E1"))
+                AppUiPalette.applySurface(btnClose, R.drawable.bg_sheet_close_btn, p)
+            }
+            chrome.actionButtons.forEach { (btn, style) ->
+                SupleSheetUi.styleActionButton(btn, style, p)
+            }
+        }
+
+        /**
+         * Odczytuje aktualne położenie kafelka źródłowego na ekranie; jeśli oryginalny widok został przebudowany
+         * podczas otwarcia okna (np. zmiana motywu w „Wygląd i motywy”), odnajduje jego świeży odpowiednik po tagu.
+         */
+        private fun resolveLiveAnchorRect(): AnchorRect? {
+            captureViewRectOnScreen(anchorRef.get())?.let { return it }
+            val tag = anchorRebindTag ?: return null
+            val activity = findActivity(context)?.takeIf { !it.isFinishing && !it.isDestroyed } ?: return null
+            val rebound = try {
+                activity.window?.decorView?.findViewWithTag<View>(tag)
+            } catch (_: Throwable) {
+                null
+            }
+            return captureViewRectOnScreen(rebound)
         }
 
         override fun onCreate(savedInstanceState: Bundle?) {
@@ -672,7 +816,7 @@ object AnchoredDialogMotion {
             }
 
             // Najświeższe współrzędne anchorView tuż przed pokazaniem okna
-            captureViewRectOnScreen(anchorRef.get())?.let { fresh -> initialAnchorBounds = fresh }
+            resolveLiveAnchorRect()?.let { fresh -> initialAnchorBounds = fresh }
 
             val card = cardView
             val animate = card != null && UiMotionHelper.areAnimationsEnabled(context)
@@ -725,7 +869,7 @@ object AnchoredDialogMotion {
                 card.getLocationOnScreen(cardLoc)
                 val cardRect = AnchorRect(cardLoc[0], cardLoc[1], card.width, card.height)
                 val activeAnchor = resolveActiveAnchorRect(
-                    liveAnchor = captureViewRectOnScreen(anchorRef.get()),
+                    liveAnchor = resolveLiveAnchorRect(),
                     fallbackAnchor = initialAnchorBounds
                 )
                 val startParams = sanitizeTransformParams(computeTransformParams(activeAnchor, cardRect))
@@ -839,7 +983,7 @@ object AnchoredDialogMotion {
                     height = card.height
                 )
                 val targetAnchor = resolveActiveAnchorRect(
-                    liveAnchor = captureViewRectOnScreen(anchorRef.get()),
+                    liveAnchor = resolveLiveAnchorRect(),
                     fallbackAnchor = initialAnchorBounds
                 )
                 val endParams = sanitizeTransformParams(computeTransformParams(targetAnchor, restCardRect))
@@ -940,11 +1084,13 @@ object AnchoredDialogMotion {
 
         private fun cleanupReferences() {
             anchorRef.clear()
+            chromeRefs = null
         }
 
         private fun applyScrimFraction(fraction: Float) {
             val scrim = scrimView ?: return
             val f = if (fraction.isFinite()) fraction.coerceIn(0f, 1f) else 1f
+            lastScrimFraction = f
             val a = (255f * maxScrimFraction * f).roundToInt().coerceIn(0, 255)
             scrim.setBackgroundColor(Color.argb(a, 3, 7, 16))
         }
